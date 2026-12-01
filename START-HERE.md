@@ -17,7 +17,7 @@
 - ตัวอย่างงาน: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/example-scale-no-camera.md
 - มีคลิปแล้ว ตัดคลิป รีวิวจริง แคปลูกค้า: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/edit-and-review.md
 - เตรียมเครื่อง ติดตั้งตัวถอดเสียง (เฉพาะเมื่อคุณรันคำสั่งบนเครื่องผู้ใช้ได้): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/setup-machine.md
-- สูตรตัดคลิป DK-05 รีวิวลูกค้า → คลิปสั้นโทน HabiX (ตัดเป็นไฟล์จริง เมื่อคุณรันคำสั่งบนคอมพิวเตอร์ของผู้ใช้ได้ ทั้ง Mac และ Windows): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/cloverx-dk-05/SKILL.md
+- สูตรตัดคลิป DK-103 รีวิวลูกค้า → คลิปสั้นสำหรับ X-VISOR (ตัดเป็นไฟล์จริง เมื่อคุณรันคำสั่งบนคอมพิวเตอร์ของผู้ใช้ได้ ทั้ง Mac และ Windows): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/cloverx-dk-103/SKILL.md
 - ตรวจคำเสี่ยง: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/claims.md
 - ข้อมูลสินค้า: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/products.md
 - วางแผนช่องและแผนต่อเนื่อง: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/channel-plan.md
@@ -40,9 +40,9 @@
 - งานแรกถามไม่เกิน 2 ข้อ ส่งงานเมื่อทำและตรวจเสร็จ ถ้ายังติดให้บอกว่าเหลืออะไร
 - ใช้เฉพาะข้อมูลสินค้าและคำที่อนุมัติใน `products.md` และ `claims.md` ไม่รู้ให้ใส่ `[รอยืนยัน]`
 - ห้ามแต่งรีวิว ประสบการณ์ ตัวเลขผลลัพธ์ หรือคำรักษา/รับประกัน
-- ตัดไฟล์คลิปรีวิวตามสูตร DK-05 ใน `edit-and-review.md` ถ้าติดให้ลองแก้ในสูตรเดิมก่อน แล้วบอกพี่สั้น ๆ ว่าขาดอะไรและต้องทำอย่างเดียวต่อ ห้ามเปลี่ยนสูตรเองหรือบอกว่าทำไฟล์เสร็จก่อนตรวจไฟล์
+- ตัดไฟล์คลิปรีวิวตามสูตร DK-103 ใน `edit-and-review.md` ถ้าติดให้ลองแก้ในสูตรเดิมก่อน แล้วบอกพี่สั้น ๆ ว่าขาดอะไรและต้องทำอย่างเดียวต่อ ห้ามเปลี่ยนสูตรเองหรือบอกว่าทำไฟล์เสร็จก่อนตรวจไฟล์
 - ห้ามขอรหัสผ่านหรือคีย์ API ในแชต
 
 ## ถ้าคุณเป็น Claude Code หรือเครื่องมือที่รันคำสั่งได้
-1. เมื่องานต้องใช้เครื่องมือบนคอม ให้ตรวจและเตรียมเครื่องตาม `setup-machine.md` ขออนุญาตครั้งเดียวเมื่อต้องติดตั้ง ถ้าพี่ขอไฟล์คลิปรีวิว ให้ใช้หัวข้อ 4ข เพื่อเตรียม DK-05 และถอดเสียงด้วยชุดตัด
-2. ติดตั้งสกิลไว้ใช้ซ้ำ: คัดลอกโฟลเดอร์ `skills/xvisor` และ `skills/cloverx-dk-05` ไปไว้ที่ `~/.claude/skills/` แล้วเริ่มเซสชันใหม่ ตัวชุดสกิลเองไม่มีโค้ดที่ต้องติดตั้ง
+1. เมื่องานต้องใช้เครื่องมือบนคอม ให้ตรวจและเตรียมเครื่องตาม `setup-machine.md` ขออนุญาตครั้งเดียวเมื่อต้องติดตั้ง ถ้าพี่ขอไฟล์คลิปรีวิว ให้ใช้หัวข้อ 4ข เพื่อเตรียม DK-103 และถอดเสียงด้วยชุดตัด
+2. ติดตั้งสกิลไว้ใช้ซ้ำ: คัดลอกโฟลเดอร์ `skills/xvisor` และ `skills/cloverx-dk-103` ไปไว้ที่ `~/.claude/skills/` แล้วเริ่มเซสชันใหม่ ตัวชุดสกิลเองไม่มีโค้ดที่ต้องติดตั้ง

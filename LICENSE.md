@@ -27,7 +27,7 @@
 
 ## เครดิต
 - สร้างโดย Teem · หัวหน้าทีมผลิตสื่อ CloverX (https://github.com/TeemClover)
-- สูตรตัด DK-05 โดย พิณ · ทีมผลิตสื่อ CloverX
+- สูตรตัด DK-103 โดย พิณ · ทีมผลิตสื่อ CloverX
 - เผยแพร่โดย บริษัท โคลเวอร์เอ็กซ์ (ไทยแลนด์) จำกัด (CloverX)
 
 เวลาส่งต่อหรือเอาไปปรับ ให้เครดิตแบบนี้ก็พอ: `ชุดสกิล X-VISOR โดย Teem · CloverX`
@@ -38,7 +38,7 @@
 - เนื้อหาและคู่มือ: Creative Commons Attribution 4.0 (CC BY 4.0) https://creativecommons.org/licenses/by/4.0/ ใช้ ปรับ แชร์ต่อได้ทุกแบบ ขอแค่ให้เครดิต
 - โค้ดในชุดตัดคลิป: MIT (ข้อความเต็มอยู่ท้ายไฟล์)
 - ชื่อและโลโก้ CloverX, XIRCLE, HabiX, RoutineX และ MaxAge เป็นเครื่องหมายของเจ้าของแบรนด์ ไลเซนส์ข้างบนไม่รวมเครื่องหมายเหล่านี้ ใช้ทำสื่อแนะนำสินค้าได้ตามหัวข้อ "พี่ทำได้เต็มที่"
-- ฟอนต์ Kanit: SIL Open Font License 1.1 (ไฟล์ `skills/cloverx-dk-05/kit/fonts/LICENSE.txt`)
+- ฟอนต์ Kanit: SIL Open Font License 1.1 (ไฟล์ `skills/cloverx-dk-103/kit/fonts/LICENSE.txt`)
 - เสียงเอฟเฟกต์ 8 ไฟล์ในชุดตัดคลิป: สร้างด้วยโค้ดจากคลังเสียงของ earshot (MIT)
 - ที่มาของข้อมูลสินค้าและภาพ: [NOTICE.md](NOTICE.md)
 

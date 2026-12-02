@@ -23,6 +23,7 @@ REF_ORDER = [
     "edit-and-review.md",
     "home.md",
     "sort-files.md",
+    "update-skill.md",
     "caption.md",
     "setup-machine.md",
     "channel-plan.md",

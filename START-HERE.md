@@ -17,6 +17,7 @@
 - ทำคลิป เขียนบท: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/clip-playbook.md
 - ตัวอย่างงาน: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/example-scale-no-camera.md
 - มีคลิปแล้ว ตัดคลิป รีวิวจริง แคปลูกค้า: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/edit-and-review.md
+- พี่พิมพ์ "อัปเดตสกิล" หรือ "update skill" (อัปเดตทุกอย่าง ตรวจของที่เครื่องยังขาด บอกวิธี): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/update-skill.md
 - เตรียมเครื่อง ติดตั้งตัวถอดเสียง (เฉพาะเมื่อคุณรันคำสั่งบนเครื่องผู้ใช้ได้): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/setup-machine.md
 - สูตรตัดคลิป DK-103 รีวิวลูกค้า → คลิปสั้นสำหรับ X-VISOR (ตัดเป็นไฟล์จริง เมื่อคุณรันคำสั่งบนคอมพิวเตอร์ของผู้ใช้ได้ ทั้ง Mac และ Windows): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/cloverx-dk-103/SKILL.md
 - ตรวจคำเสี่ยง: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/claims.md

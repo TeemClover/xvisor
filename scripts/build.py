@@ -21,6 +21,7 @@ REF_ORDER = [
     "clip-playbook.md",
     "example-scale-no-camera.md",
     "edit-and-review.md",
+    "sort-files.md",
     "caption.md",
     "setup-machine.md",
     "channel-plan.md",

@@ -21,6 +21,7 @@ REF_ORDER = [
     "clip-playbook.md",
     "example-scale-no-camera.md",
     "edit-and-review.md",
+    "home.md",
     "sort-files.md",
     "caption.md",
     "setup-machine.md",
@@ -105,8 +106,36 @@ def skill_zip() -> bytes:
     return buf.getvalue()
 
 
+# Everything the kit ships at the top level: what an AI may move into xvisor-kit/ or overwrite on update.
+KIT = [
+    ".github", "AGENTS.md", "CLAUDE.md", "LATEST.md", "LICENSE.md", "NOTICE.md", "README.md", "START-HERE.md",
+    "X-VISOR-QUICK.md", "X-VISOR-START.md", "assets", "downloads", "manifest.json", "scripts", "skills", ".gitignore",
+]
+
+
+def latest_md() -> str:
+    """The one small file an AI opens once a day to see whether the kit on the machine is current."""
+    m = MANIFEST
+    news = "".join(f"- {line}\n" for line in m.get("news", []))
+    return (
+        "# X-VISOR ล่าสุด\n\n"
+        f"version: {m['version']}\n"
+        f"updated: {m['updated']}\n"
+        "download: https://github.com/TeemClover/xvisor/archive/refs/heads/main.zip\n\n"
+        "## มีอะไรใหม่\n"
+        f"{news}\n"
+        "## ของในชุด\n"
+        "ชื่อเหล่านี้เป็นของชุด X-VISOR ย้ายเข้า `xvisor-kit/` หรือเขียนทับตอนอัปเดตได้ ชื่ออื่นเป็นของพี่ ห้ามแตะ\n"
+        + "".join(f"- `{name}`\n" for name in KIT)
+        + "\n## วิธีอัปเดต\n"
+        "AI ที่เปิดโฟลเดอร์ในเครื่องพี่ได้ ทำตาม https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/home.md "
+        "(เช็กวันละครั้ง ถ้าเวอร์ชันนี้ใหม่กว่าของในเครื่อง อัปเดตเอง ไม่ต้องถามพี่)\n"
+    )
+
+
 def targets() -> dict:
     return {
+        ROOT / "LATEST.md": latest_md().encode("utf8"),
         SKILL_DIR / "references" / "version.md": version_md().encode("utf8"),
         ROOT / MANIFEST["files"]["starter"]: starter_md().encode("utf8"),
         ROOT / MANIFEST["files"]["quick"]: quick_md().encode("utf8"),

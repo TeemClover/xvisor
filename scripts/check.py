@@ -80,6 +80,15 @@ r = subprocess.run([sys.executable, str(ROOT / "scripts" / "build.py"), "--check
 if r.returncode:
     fail(r.stdout.strip() or "build --check failed")
 
+# 4b. LATEST.md names every top-level entry of the repo, so an AI moving the kit into xvisor-kit/ misses nothing
+sys.path.insert(0, str(ROOT / "scripts"))
+import build  # noqa: E402
+tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True)
+if tracked.returncode == 0:
+    top = {line.split("/")[0] for line in tracked.stdout.splitlines() if line} | {"LATEST.md"}
+    if top != set(build.KIT):
+        fail(f"build.KIT differs from the repo's top level: missing {sorted(top - set(build.KIT))}, extra {sorted(set(build.KIT) - top)}")
+
 # 5. zip matches the source
 zpath = ROOT / manifest["files"]["skillZip"]
 if zpath.exists():

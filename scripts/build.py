@@ -24,6 +24,9 @@ REF_ORDER = [
     "home.md",
     "sort-files.md",
     "update-skill.md",
+    "profile.md",
+    "send-review.md",
+    "teach.md",
     "caption.md",
     "setup-machine.md",
     "channel-plan.md",
@@ -125,6 +128,9 @@ def latest_md() -> str:
         "download: https://github.com/TeemClover/xvisor/archive/refs/heads/main.zip\n\n"
         "## มีอะไรใหม่\n"
         f"{news}\n"
+        "## ส่งไฟล์ให้บริษัท\n"
+        f"send: {(m.get('send') or {}).get('url') or 'ยังไม่เปิด'}\n"
+        "ที่ส่งไฟล์ของคำสั่ง ฝากไฟล์ และ ส่งรีวิว อ่านบรรทัดนี้จากลิงก์ทุกครั้งที่ส่ง วิธีส่งอยู่ใน skills/xvisor/references/send-review.md\n\n"
         "## ของในชุด\n"
         "ชื่อเหล่านี้เป็นของชุด X-VISOR ย้ายเข้า `xvisor-kit/` หรือเขียนทับตอนอัปเดตได้ ชื่ออื่นเป็นของพี่ ห้ามแตะ\n"
         + "".join(f"- `{name}`\n" for name in KIT)

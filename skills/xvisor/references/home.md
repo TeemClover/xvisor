@@ -29,6 +29,7 @@
 7. บอกพี่ 1 บรรทัด เช่น "จัดบ้านให้แล้วครับ ของคู่หูอยู่ในโฟลเดอร์ xvisor-kit ไฟล์ของพี่อยู่ที่เดิม" แล้วทำงานต่อ
 
 ## 3. เช็กอัปเดตวันละครั้ง
+พี่พิมพ์ "อัปเดตสกิล" เมื่อไรก็ได้ ให้ข้ามข้อนี้แล้วทำ `update-skill.md` แทน (อัปเดตทันที และตรวจของที่เครื่องยังขาด)
 ดูบรรทัด "เช็กอัปเดตล่าสุด" ในแผนที่ ถ้าเป็นวันนี้แล้ว ข้ามข้อนี้
 1. เปิด `https://raw.githubusercontent.com/TeemClover/xvisor/main/LATEST.md` อ่านบรรทัด `version:` และ `updated:`
 2. เทียบกับเวอร์ชันในแผนที่ (หรือ `xvisor-kit/manifest.json`)
@@ -79,6 +80,7 @@ Remove-Item $T -Recurse -Force
 อ่าน `XVISOR-MAP.md` ก่อนทำอะไรทุกครั้ง แล้วทำตาม `xvisor-kit/skills/xvisor/references/home.md` (เช็กอัปเดตวันละครั้ง) ก่อนทำงานที่พี่ขอ
 คู่มือหลัก: `xvisor-kit/skills/xvisor/SKILL.md` · ตัดคลิปรีวิว: `xvisor-kit/skills/cloverx-dk-103/SKILL.md`
 พี่พิมพ์ "จัดไฟล์" "จัดโฟลเดอร์" "จัดบ้าน" "จัดกล่อง": ทำตาม `xvisor-kit/skills/xvisor/references/sort-files.md` ทันที
+พี่พิมพ์ "อัปเดตสกิล" "อัพเดทสกิล" "อัปเดตคู่หู" "update skill": ทำตาม `xvisor-kit/skills/xvisor/references/update-skill.md` ทันที
 ตอบสั้น ภาษาไทยง่าย ถามทีละเรื่องแบบ A หรือ B ห้ามลบหรือย้ายไฟล์ของพี่
 ```
 

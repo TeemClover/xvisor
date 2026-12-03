@@ -21,6 +21,8 @@
 - พี่พิมพ์ "ฝากไฟล์" หรือ "ส่งรีวิว" (ส่งไฟล์ให้บริษัทช่วยโปรโมต ติดชื่อและรหัสแนะนำของพี่): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/send-review.md
 - ชื่อ รหัสแนะนำ ลิงก์แชร์ ลิงก์ช่องของพี่ แปะลิงก์: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/profile.md
 - ส่งข้อมูลการทำงานให้ทีม (ลิงก์ช่อง ผู้ติดตาม ผลงาน แนวตัดต่อ ด่าน): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/team-report.md
+- พี่โพสต์แล้ว หรือพิมพ์ "สรุปผลงาน" (หน้าสรุปในเครื่องพี่): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/my-stat.md
+- เทคนิคที่ทีมใช้จริง ส่งต่อให้พี่ทีละข้อ: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/techniques.md
 - พี่พิมพ์ "สอนต่อ" หรือ "สอนเพื่อน": https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/teach.md
 - เตรียมเครื่อง ติดตั้งตัวถอดเสียง (เฉพาะเมื่อคุณรันคำสั่งบนเครื่องผู้ใช้ได้): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/setup-machine.md
 - สูตรตัดคลิป DK-103 รีวิวลูกค้า → คลิปสั้นสำหรับ X-VISOR (ตัดเป็นไฟล์จริง เมื่อคุณรันคำสั่งบนคอมพิวเตอร์ของผู้ใช้ได้ ทั้ง Mac และ Windows): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/cloverx-dk-103/SKILL.md

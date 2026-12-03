@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LUCKY · หน้าสรุปของพี่</title>
+<!-- หน้าสรุปผลงานของ X-VISOR ทำโดยลัคกี้ (คู่หู AI) เปิดในเครื่องได้เลย ไม่ต้องต่อเน็ต
+     ลัคกี้แก้เฉพาะข้อมูลในกล่อง <script id="lucky-data"> ข้างล่าง ห้ามแก้ส่วนอื่น (คู่มือ: references/my-stat.md) -->
+<style>
+:root{--bg:#f6f3ea;--card:#fff;--ink:#1d2b22;--muted:#6b766e;--line:#e6e1d3;--green:#1f5a3c;--green2:#2f7d55;--gold:#c9a13b;--leaf:#3fa834;--chip:#eef4ee}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Kanit","Sukhumvit Set","Noto Sans Thai","Leelawadee UI",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:22px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:40px;height:40px;flex:none}
+h1{font-size:clamp(22px,4.6vw,30px);line-height:1.2;margin:0}
+.sub{color:var(--muted);font-size:14px;margin:2px 0 0}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;font:inherit;font-size:15px;cursor:pointer;text-decoration:none;min-height:42px;display:inline-flex;align-items:center;gap:6px}
+.btn.main{background:var(--green);border-color:var(--green);color:#fff}
+.hero{margin-top:18px;background:linear-gradient(135deg,var(--green),#163f2b);color:#fff;border-radius:22px;padding:20px 22px;position:relative;overflow:hidden}
+.hero small{opacity:.8;font-size:14px}
+.big{font-size:clamp(40px,10vw,64px);font-weight:700;line-height:1.05;margin:6px 0 4px;letter-spacing:-.5px}
+.hero .row{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;opacity:.92}
+.hero .clover{position:absolute;right:-18px;top:-18px;width:150px;height:150px;opacity:.12}
+.grid{display:grid;gap:12px;margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.plat .name{display:flex;align-items:center;gap:7px;font-size:15px;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.plat b{display:block;font-size:26px;line-height:1.2;margin-top:4px}
+.up{color:var(--leaf);font-weight:600;font-size:14px}.down{color:#b3412e;font-weight:600;font-size:14px}
+.plat a{font-size:13px;color:var(--green2)}
+h2{font-size:21px;margin:30px 0 4px}
+.lead{color:var(--muted);margin:0 0 10px;font-size:15px}
+.stages{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
+.stage{text-align:center;font-size:13px;color:var(--muted)}
+.stage i{display:grid;place-items:center;margin:0 auto 4px;width:38px;height:38px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-style:normal;font-weight:700;color:var(--muted)}
+.stage.done i{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.stage.next i{border-color:var(--gold);color:var(--gold)}
+.clips{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-top:10px}
+.clip{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.cover{aspect-ratio:9/16;background:#dfe7df center/cover no-repeat;display:grid;place-items:center;color:var(--muted);font-size:13px;position:relative}
+.cover .len{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.62);color:#fff;border-radius:8px;padding:1px 7px;font-size:12px}
+.clip .meta{padding:10px 12px 12px;display:grid;gap:4px}
+.clip b{font-size:15px;line-height:1.35}
+.clip .d{color:var(--muted);font-size:13px}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{background:var(--chip);color:var(--green);border-radius:999px;padding:1px 8px;font-size:12px}
+.tag.gold{background:#f7efd8;color:#8a6a12}
+.style{white-space:pre-line}
+.tips{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));margin-top:10px}
+.tip{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:16px;padding:14px 16px;display:grid;gap:6px}
+.tip h3{margin:0;font-size:18px}
+.tip p{margin:0;font-size:15px}
+.tip .why{color:var(--muted)}
+.next{background:#fffbea;border:1px solid #efdca0;border-radius:16px;padding:14px 16px;margin-top:12px;font-size:16px}
+.empty{color:var(--muted);font-size:15px;padding:18px;text-align:center;border:1px dashed var(--line);border-radius:16px;background:var(--card)}
+footer{margin-top:36px;color:var(--muted);font-size:13px;text-align:center;line-height:1.7}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:8px 16px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media (max-width:420px){.stage{font-size:11px}.stage i{width:32px;height:32px}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script id="lucky-data" type="application/json">
+{
+  "nickname": "",
+  "name": "",
+  "ref": "",
+  "link": "",
+  "updated": "",
+  "version": "",
+  "stagesPassed": [],
+  "channels": {},
+  "followers": { "date": "", "counts": {}, "prev": { "date": "", "counts": {} } },
+  "clips": [],
+  "style": "",
+  "tips": [],
+  "next": ""
+}
+</script>
+
+<script>
+(function () {
+  var D = {};
+  try { D = JSON.parse(document.getElementById('lucky-data').textContent || '{}'); } catch (e) { D = {}; }
+  var P = {
+    instagram: ['Instagram', '#d6407a'], tiktok: ['TikTok', '#111'], facebook: ['Facebook', '#1877f2'],
+    youtube: ['YouTube', '#e02b20'], line: ['LINE', '#06c755'], threads: ['Threads', '#555']
+  };
+  var STAGES = ['รู้จักกัน', 'บทแรก', 'ถ่าย', 'ตัด', 'โพสต์', 'ต่อเนื่อง'];
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var num = function (n) { return Number(n || 0).toLocaleString('th-TH'); };
+  var safeUrl = function (u) { return /^https?:\/\//i.test(String(u || '')) ? String(u) : ''; };
+  var safeImg = function (u) { u = String(u || ''); return /^(https?:\/\/|[\w฀-๿ .\/-]+\.(jpe?g|png|webp)$)/i.test(u) && u.indexOf('..') < 0 ? u : ''; };
+  var thDate = function (s) { if (!s) return ''; var d = new Date(s + 'T00:00:00'); return isNaN(d) ? esc(s) : d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  var mmss = function (s) { s = Math.round(Number(s) || 0); return s ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : ''; };
+
+  var clips = Array.isArray(D.clips) ? D.clips.slice() : [];
+  clips.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+  var posted = clips.filter(function (c) { return c.posted && c.posted.length; }).length;
+  var counts = (D.followers && D.followers.counts) || {};
+  var prev = (D.followers && D.followers.prev && D.followers.prev.counts) || {};
+  var totalF = Object.keys(counts).reduce(function (s, k) { return s + (Number(counts[k]) || 0); }, 0);
+  var totalPrev = Object.keys(prev).reduce(function (s, k) { return s + (Number(prev[k]) || 0); }, 0);
+  var views = clips.reduce(function (s, c) { return s + Object.keys(c.views || {}).reduce(function (t, k) { return t + (Number(c.views[k]) || 0); }, 0); }, 0);
+  var who = D.nickname ? 'พี่' + esc(D.nickname) : 'พี่';
+  var link = safeUrl(D.link);
+  var passed = (D.stagesPassed || []).map(Number);
+  var nextStage = [1, 2, 3, 4, 5, 6].filter(function (n) { return passed.indexOf(n) < 0; })[0];
+
+  var clover = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#3fa834"><circle cx="22" cy="22" r="12"/><circle cx="42" cy="22" r="12"/><circle cx="22" cy="42" r="12"/><circle cx="42" cy="42" r="12"/></g><circle cx="32" cy="32" r="5" fill="#c9a13b"/></svg>';
+  var h = '';
+  h += '<header><div class="brand">' + clover + '<div><h1>หน้าสรุปของ' + who + '</h1><p class="sub">LUCKY ลัคกี้ช่วยสรุป' + (D.updated ? ' · อัปเดต ' + thDate(D.updated) : '') + (D.ref ? ' · รหัส ' + esc(D.ref) : '') + '</p></div></div>';
+  h += '<div class="btns">' + (link ? '<button class="btn main" data-copy="' + esc(link) + '">คัดลอกลิงก์ของพี่</button><a class="btn" href="' + esc(link) + '" target="_blank" rel="noopener">เปิดหน้าลิงก์</a>' : '') + '</div></header>';
+
+  h += '<section class="hero"><svg class="clover" viewBox="0 0 64 64" aria-hidden="true"><g fill="#fff"><circle cx="22" cy="22" r="12"/><circle cx="42" cy="22" r="12"/><circle cx="22" cy="42" r="12"/><circle cx="42" cy="42" r="12"/></g></svg>';
+  h += '<small>คลิปที่โพสต์แล้ว</small><div class="big">' + num(posted) + ' <span style="font-size:.4em;font-weight:500">คลิป</span></div><div class="row">';
+  h += '<span>ทำทั้งหมด ' + num(clips.length) + ' คลิป</span>';
+  if (totalF) h += '<span>ผู้ติดตามรวม ' + num(totalF) + (totalPrev ? ' (' + (totalF - totalPrev >= 0 ? '+' : '') + num(totalF - totalPrev) + ')' : '') + '</span>';
+  if (views) h += '<span>ยอดวิวที่จดไว้ ' + num(views) + '</span>';
+  h += '</div></section>';
+
+  var plats = Object.keys(P).filter(function (k) { return counts[k] != null || (D.channels || {})[k]; });
+  if (plats.length) {
+    h += '<div class="grid">';
+    plats.forEach(function (k) {
+      var c = Number(counts[k]) || 0, p = prev[k] != null ? Number(prev[k]) : null, u = safeUrl((D.channels || {})[k]);
+      h += '<div class="card plat"><div class="name"><span class="dot" style="background:' + P[k][1] + '"></span>' + P[k][0] + '</div>';
+      h += '<b>' + (counts[k] != null ? num(c) : '–') + '</b>';
+      if (p != null && counts[k] != null) h += '<span class="' + (c - p >= 0 ? 'up' : 'down') + '">' + (c - p >= 0 ? '▲ +' : '▼ ') + num(c - p) + ' จาก ' + thDate(D.followers.prev.date) + '</span><br>';
+      h += (counts[k] != null ? '<span class="sub">ผู้ติดตาม · ' + thDate(D.followers.date) + '</span><br>' : '') + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">เปิดช่อง ›</a>' : '') + '</div>';
+    });
+    h += '</div>';
+  }
+
+  h += '<h2>เส้นทาง 6 ด่าน</h2><div class="stages">';
+  STAGES.forEach(function (s, i) { var n = i + 1; h += '<div class="stage ' + (passed.indexOf(n) >= 0 ? 'done' : n === nextStage ? 'next' : '') + '"><i>' + (passed.indexOf(n) >= 0 ? '✓' : n) + '</i>' + s + '</div>'; });
+  h += '</div>';
+
+  h += '<h2>ผลงานของพี่</h2><p class="lead">ใหม่สุดอยู่ก่อน · ป้ายทองคือส่งให้ทีม CloverX ช่วยโปรโมตแล้ว</p>';
+  if (!clips.length) h += '<div class="empty">ยังไม่มีคลิป ทำคลิปแรกกับลัคกี้ แล้วหน้านี้จะอัปเดตเอง</div>';
+  else {
+    h += '<div class="clips">';
+    clips.forEach(function (c) {
+      var img = safeImg(c.cover);
+      h += '<article class="clip"><div class="cover"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : '') + '>' + (img ? '' : 'ไม่มีภาพปก') + (mmss(c.seconds) ? '<span class="len">' + mmss(c.seconds) + '</span>' : '') + '</div>';
+      h += '<div class="meta"><b>' + esc(c.title || 'คลิป') + '</b><span class="d">' + thDate(c.date) + '</span><div class="tags">';
+      (c.posted || []).forEach(function (k) { h += '<span class="tag">' + esc((P[k] || [k])[0]) + (c.views && c.views[k] ? ' ' + num(c.views[k]) + ' วิว' : '') + '</span>'; });
+      if (!(c.posted || []).length) h += '<span class="tag">ยังไม่โพสต์</span>';
+      if (c.sent) h += '<span class="tag gold">ส่งทีมแล้ว</span>';
+      h += '</div></div></article>';
+    });
+    h += '</div>';
+  }
+
+  if (D.style) h += '<h2>แนวตัดต่อของพี่</h2><div class="card style">' + esc(D.style) + '</div>';
+
+  var tips = Array.isArray(D.tips) ? D.tips : [];
+  if (tips.length) {
+    h += '<h2>ลองเทคนิคใหม่</h2><p class="lead">ทีมใช้จริง ส่งต่อให้พี่ กดคัดลอกแล้ววางในแชตลัคกี้ ลัคกี้พาทำให้</p><div class="tips">';
+    tips.forEach(function (t) {
+      h += '<div class="tip"><h3>' + esc(t.title) + '</h3>' + (t.why ? '<p class="why">' + esc(t.why) + '</p>' : '') + (t.how ? '<p>' + esc(t.how) + '</p>' : '') + (t.prompt ? '<div><button class="btn" data-copy="' + esc(t.prompt) + '">คัดลอกไปให้ลัคกี้ทำ</button></div>' : '') + '</div>';
+    });
+    h += '</div>';
+  }
+  if (D.next) h += '<div class="next">🍀 <b>ทำต่อวันนี้:</b> ' + esc(D.next) + '</div>';
+
+  h += '<footer>ใครเจอเรา คนนั้นโชคดี · LUCKY' + (D.version ? ' เวอร์ชัน ' + esc(D.version) : '') + '<br>ติดตั้งครั้งเดียว ลัคกี้เก่งขึ้นทุกวัน เพราะทุกคนช่วยกันสอน · หน้านี้อยู่ในเครื่องพี่ คนอื่นไม่เห็น</footer>';
+  document.getElementById('app').innerHTML = h;
+
+  var toast = document.getElementById('toast');
+  var say = function (m) { toast.textContent = m; toast.classList.add('on'); setTimeout(function () { toast.classList.remove('on'); }, 1800); };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-copy]'); if (!b) return;
+    var t = b.getAttribute('data-copy');
+    var done = function () { say('คัดลอกแล้ว'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { fallback(t); });
+    else fallback(t);
+    function fallback(text) { var a = document.createElement('textarea'); a.value = text; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (x) { say('คัดลอกไม่ได้ กดค้างที่ข้อความแทน'); } a.remove(); }
+  });
+})();
+</script>
+</body>
+</html>

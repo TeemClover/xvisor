@@ -26,6 +26,8 @@ REF_ORDER = [
     "update-skill.md",
     "profile.md",
     "team-report.md",
+    "my-stat.md",
+    "techniques.md",
     "send-review.md",
     "teach.md",
     "caption.md",
@@ -44,12 +46,17 @@ REF_ORDER = [
 QUICK_ORDER = ["welcome.md", "journey.md", "clip-playbook.md", "edit-and-review.md", "caption.md", "claims.md", "faq.md", "version.md"]
 
 
+def RELEASE_LINE(m: dict) -> str:
+    return f"- รุ่น: {m['release']} (คู่หูชื่อลัคกี้)\n" if m.get("release") else ""
+
+
 def version_md() -> str:
     m = MANIFEST
     return (
         "# เวอร์ชันของชุดนี้\n\n"
         f"- ชุดสกิล: {m['title']}\n"
         f"- เวอร์ชัน: {m['version']}\n"
+        f"{RELEASE_LINE(m)}"
         f"- อัปเดตล่าสุด: {m['updated']}\n"
         f"- ต้นทาง: {m['repo']}\n\n"
         "ข้อมูลสินค้าในชุดนี้สรุปจากหน้าทางการ ให้ตรวจราคา โปรโมชัน ฉลาก และคำเตือนจากหน้าทางการก่อนโพสต์\n"
@@ -125,6 +132,7 @@ def latest_md() -> str:
     return (
         "# X-VISOR ล่าสุด\n\n"
         f"version: {m['version']}\n"
+        f"{'release: ' + m['release'] + chr(10) if m.get('release') else ''}"
         f"updated: {m['updated']}\n"
         "download: https://github.com/TeemClover/xvisor/archive/refs/heads/main.zip\n\n"
         "## มีอะไรใหม่\n"

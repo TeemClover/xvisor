@@ -28,6 +28,7 @@ REF_ORDER = [
     "team-report.md",
     "my-stat.md",
     "techniques.md",
+    "troubleshooting.md",
     "send-review.md",
     "teach.md",
     "caption.md",

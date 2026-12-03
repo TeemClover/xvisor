@@ -99,7 +99,7 @@
     "หน้าเครื่องมือมีวิธีแปะลิงก์ของพี่ใน IG Story โปรไฟล์ Facebook และ LINE"
   ],
   "send": {
-    "url": "",
-    "note": "ที่รับไฟล์ฝากไฟล์และส่งรีวิวของ X-VISOR (โฟลเดอร์ Google Drive หรือแบบฟอร์ม) ว่างไว้ = ยังไม่เปิด แก้แล้วรัน build คู่หูอ่านจาก LATEST.md ทุกครั้งที่ส่ง"
+    "url": "https://script.google.com/macros/s/AKfycbx_LEO1yjj_Rmi9arXsQ54B58FTgigbFA7CP0dLQISKDZnL-teuts9K51bSPf1bKy4E/exec",
+    "note": "ระบบรับไฟล์ X-Visor Content Inbox (Apps Script ในบัญชี support@cloverxth.com) แฟ้ม X-Visor Content/<ชื่อ> <รหัส>/<งาน> + Sheet X-Visor Content · ข้อมูล · แก้ลิงก์แล้วรัน build คู่หูอ่านจาก LATEST.md ทุกครั้งที่ส่ง"
   }
 }

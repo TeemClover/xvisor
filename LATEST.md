@@ -11,7 +11,7 @@ download: https://github.com/TeemClover/xvisor/archive/refs/heads/main.zip
 - หน้าเครื่องมือมีวิธีแปะลิงก์ของพี่ใน IG Story โปรไฟล์ Facebook และ LINE
 
 ## ส่งไฟล์ให้บริษัท
-send: ยังไม่เปิด
+send: https://script.google.com/macros/s/AKfycbx_LEO1yjj_Rmi9arXsQ54B58FTgigbFA7CP0dLQISKDZnL-teuts9K51bSPf1bKy4E/exec
 ที่ส่งไฟล์ของคำสั่ง ฝากไฟล์ และ ส่งรีวิว อ่านบรรทัดนี้จากลิงก์ทุกครั้งที่ส่ง วิธีส่งอยู่ใน skills/xvisor/references/send-review.md
 
 ## ของในชุด

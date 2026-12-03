@@ -25,6 +25,7 @@ REF_ORDER = [
     "sort-files.md",
     "update-skill.md",
     "profile.md",
+    "team-report.md",
     "send-review.md",
     "teach.md",
     "caption.md",

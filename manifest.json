@@ -1,7 +1,7 @@
 {
   "name": "xvisor",
   "title": "ชุดสกิล X-VISOR",
-  "version": "1.19.0",
+  "version": "1.19.1",
   "updated": "2026-12-03",
   "repo": "https://github.com/TeemClover/xvisor",
   "rawBase": "https://raw.githubusercontent.com/TeemClover/xvisor/main/",

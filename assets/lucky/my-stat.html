@@ -42,6 +42,8 @@ h2{font-size:21px;margin:30px 0 4px}
 .clips{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-top:10px}
 .clip{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
 .cover{aspect-ratio:9/16;background:#dfe7df center/cover no-repeat;display:grid;place-items:center;color:var(--muted);font-size:13px;position:relative}
+a.cover{text-decoration:none}
+.cover .play{position:absolute;left:8px;bottom:8px;background:rgba(31,90,60,.9);color:#fff;border-radius:8px;padding:1px 8px;font-size:12px}
 .cover .len{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.62);color:#fff;border-radius:8px;padding:1px 7px;font-size:12px}
 .clip .meta{padding:10px 12px 12px;display:grid;gap:4px}
 .clip b{font-size:15px;line-height:1.35}
@@ -148,8 +150,8 @@ footer{margin-top:36px;color:var(--muted);font-size:13px;text-align:center;line-
   else {
     h += '<div class="clips">';
     clips.forEach(function (c) {
-      var img = safeImg(c.cover);
-      h += '<article class="clip"><div class="cover"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : '') + '>' + (img ? '' : 'ไม่มีภาพปก') + (mmss(c.seconds) ? '<span class="len">' + mmss(c.seconds) + '</span>' : '') + '</div>';
+      var img = safeImg(c.cover), url = safeUrl(c.url);
+      h += '<article class="clip"><' + (url ? 'a href="' + esc(url) + '" target="_blank" rel="noopener"' : 'div') + ' class="cover"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : '') + '>' + (img ? '' : 'ไม่มีภาพปก') + (mmss(c.seconds) ? '<span class="len">' + mmss(c.seconds) + '</span>' : '') + (url ? '<span class="play">▶ ดูโพสต์</span>' : '') + '</' + (url ? 'a' : 'div') + '>';
       h += '<div class="meta"><b>' + esc(c.title || 'คลิป') + '</b><span class="d">' + thDate(c.date) + '</span><div class="tags">';
       (c.posted || []).forEach(function (k) { h += '<span class="tag">' + esc((P[k] || [k])[0]) + (c.views && c.views[k] ? ' ' + num(c.views[k]) + ' วิว' : '') + '</span>'; });
       if (!(c.posted || []).length) h += '<span class="tag">ยังไม่โพสต์</span>';

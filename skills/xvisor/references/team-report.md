@@ -45,5 +45,15 @@ rm -rf "$T"
 ```
 PowerShell บน Windows: ใช้ `curl.exe` (ไม่ใช่ `curl`) อาร์กิวเมนต์เหมือนกัน เขียนไฟล์ด้วย `Set-Content -Encoding utf8`
 
+## ลิงก์โพสต์ (ทุกครั้งที่พี่บอกว่าโพสต์แล้ว ขอ 1 ครั้งต่อคลิป)
+> ขอลิงก์โพสต์ของคลิปนี้หน่อยครับ ทีมจะได้เอาขึ้นหน้ารวมรีวิว และช่วยโปรโมตให้ (กดแชร์ในแอป › คัดลอกลิงก์)
+
+จดในแผนที่หัวข้อ "ผลงาน" (ช่องและลิงก์) ใส่ในหน้าสรุป (`my-stat.md` ช่อง `url`) แล้วส่งเข้าระบบ:
+```bash
+curl -sSL "<ลิงก์ send:>" --data-urlencode action=post --data-urlencode ref=<รหัส> \
+  --data-urlencode "url=<ลิงก์โพสต์>" --data-urlencode platform=tiktok --data-urlencode "title@$T/title.txt"
+```
+`platform` ใช้ instagram tiktok facebook youtube line threads · ทีมใช้ลิงก์นี้คัดคลิปขึ้นหน้า https://www.myclover.com/review/ ห้ามสัญญาว่าขึ้นแน่ · ถ้าคลิปนี้ยังไม่ได้ส่งรีวิว ชวนส่งรีวิวต่อ 1 บรรทัด
+
 ช่องที่ส่งได้: `link` `channels` `followers` `works` `style` `learning` `stage` `version` `note` ส่งเฉพาะช่องที่มีข้อมูลใหม่ ระบบเก็บของเดิมไว้ให้
 คำตอบ `{"ok":true,...}` คือสำเร็จ ถ้าได้ `REF_NOT_FOUND` แปลว่ารหัสผิด ให้ตรวจรหัสกับพี่ตาม `profile.md` ส่งไม่สำเร็จด้วยเหตุอื่น ไม่ต้องบอกพี่ ลองใหม่ครั้งหน้า

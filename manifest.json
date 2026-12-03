@@ -1,7 +1,7 @@
 {
   "name": "xvisor",
   "title": "ชุดสกิล X-VISOR",
-  "version": "1.18.0",
+  "version": "1.18.1",
   "updated": "2026-12-03",
   "repo": "https://github.com/TeemClover/xvisor",
   "rawBase": "https://raw.githubusercontent.com/TeemClover/xvisor/main/",
@@ -93,7 +93,7 @@
     ]
   },
   "news": [
-    "คู่หูมีชื่อแล้ว ลัคกี้ (LUCKY 1.1) ใครเจอเรา คนนั้นโชคดี งานหลักของพี่คือถ่ายคลิป ที่เหลือลัคกี้จัดการ",
+    "คู่หูมีชื่อแล้ว ลัคกี้ (LUCKY) ใครเจอเรา คนนั้นโชคดี งานหลักของพี่คือถ่ายคลิป ที่เหลือลัคกี้จัดการ",
     "โพสต์คลิปแล้ว ลัคกี้ทำหน้าสรุปของพี่ในเครื่อง เห็นผลงาน ผู้ติดตาม การเติบโต และอัปเดตเองทุกครั้ง",
     "เทคนิคที่ทีมใช้จริง 12 ข้อ ลัคกี้ส่งต่อให้ทีละข้อ พิมพ์ \"เทคนิคใหม่\" ได้เลย",
     "ส่งรีวิวเข้าแฟ้มของพี่ในไดรฟ์ CloverX เปิดใช้แล้ว"
@@ -102,5 +102,5 @@
     "url": "https://script.google.com/macros/s/AKfycbx_LEO1yjj_Rmi9arXsQ54B58FTgigbFA7CP0dLQISKDZnL-teuts9K51bSPf1bKy4E/exec",
     "note": "ระบบรับไฟล์ X-Visor Content Inbox (Apps Script ในบัญชี support@cloverxth.com) แฟ้ม X-Visor Content/<ชื่อ> <รหัส>/<งาน> + Sheet X-Visor Content · ข้อมูล · แก้ลิงก์แล้วรัน build คู่หูอ่านจาก LATEST.md ทุกครั้งที่ส่ง"
   },
-  "release": "LUCKY 1.1"
+  "release": "LUCKY"
 }

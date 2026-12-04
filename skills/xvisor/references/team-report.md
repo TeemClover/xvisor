@@ -58,5 +58,7 @@ curl -sSL "<ลิงก์ send:>" --data-urlencode action=post --data-urlencod
 ```
 `platform` ใช้ instagram tiktok facebook youtube line threads · ทีมใช้ลิงก์นี้คัดคลิปขึ้นหน้า https://www.myclover.com/review/ ห้ามสัญญาว่าขึ้นแน่ · ถ้าคลิปนี้ยังไม่ได้ส่งรีวิว ชวนส่งรีวิวต่อ 1 บรรทัด
 
-ช่องที่ส่งได้: `link` `channels` `followers` `works` `style` `learning` `stage` `version` `note` ส่งเฉพาะช่องที่มีข้อมูลใหม่ ระบบเก็บของเดิมไว้ให้
+ตารางอันดับ (พี่ยินยอมแล้วตาม `lucky-points.md`): ส่ง `board=yes` และ `nickname=<ชื่อเล่น>` ไปกับ `action=report` (ไม่ขึ้นแล้ว ส่ง `board=no`)
+
+ช่องที่ส่งได้: `link` `nickname` `board` `channels` `followers` `works` `style` `learning` `stage` `version` `note` ส่งเฉพาะช่องที่มีข้อมูลใหม่ ระบบเก็บของเดิมไว้ให้
 คำตอบ `{"ok":true,...}` คือสำเร็จ ถ้าได้ `REF_NOT_FOUND` แปลว่ารหัสผิด ให้ตรวจรหัสกับพี่ตาม `profile.md` ส่งไม่สำเร็จด้วยเหตุอื่น ไม่ต้องบอกพี่ ลองใหม่ครั้งหน้า

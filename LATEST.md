@@ -1,13 +1,12 @@
 # X-VISOR ล่าสุด
 
-version: 1.20.0
+version: 1.21.0
 release: LUCKY
 updated: 2026-12-04
 download: https://github.com/TeemClover/xvisor/archive/refs/heads/main.zip
 
 ## มีอะไรใหม่
-- หลังอัปเดต ลัคกี้ขอรหัสแนะนำ 6 ตัว (หรือลิงก์ /share) กับชื่อ แล้วลงทะเบียนกับทีมทันที ระบบเปิดแฟ้มของพี่ในไดรฟ์ CloverX ไว้ให้
-- แก้หน้าสรุปของพี่: ด่าน 6 แสดงถูกแล้ว
+- ใช้ ChatGPT หรือแชตบนมือถือก็ส่งรีวิวได้แล้ว ลัคกี้ทำลิงก์หน้า myclover.com/xvisor/send ให้กด ลงทะเบียน ส่งลิงก์คลิป และอนุญาตแชร์ในหน้าเดียว
 
 ## ส่งไฟล์ให้บริษัท
 send: https://script.google.com/macros/s/AKfycbx_LEO1yjj_Rmi9arXsQ54B58FTgigbFA7CP0dLQISKDZnL-teuts9K51bSPf1bKy4E/exec

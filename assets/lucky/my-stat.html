@@ -38,7 +38,7 @@ h2{font-size:21px;margin:30px 0 4px}
 .stage{text-align:center;font-size:13px;color:var(--muted)}
 .stage i{display:grid;place-items:center;margin:0 auto 4px;width:38px;height:38px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-style:normal;font-weight:700;color:var(--muted)}
 .stage.done i{background:var(--leaf);border-color:var(--leaf);color:#fff}
-.stage.next i{border-color:var(--gold);color:var(--gold)}
+.stage.soon i{border-color:var(--gold);color:var(--gold)}
 .clips{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-top:10px}
 .clip{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
 .cover{aspect-ratio:9/16;background:#dfe7df center/cover no-repeat;display:grid;place-items:center;color:var(--muted);font-size:13px;position:relative}
@@ -142,7 +142,7 @@ footer{margin-top:36px;color:var(--muted);font-size:13px;text-align:center;line-
   }
 
   h += '<h2>เส้นทาง 6 ด่าน</h2><div class="stages">';
-  STAGES.forEach(function (s, i) { var n = i + 1; h += '<div class="stage ' + (passed.indexOf(n) >= 0 ? 'done' : n === nextStage ? 'next' : '') + '"><i>' + (passed.indexOf(n) >= 0 ? '✓' : n) + '</i>' + s + '</div>'; });
+  STAGES.forEach(function (s, i) { var n = i + 1; h += '<div class="stage ' + (passed.indexOf(n) >= 0 ? 'done' : n === nextStage ? 'soon' : '') + '"><i>' + (passed.indexOf(n) >= 0 ? '✓' : n) + '</i>' + s + '</div>'; });
   h += '</div>';
 
   h += '<h2>ผลงานของพี่</h2><p class="lead">ใหม่สุดอยู่ก่อน · ป้ายทองคือส่งให้ทีม CloverX ช่วยโปรโมตแล้ว</p>';

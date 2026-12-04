@@ -23,6 +23,7 @@
 - ส่งข้อมูลการทำงานให้ทีม (ลิงก์ช่อง ผู้ติดตาม ผลงาน แนวตัดต่อ ด่าน): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/team-report.md
 - พี่โพสต์แล้ว หรือพิมพ์ "สรุปผลงาน" (หน้าสรุปในเครื่องพี่): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/my-stat.md
 - เทคนิคที่ทีมใช้จริง ส่งต่อให้พี่ทีละข้อ: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/techniques.md
+- ใบโคลเวอร์ 🍀 ระดับ ทีมตัวแทน ภารกิจวันนี้ ตารางอันดับ: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/lucky-points.md
 - พี่ติดปัญหา (เปิดบนเว็บ แอปหรือโมเดลเก่า ระบบเครื่องเก่า ffmpeg): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/troubleshooting.md
 - พี่พิมพ์ "สอนต่อ" หรือ "สอนเพื่อน": https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/teach.md
 - เตรียมเครื่อง ติดตั้งตัวถอดเสียง (เฉพาะเมื่อคุณรันคำสั่งบนเครื่องผู้ใช้ได้): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/setup-machine.md

@@ -1,12 +1,15 @@
 # X-VISOR ล่าสุด
 
-version: 1.21.0
+version: 1.22.0
 release: LUCKY
 updated: 2026-12-04
 download: https://github.com/TeemClover/xvisor/archive/refs/heads/main.zip
 
 ## มีอะไรใหม่
-- ใช้ ChatGPT หรือแชตบนมือถือก็ส่งรีวิวได้แล้ว ลัคกี้ทำลิงก์หน้า myclover.com/xvisor/send ให้กด ลงทะเบียน ส่งลิงก์คลิป และอนุญาตแชร์ในหน้าเดียว
+- ใบโคลเวอร์ 🍀 แต้มจากการทำคลิป ระดับ เมล็ด → ต้นอ่อน → ใบสาม → ใบสี่ → ทุ่งโคลเวอร์
+- ทุกคลิปที่โพสต์คือตัวแทนที่ทำงานแทนพี่ทุกวัน หน้าสรุปของพี่นับวันทำงานของตัวแทนให้
+- ภารกิจวันนี้: ลัคกี้ชวนถ่ายช่วงชีวิตเล็ก ๆ วันละ 1 เรื่อง
+- ตารางอันดับ X-VISOR บนเว็บ myclover.com/xvisor/board (สมัครใจ)
 
 ## ส่งไฟล์ให้บริษัท
 send: https://script.google.com/macros/s/AKfycbx_LEO1yjj_Rmi9arXsQ54B58FTgigbFA7CP0dLQISKDZnL-teuts9K51bSPf1bKy4E/exec

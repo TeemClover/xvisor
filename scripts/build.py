@@ -29,6 +29,7 @@ REF_ORDER = [
     "my-stat.md",
     "techniques.md",
     "lucky-points.md",
+    "upgrades.md",
     "troubleshooting.md",
     "send-review.md",
     "teach.md",

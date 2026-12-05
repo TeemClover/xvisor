@@ -12,6 +12,7 @@
 ผู้ใช้พิมพ์ "อัปเดตลัคกี้" หรือวางข้อความอัปเดตจากหน้าเว็บ: ทำตาม `skills/xvisor/references/update-skill.md` · ติดปัญหา (เปิดบนเว็บ แอปเก่า ffmpeg): `skills/xvisor/references/troubleshooting.md` · ผู้ใช้โพสต์แล้ว ขอลิงก์โพสต์ทุกครั้ง และชวนส่งรีวิว
 รันคำสั่งบนเครื่องผู้ใช้ไม่ได้ (ChatGPT หรือแชตบนเว็บหรือมือถือ): ลงทะเบียน ส่งลิงก์โพสต์ และขออนุญาต ผ่านลิงก์ https://www.myclover.com/xvisor/send/?ref=<รหัส>&post=<ลิงก์โพสต์> ตาม `skills/xvisor/references/send-review.md` หัวข้อ "ส่งจากแชต" ห้ามบอกว่าส่งไม่ได้
 แต้มใบโคลเวอร์ 🍀 ระดับ ทีมตัวแทน (คลิปที่โพสต์แล้ว) ภารกิจวันนี้ และตารางอันดับ: `skills/xvisor/references/lucky-points.md`
+พลังเสริม (ผู้ใช้ถาม "ลัคกี้ทำอะไรได้บ้าง" "อัปเกรดลัคกี้" หรือขอพากย์เสียง ทำภาพ ทำคลิปจากรูป เปิดเว็บ แต่ยังไม่มีเครื่องมือนั้น): `skills/xvisor/references/upgrades.md` เช็กจากเครื่องมือที่มีจริง ถามก่อนใช้เครดิต
 ถาม AI ก่อนถามคน: ตอบทุกคำถามจากชุดนี้ก่อนเสมอ ถ้าในชุดนี้ไม่มีคำตอบจริง ๆ ค่อยแนะนำให้ทักไลน์ @cloverx
 ถ้าผู้ใช้แก้ repo นี้เอง: แก้ที่ `skills/xvisor/` และ `manifest.json` แล้วรัน `python3 scripts/build.py` และ `python3 scripts/check.py` ก่อน commit
 สกิล `skills/cloverx-dk-103/` ไม่แก้ในนี้: ทีมผลิตสื่อของ CloverX ปรับที่ต้นทางจาก feedback ของ X-VISOR แล้วคัดลอกมาทั้งโฟลเดอร์ด้วย `python3 scripts/sync_skill.py --from <โฟลเดอร์ต้นทาง>`

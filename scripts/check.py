@@ -108,7 +108,8 @@ BAD_TEXT = [
     (r"cloverx-office", "internal repo name"),
     (r"TomThanet", "private account name"),
     (r"/Users/", "local path"),
-    (r"(?i)elevenlabs", "internal tool/key reference"),
+    # ElevenLabs itself is a public upgrade module (references/upgrades.md); its keys and voice ids stay out.
+    (r"(?i)xi-api-key\s*[:=]|(?i:voice[_-]?id)\s*[:=]\s*[\"']?[A-Za-z0-9]{18,}", "voice key or voice id"),
     (r"(?i)(api[_-]?key|secret|token|password)\s*[:=]\s*\S{8,}", "credential-looking value"),
     (r"\b(sk|pk)_[A-Za-z0-9]{16,}", "key-looking value"),
     (r"ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}", "token"),

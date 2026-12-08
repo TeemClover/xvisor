@@ -1,0 +1,60 @@
+{
+ "mood": "auto",
+ "density": 0.6,
+ "variety": 0.6,
+ "seed": null,
+ "safe": {
+  "bottom": 0.78
+ },
+ "variants": 1,
+ "title": {
+  "on": true,
+  "secs": 3
+ },
+ "captions": {
+  "on": true,
+  "style": "auto",
+  "size": 50,
+  "y": 0.755,
+  "maxChars": 18
+ },
+ "hero": {
+  "on": true,
+  "behind": true,
+  "kicker": true
+ },
+ "lines": "auto",
+ "numbers": true,
+ "products": true,
+ "accents": true,
+ "nameTag": true,
+ "cuts": {
+  "on": true,
+  "fx": "auto",
+  "punchIn": "auto",
+  "strength": 1
+ },
+ "background": "off",
+ "sfx": {
+  "on": true,
+  "volume": 0
+ },
+ "brand": "auto",
+ "palette": null,
+ "finish": {
+  "grain": 0,
+  "vignette": 0.2,
+  "scrim": true
+ },
+ "allow": [],
+ "block": [],
+ "quality": "final",
+ "grade": {
+  "light": 0,
+  "contrast": 0,
+  "saturation": 0,
+  "warmth": 0,
+  "gamma": 0,
+  "sharp": 0
+ }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "cloverx-dk-108",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DK-108 กล่องสุ่มคลิป บังคับได้: ตัวหนังสือแบบรายการมืออาชีพบนคลิปที่ตัดด้วย DK-103",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.3.0",
+    "puppeteer-core": "^25.19.0"
+  },
+  "edition": "xvisor"
+}

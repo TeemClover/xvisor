@@ -1,0 +1,189 @@
+{
+ "moods": [
+  {
+   "id": "auto",
+   "name": "อัตโนมัติ",
+   "icon": "🎲",
+   "desc": "สุ่มโทนที่เข้ากับแบรนด์และเนื้อหา"
+  },
+  {
+   "id": "premium",
+   "name": "หรู",
+   "icon": "💎",
+   "desc": "นิ่ง เรียบ ตัวมีหัว โผล่จากเส้น คัทนุ่ม",
+   "set": {
+    "density": 0.5,
+    "cuts": {
+     "strength": 0.7
+    }
+   },
+   "tagBoost": {
+    "premium": 3,
+    "calm": 1,
+    "minimal": 1
+   }
+  },
+  {
+   "id": "punchy",
+   "name": "มันส์",
+   "icon": "⚡",
+   "desc": "คำใหญ่ถี่ เด้ง ซูมกระแทก ปัดกล้อง",
+   "set": {
+    "density": 0.8,
+    "cuts": {
+     "strength": 1.2
+    }
+   },
+   "tagBoost": {
+    "punchy": 3,
+    "fun": 1
+   }
+  },
+  {
+   "id": "calm",
+   "name": "สบาย",
+   "icon": "🌿",
+   "desc": "ช้า อ่านง่าย คำใหญ่น้อย",
+   "set": {
+    "density": 0.35,
+    "cuts": {
+     "strength": 0.6
+    }
+   },
+   "tagBoost": {
+    "calm": 3,
+    "premium": 1,
+    "minimal": 1
+   }
+  },
+  {
+   "id": "fun",
+   "name": "สนุก",
+   "icon": "🎉",
+   "desc": "สีสด สติกเกอร์ ประกาย คาราโอเกะ",
+   "set": {
+    "density": 0.75
+   },
+   "tagBoost": {
+    "fun": 3,
+    "punchy": 1
+   }
+  },
+  {
+   "id": "news",
+   "name": "ข่าว",
+   "icon": "📰",
+   "desc": "กล่อง แถบ ตัวเลขชัด แบบรายการข่าว",
+   "set": {
+    "density": 0.6
+   },
+   "tagBoost": {
+    "news": 3,
+    "minimal": 1
+   }
+  },
+  {
+   "id": "minimal",
+   "name": "มินิมอล",
+   "icon": "◻️",
+   "desc": "น้อยแต่คม ขาวล้วน จุดสีเดียว",
+   "set": {
+    "density": 0.4,
+    "cuts": {
+     "strength": 0.6
+    },
+    "accents": true
+   },
+   "tagBoost": {
+    "minimal": 3,
+    "premium": 1
+   }
+  }
+ ],
+ "brands": {
+  "habix": {
+   "name": "HabiX",
+   "palettes": [
+    [
+     "#43b649"
+    ],
+    [
+     "#43b649",
+     "#ffd166"
+    ],
+    [
+     "#9be15d",
+     "#43b649"
+    ]
+   ]
+  },
+  "routinex": {
+   "name": "RoutineX",
+   "palettes": [
+    [
+     "#43b649"
+    ],
+    [
+     "#ff8a3d",
+     "#43b649"
+    ],
+    [
+     "#43b649",
+     "#ff8a3d"
+    ]
+   ]
+  },
+  "xircle": {
+   "name": "Xircle",
+   "palettes": [
+    [
+     "#4388fd"
+    ],
+    [
+     "#7cc4ff",
+     "#4388fd"
+    ],
+    [
+     "#4388fd",
+     "#ffffff"
+    ]
+   ]
+  },
+  "cloverx": {
+   "name": "CloverX",
+   "palettes": [
+    [
+     "#4388fd"
+    ],
+    [
+     "#3fd37a",
+     "#4388fd"
+    ]
+   ]
+  },
+  "lucky": {
+   "name": "LUCKY",
+   "palettes": [
+    [
+     "#3fd37a"
+    ],
+    [
+     "#ffd166",
+     "#3fd37a"
+    ],
+    [
+     "#3fd37a",
+     "#ffd166"
+    ]
+   ]
+  },
+  "john": {
+   "name": "แดง John",
+   "palettes": [
+    [
+     "#ff3b30"
+    ]
+   ]
+  }
+ }
+}

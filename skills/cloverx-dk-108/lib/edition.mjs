@@ -1,0 +1,10 @@
+// Which edition this copy is: the team's DK-108, or DK-108 for X-VISORs (package.json "edition": "xvisor", set by
+// tools/pack-xvisor.mjs). Only names differ: the command, the output folder, the settings line.
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+let ed = '';
+try { ed = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8')).edition ?? ''; } catch {}
+export const XVISOR = ed === 'xvisor';
+export const EDITION = XVISOR ? { code: 'DK-108', cmd: 'dk108', out: 'dk108' } : { code: 'DK-108', cmd: 'dk09', out: 'dk09' };

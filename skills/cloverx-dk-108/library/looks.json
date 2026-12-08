@@ -1,0 +1,1543 @@
+{
+ "version": 1,
+ "updated": "2026-12-04",
+ "categories": [
+  {
+   "id": "title",
+   "name": "หัวเรื่อง",
+   "icon": "🏷️",
+   "desc": "ขึ้นต้นคลิป 2–4 วิ แล้วหายไป"
+  },
+  {
+   "id": "hero",
+   "name": "คำใหญ่",
+   "icon": "💥",
+   "desc": "คำสำคัญตัวโตตามเสียงพูด"
+  },
+  {
+   "id": "line",
+   "name": "คำรอง",
+   "icon": "✏️",
+   "desc": "บรรทัดเล็กข้างตัวคน ใช้ตอนปิดซับ หรือเกริ่นคำใหญ่"
+  },
+  {
+   "id": "caption",
+   "name": "ซับ",
+   "icon": "💬",
+   "desc": "ซับวิ่งตามเสียงพูดตลอดคลิป"
+  },
+  {
+   "id": "number",
+   "name": "ตัวเลข",
+   "icon": "🔢",
+   "desc": "ตัวเลขนับขึ้นเมื่อพูดถึงตัวเลข"
+  },
+  {
+   "id": "product",
+   "name": "สินค้า",
+   "icon": "🛍️",
+   "desc": "ภาพสินค้าเด้งขึ้นตอนเอ่ยชื่อ"
+  },
+  {
+   "id": "accent",
+   "name": "ของประดับ",
+   "icon": "✨",
+   "desc": "วงตัวหนังสือ กรอบโฟกัส เส้นขีด ประกาย"
+  },
+  {
+   "id": "nametag",
+   "name": "ป้ายชื่อ",
+   "icon": "🪪",
+   "desc": "ชื่อและบทบาทของคนพูด"
+  },
+  {
+   "id": "cut",
+   "name": "คัทชน",
+   "icon": "🎬",
+   "desc": "ลูกเล่นตอนเปลี่ยนช็อต"
+  }
+ ],
+ "groups": [
+  {
+   "id": "wall",
+   "cat": "fx",
+   "icon": "🧱",
+   "name": "คำบนผนัง",
+   "desc": "คำถูกวางเข้าไปในห้องจริง: ผนัง ป้าย นีออน"
+  },
+  {
+   "id": "float",
+   "cat": "fx",
+   "icon": "🔤",
+   "name": "คำลอย · ป้าย",
+   "desc": "คำหรือป้ายลอยรอบตัว เกาะตามตัว"
+  },
+  {
+   "id": "list",
+   "cat": "fx",
+   "icon": "🔢",
+   "name": "ตัวเลข · รายการ",
+   "desc": "เช็กลิสต์ ตัวนับ กราฟ ขั้นตอน"
+  },
+  {
+   "id": "ui",
+   "cat": "fx",
+   "icon": "📱",
+   "name": "หน้าจอ · แอป",
+   "desc": "มือถือ คอมเมนต์ กล่องสั่ง AI จอตัดต่อ ปกนิตยสาร"
+  },
+  {
+   "id": "clip",
+   "cat": "fx",
+   "icon": "🎞️",
+   "name": "คลิปซ้อน",
+   "desc": "ใช้คลิปอื่นเข้ามาในฉาก ต้องมี b-roll"
+  },
+  {
+   "id": "camera",
+   "cat": "fx",
+   "icon": "🎥",
+   "name": "กล้อง · แสง",
+   "desc": "ซูม โฟกัส ไฟดับ สปอตไลต์ แสงพุ่ง"
+  },
+  {
+   "id": "person",
+   "cat": "fx",
+   "icon": "🧍",
+   "name": "ตัวคน · สไตล์ภาพ",
+   "desc": "โคลน สติกเกอร์ กระจกแตก คอลลาจ ดูเดิล"
+  }
+ ],
+ "when": [
+  {
+   "id": "hook",
+   "name": "ต้นคลิป"
+  },
+  {
+   "id": "emphasis",
+   "name": "คำเน้น"
+  },
+  {
+   "id": "number",
+   "name": "ตัวเลข"
+  },
+  {
+   "id": "product",
+   "name": "ชื่อสินค้า"
+  },
+  {
+   "id": "negative",
+   "name": "คำว่าไม่/ไม่มี"
+  },
+  {
+   "id": "question",
+   "name": "คำถาม"
+  },
+  {
+   "id": "list",
+   "name": "นับรายการ"
+  },
+  {
+   "id": "ending",
+   "name": "ท้ายคลิป"
+  },
+  {
+   "id": "speech",
+   "name": "ทุกประโยค"
+  },
+  {
+   "id": "cut",
+   "name": "เปลี่ยนช็อต"
+  },
+  {
+   "id": "name",
+   "name": "แนะนำตัว"
+  }
+ ],
+ "moods": [
+  {
+   "id": "premium",
+   "name": "หรู"
+  },
+  {
+   "id": "punchy",
+   "name": "มันส์"
+  },
+  {
+   "id": "calm",
+   "name": "สบาย"
+  },
+  {
+   "id": "fun",
+   "name": "สนุก"
+  },
+  {
+   "id": "news",
+   "name": "ข่าว"
+  },
+  {
+   "id": "minimal",
+   "name": "มินิมอล"
+  }
+ ],
+ "looks": [
+  {
+   "id": "title-chip",
+   "cat": "title",
+   "name": "ชิปมุมบน",
+   "desc": "คำนำ + คำหลักเอียงสีเน้น + บรรทัดเล็ก มุมซ้ายบน",
+   "tags": [
+    "premium",
+    "punchy"
+   ],
+   "when": [
+    "hook"
+   ],
+   "energy": 2,
+   "weight": 3,
+   "keywords": [
+    "john",
+    "มุมบน"
+   ]
+  },
+  {
+   "id": "title-center",
+   "cat": "title",
+   "name": "กลางจอ 3 ชั้น",
+   "desc": "คำนำ คำหลักโผล่จากเส้น บรรทัดเล็ก จัดกลาง",
+   "tags": [
+    "premium",
+    "calm",
+    "minimal"
+   ],
+   "when": [
+    "hook"
+   ],
+   "energy": 1,
+   "weight": 3,
+   "keywords": [
+    "กลาง",
+    "apple"
+   ]
+  },
+  {
+   "id": "title-boxed",
+   "cat": "title",
+   "name": "กล่องสี",
+   "desc": "หัวเรื่องในกล่องสีแบรนด์ เลื่อนเข้า",
+   "tags": [
+    "punchy",
+    "news",
+    "fun"
+   ],
+   "when": [
+    "hook"
+   ],
+   "energy": 2,
+   "weight": 2,
+   "keywords": [
+    "กล่อง",
+    "ข่าว"
+   ]
+  },
+  {
+   "id": "title-stack",
+   "cat": "title",
+   "name": "ตัวมีหัวชิดขวา",
+   "desc": "คำหลักฟอนต์มีหัว ชิดขวาบน",
+   "tags": [
+    "premium",
+    "calm"
+   ],
+   "when": [
+    "hook"
+   ],
+   "energy": 1,
+   "weight": 2,
+   "keywords": [
+    "มีหัว",
+    "serif",
+    "หรู"
+   ]
+  },
+  {
+   "id": "title-kicker",
+   "cat": "title",
+   "name": "เส้นนำ",
+   "desc": "บรรทัดเล็ก + เส้นยืดออก + คำหลักใหญ่",
+   "tags": [
+    "premium",
+    "news",
+    "minimal"
+   ],
+   "when": [
+    "hook"
+   ],
+   "energy": 1,
+   "weight": 2,
+   "keywords": [
+    "เส้น",
+    "นิตยสาร"
+   ]
+  },
+  {
+   "id": "title-behind",
+   "cat": "title",
+   "name": "หัวเรื่องหลังคน",
+   "desc": "คำหลักยักษ์อยู่หลังหัวคน แบบปกนิตยสาร",
+   "tags": [
+    "premium",
+    "punchy"
+   ],
+   "when": [
+    "hook"
+   ],
+   "energy": 3,
+   "weight": 2,
+   "needs": [
+    "cutout"
+   ],
+   "keywords": [
+    "ปก",
+    "หลังคน",
+    "magazine"
+   ],
+   "bg": "behind"
+  },
+  {
+   "id": "title-glass",
+   "cat": "title",
+   "name": "การ์ดกระจก",
+   "desc": "คำหลักบนการ์ดกระจกฝ้า",
+   "tags": [
+    "premium",
+    "calm"
+   ],
+   "when": [
+    "hook"
+   ],
+   "energy": 1,
+   "weight": 2,
+   "keywords": [
+    "กระจก",
+    "glass"
+   ]
+  },
+  {
+   "id": "title-type",
+   "cat": "title",
+   "name": "พิมพ์ทีละตัว",
+   "desc": "คำหลักพิมพ์ทีละตัวพร้อมเคอร์เซอร์",
+   "tags": [
+    "fun",
+    "news",
+    "minimal"
+   ],
+   "when": [
+    "hook"
+   ],
+   "energy": 2,
+   "weight": 1,
+   "keywords": [
+    "พิมพ์",
+    "typewriter"
+   ]
+  },
+  {
+   "id": "hero-behind",
+   "cat": "hero",
+   "name": "ยักษ์หลังคน",
+   "desc": "คำใหญ่อยู่หลังหัวคน คนบังบางส่วน",
+   "tags": [
+    "premium",
+    "punchy"
+   ],
+   "when": [
+    "emphasis",
+    "hook"
+   ],
+   "energy": 3,
+   "weight": 4,
+   "needs": [
+    "cutout",
+    "head"
+   ],
+   "keywords": [
+    "หลังคน",
+    "john"
+   ],
+   "bg": "behind"
+  },
+  {
+   "id": "hero-outline",
+   "cat": "hero",
+   "name": "ตัวโปร่งหลังคน",
+   "desc": "ตัวหนังสือเส้นขอบ ไม่มีเนื้อใน อยู่หลังคน",
+   "tags": [
+    "premium",
+    "minimal"
+   ],
+   "when": [
+    "emphasis"
+   ],
+   "energy": 2,
+   "weight": 3,
+   "needs": [
+    "cutout",
+    "head"
+   ],
+   "keywords": [
+    "เส้นขอบ",
+    "outline"
+   ],
+   "bg": "behind"
+  },
+  {
+   "id": "hero-sticker",
+   "cat": "hero",
+   "name": "สติกเกอร์",
+   "desc": "คำในกล่องสี เอียงนิด เด้งขึ้น",
+   "tags": [
+    "fun",
+    "punchy"
+   ],
+   "when": [
+    "emphasis",
+    "product"
+   ],
+   "energy": 3,
+   "weight": 3,
+   "keywords": [
+    "สติกเกอร์",
+    "กล่อง"
+   ]
+  },
+  {
+   "id": "hero-center",
+   "cat": "hero",
+   "name": "กลางจอซูม",
+   "desc": "คำใหญ่กลางจอ ซูมเข้า",
+   "tags": [
+    "punchy",
+    "news"
+   ],
+   "when": [
+    "emphasis"
+   ],
+   "energy": 3,
+   "weight": 2,
+   "keywords": [
+    "ซูม",
+    "กลาง"
+   ]
+  },
+  {
+   "id": "hero-serif",
+   "cat": "hero",
+   "name": "ตัวมีหัวหรู",
+   "desc": "ฟอนต์มีหัว โผล่จากเส้น",
+   "tags": [
+    "premium",
+    "calm"
+   ],
+   "when": [
+    "emphasis",
+    "ending"
+   ],
+   "energy": 1,
+   "weight": 3,
+   "keywords": [
+    "มีหัว",
+    "serif",
+    "หรู"
+   ]
+  },
+  {
+   "id": "hero-glass",
+   "cat": "hero",
+   "name": "ป้ายกระจก",
+   "desc": "คำบนกระจกฝ้า ขึ้นทีละคำ",
+   "tags": [
+    "premium",
+    "calm",
+    "minimal"
+   ],
+   "when": [
+    "emphasis"
+   ],
+   "energy": 1,
+   "weight": 2,
+   "keywords": [
+    "กระจก",
+    "glass"
+   ]
+  },
+  {
+   "id": "hero-barred",
+   "cat": "hero",
+   "name": "แถบสีทับ",
+   "desc": "แถบสียืดออกแล้วคำขึ้นบนแถบ",
+   "tags": [
+    "punchy",
+    "news"
+   ],
+   "when": [
+    "emphasis",
+    "negative"
+   ],
+   "energy": 2,
+   "weight": 3,
+   "keywords": [
+    "แถบ",
+    "bar"
+   ]
+  },
+  {
+   "id": "hero-highlight",
+   "cat": "hero",
+   "name": "ปากกาเน้น",
+   "desc": "แถบไฮไลต์ปาดใต้คำ",
+   "tags": [
+    "fun",
+    "news"
+   ],
+   "when": [
+    "emphasis",
+    "list"
+   ],
+   "energy": 2,
+   "weight": 2,
+   "keywords": [
+    "ไฮไลต์",
+    "marker"
+   ]
+  },
+  {
+   "id": "hero-underline",
+   "cat": "hero",
+   "name": "ขีดเส้นใต้",
+   "desc": "คำใหญ่ + เส้นใต้ยืดออก",
+   "tags": [
+    "premium",
+    "minimal",
+    "calm"
+   ],
+   "when": [
+    "emphasis",
+    "ending"
+   ],
+   "energy": 1,
+   "weight": 2,
+   "keywords": [
+    "เส้นใต้"
+   ]
+  },
+  {
+   "id": "hero-echo",
+   "cat": "hero",
+   "name": "เงาซ้อน 3 ชั้น",
+   "desc": "คำซ้อนกัน 3 ชั้นจางลง หลังคน",
+   "tags": [
+    "punchy",
+    "fun"
+   ],
+   "when": [
+    "emphasis",
+    "hook"
+   ],
+   "energy": 3,
+   "weight": 2,
+   "needs": [
+    "cutout",
+    "head"
+   ],
+   "keywords": [
+    "echo",
+    "ซ้อน"
+   ],
+   "bg": "behind"
+  },
+  {
+   "id": "hero-gradient",
+   "cat": "hero",
+   "name": "ไล่สี",
+   "desc": "ตัวหนังสือไล่สี 2 สีแบรนด์",
+   "tags": [
+    "fun",
+    "punchy"
+   ],
+   "when": [
+    "emphasis",
+    "product"
+   ],
+   "energy": 2,
+   "weight": 2,
+   "keywords": [
+    "ไล่สี",
+    "gradient"
+   ]
+  },
+  {
+   "id": "hero-flip",
+   "cat": "hero",
+   "name": "พลิก 3 มิติ",
+   "desc": "คำพลิกขึ้นจากแนวนอน",
+   "tags": [
+    "punchy",
+    "fun"
+   ],
+   "when": [
+    "emphasis",
+    "list"
+   ],
+   "energy": 3,
+   "weight": 2,
+   "keywords": [
+    "พลิก",
+    "flip",
+    "3d"
+   ]
+  },
+  {
+   "id": "hero-neon",
+   "cat": "hero",
+   "name": "นีออน",
+   "desc": "คำเรืองแสงสีแบรนด์",
+   "tags": [
+    "fun"
+   ],
+   "when": [
+    "emphasis"
+   ],
+   "energy": 2,
+   "weight": 1,
+   "keywords": [
+    "นีออน",
+    "เรืองแสง",
+    "neon"
+   ]
+  },
+  {
+   "id": "hero-letters",
+   "cat": "hero",
+   "name": "ทีละตัวอักษร",
+   "desc": "ตัวอักษรค่อยๆ ชัดทีละตัว",
+   "tags": [
+    "premium",
+    "calm"
+   ],
+   "when": [
+    "emphasis",
+    "ending"
+   ],
+   "energy": 1,
+   "weight": 2,
+   "keywords": [
+    "ทีละตัว"
+   ]
+  },
+  {
+   "id": "hero-giant",
+   "cat": "hero",
+   "name": "ล้นจอ",
+   "desc": "คำยักษ์ล้นขอบจอ อยู่หลังคน",
+   "tags": [
+    "punchy",
+    "premium"
+   ],
+   "when": [
+    "hook",
+    "emphasis"
+   ],
+   "energy": 3,
+   "weight": 1,
+   "needs": [
+    "cutout",
+    "head"
+   ],
+   "keywords": [
+    "ยักษ์",
+    "ล้นจอ"
+   ],
+   "bg": "behind"
+  },
+  {
+   "id": "hero-strike",
+   "cat": "hero",
+   "name": "ขีดฆ่า",
+   "desc": "คำใหญ่ถูกขีดฆ่า ใช้กับคำว่าไม่มี",
+   "tags": [
+    "punchy",
+    "news",
+    "fun"
+   ],
+   "when": [
+    "negative"
+   ],
+   "energy": 2,
+   "weight": 3,
+   "keywords": [
+    "ขีดฆ่า",
+    "ไม่มี"
+   ]
+  },
+  {
+   "id": "hero-question",
+   "cat": "hero",
+   "name": "เครื่องหมายคำถามยักษ์",
+   "desc": "? ยักษ์หลังคน + คำถาม",
+   "tags": [
+    "fun",
+    "punchy",
+    "news"
+   ],
+   "when": [
+    "question"
+   ],
+   "energy": 2,
+   "weight": 3,
+   "needs": [
+    "cutout",
+    "head"
+   ],
+   "keywords": [
+    "คำถาม",
+    "?"
+   ],
+   "bg": "behind"
+  },
+  {
+   "id": "line-rise",
+   "cat": "line",
+   "name": "ลอยขึ้น",
+   "desc": "บรรทัดลอยขึ้นพร้อมชัดขึ้น",
+   "tags": [
+    "premium",
+    "calm"
+   ],
+   "when": [
+    "speech"
+   ],
+   "energy": 1,
+   "weight": 3,
+   "keywords": [
+    "ลอย"
+   ]
+  },
+  {
+   "id": "line-slide",
+   "cat": "line",
+   "name": "เลื่อนข้าง",
+   "desc": "บรรทัดเลื่อนเข้าจากขอบจอ",
+   "tags": [
+    "punchy",
+    "news"
+   ],
+   "when": [
+    "speech"
+   ],
+   "energy": 2,
+   "weight": 3,
+   "keywords": [
+    "เลื่อน"
+   ]
+  },
+  {
+   "id": "line-mask",
+   "cat": "line",
+   "name": "โผล่จากเส้น",
+   "desc": "คำโผล่จากเส้นที่มองไม่เห็น ทีละคำ",
+   "tags": [
+    "premium",
+    "minimal"
+   ],
+   "when": [
+    "speech"
+   ],
+   "energy": 1,
+   "weight": 3,
+   "keywords": [
+    "apple",
+    "mask"
+   ]
+  },
+  {
+   "id": "line-words",
+   "cat": "line",
+   "name": "ทีละคำ",
+   "desc": "คำขึ้นทีละคำพร้อมเบลอ",
+   "tags": [
+    "premium",
+    "calm"
+   ],
+   "when": [
+    "speech"
+   ],
+   "energy": 1,
+   "weight": 2,
+   "keywords": [
+    "ทีละคำ"
+   ]
+  },
+  {
+   "id": "line-bump",
+   "cat": "line",
+   "name": "เด้ง",
+   "desc": "บรรทัดเด้ง 95→105→100%",
+   "tags": [
+    "punchy",
+    "fun"
+   ],
+   "when": [
+    "speech"
+   ],
+   "energy": 2,
+   "weight": 2,
+   "keywords": [
+    "เด้ง"
+   ]
+  },
+  {
+   "id": "line-type",
+   "cat": "line",
+   "name": "พิมพ์ดีด",
+   "desc": "ตัวอักษรขึ้นทีละตัวแบบพิมพ์",
+   "tags": [
+    "news",
+    "minimal",
+    "fun"
+   ],
+   "when": [
+    "speech"
+   ],
+   "energy": 1,
+   "weight": 1,
+   "keywords": [
+    "พิมพ์"
+   ]
+  },
+  {
+   "id": "line-chip",
+   "cat": "line",
+   "name": "ชิปกล่อง",
+   "desc": "บรรทัดในกล่องเล็กมุมมน",
+   "tags": [
+    "news",
+    "fun"
+   ],
+   "when": [
+    "speech",
+    "list"
+   ],
+   "energy": 2,
+   "weight": 2,
+   "keywords": [
+    "ชิป"
+   ]
+  },
+  {
+   "id": "line-quote",
+   "cat": "line",
+   "name": "คำพูดอ้างอิง",
+   "desc": "ฟอนต์มีหัวพร้อมเครื่องหมายคำพูด",
+   "tags": [
+    "premium",
+    "calm"
+   ],
+   "when": [
+    "speech",
+    "ending"
+   ],
+   "energy": 1,
+   "weight": 1,
+   "keywords": [
+    "quote",
+    "คำพูด"
+   ]
+  },
+  {
+   "id": "cap-premium",
+   "cat": "caption",
+   "name": "โผล่จากเส้น",
+   "desc": "ทีละคำโผล่จากเส้น คำที่พูดอยู่ขยายนิด หายแบบเบลอ",
+   "tags": [
+    "premium",
+    "calm",
+    "minimal"
+   ],
+   "when": [
+    "speech"
+   ],
+   "energy": 1,
+   "weight": 4,
+   "keywords": [
+    "หรู",
+    "apple"
+   ]
+  },
+  {
+   "id": "cap-karaoke",
+   "cat": "caption",
+   "name": "คาราโอเกะ",
+   "desc": "ทั้งบรรทัดจาง คำที่พูดสว่างเป็นสีเน้น",
+   "tags": [
+    "fun",
+    "punchy"
+   ],
+   "when": [
+    "speech"
+   ],
+   "energy": 2,
+   "weight": 3,
+   "keywords": [
+    "คาราโอเกะ"
+   ]
+  },
+  {
+   "id": "cap-pop",
+   "cat": "caption",
+   "name": "เด้งทีละคำ",
+   "desc": "คำเด้งขึ้นตามเสียง",
+   "tags": [
+    "punchy",
+    "fun"
+   ],
+   "when": [
+    "speech"
+   ],
+   "energy": 3,
+   "weight": 3,
+   "keywords": [
+    "เด้ง",
+    "capcut"
+   ]
+  },
+  {
+   "id": "cap-box",
+   "cat": "caption",
+   "name": "กล่องกระจกดำ",
+   "desc": "บรรทัดในกล่องกระจกสีเข้ม",
+   "tags": [
+    "news",
+    "minimal",
+    "calm"
+   ],
+   "when": [
+    "speech"
+   ],
+   "energy": 1,
+   "weight": 3,
+   "keywords": [
+    "กล่อง",
+    "อ่านง่าย"
+   ]
+  },
+  {
+   "id": "cap-highlight",
+   "cat": "caption",
+   "name": "ป้ายสีคำที่พูด",
+   "desc": "คำที่กำลังพูดมีป้ายสีแบรนด์ด้านหลัง",
+   "tags": [
+    "punchy",
+    "fun"
+   ],
+   "when": [
+    "speech"
+   ],
+   "energy": 3,
+   "weight": 3,
+   "keywords": [
+    "hormozi",
+    "ป้ายสี"
+   ]
+  },
+  {
+   "id": "cap-word",
+   "cat": "caption",
+   "name": "คำเดียวตัวโต",
+   "desc": "ขึ้นทีละคำ ตัวใหญ่ กลางจอล่าง",
+   "tags": [
+    "punchy"
+   ],
+   "when": [
+    "speech"
+   ],
+   "energy": 3,
+   "weight": 1,
+   "keywords": [
+    "ทีละคำ",
+    "คำเดียว"
+   ]
+  },
+  {
+   "id": "cap-glass",
+   "cat": "caption",
+   "name": "กระจกฝ้าใส",
+   "desc": "บรรทัดบนกระจกฝ้าสว่าง",
+   "tags": [
+    "premium",
+    "calm"
+   ],
+   "when": [
+    "speech"
+   ],
+   "energy": 1,
+   "weight": 2,
+   "keywords": [
+    "กระจก"
+   ]
+  },
+  {
+   "id": "cap-minimal",
+   "cat": "caption",
+   "name": "เรียบ",
+   "desc": "ขึ้นทั้งบรรทัด เงาบาง",
+   "tags": [
+    "minimal",
+    "calm",
+    "news"
+   ],
+   "when": [
+    "speech"
+   ],
+   "energy": 1,
+   "weight": 2,
+   "keywords": [
+    "เรียบ"
+   ]
+  },
+  {
+   "id": "num-side",
+   "cat": "number",
+   "name": "นับขึ้นข้างตัว",
+   "desc": "ตัวเลขยักษ์นับขึ้น + หน่วย ข้างตัวคน",
+   "tags": [
+    "punchy",
+    "news"
+   ],
+   "when": [
+    "number"
+   ],
+   "energy": 3,
+   "weight": 4,
+   "keywords": [
+    "นับ"
+   ]
+  },
+  {
+   "id": "num-behind",
+   "cat": "number",
+   "name": "นับหลังคน",
+   "desc": "ตัวเลขยักษ์นับขึ้นอยู่หลังหัวคน",
+   "tags": [
+    "premium",
+    "punchy"
+   ],
+   "when": [
+    "number"
+   ],
+   "energy": 3,
+   "weight": 3,
+   "needs": [
+    "cutout",
+    "head"
+   ],
+   "keywords": [
+    "หลังคน"
+   ],
+   "bg": "behind"
+  },
+  {
+   "id": "num-box",
+   "cat": "number",
+   "name": "ตัวเลขในกล่อง",
+   "desc": "ตัวเลขในกล่องสีกลางจอ",
+   "tags": [
+    "fun",
+    "news"
+   ],
+   "when": [
+    "number"
+   ],
+   "energy": 2,
+   "weight": 2,
+   "keywords": [
+    "กล่อง"
+   ]
+  },
+  {
+   "id": "num-dial",
+   "cat": "number",
+   "name": "หน้าปัด",
+   "desc": "ตัวเลขกลางวงแหวนที่วิ่งครบรอบ",
+   "tags": [
+    "premium",
+    "news"
+   ],
+   "when": [
+    "number"
+   ],
+   "energy": 2,
+   "weight": 2,
+   "keywords": [
+    "หน้าปัด",
+    "วงกลม"
+   ]
+  },
+  {
+   "id": "prod-pop",
+   "cat": "product",
+   "name": "เด้งขึ้น",
+   "desc": "ภาพสินค้าเด้งขึ้นเอียงนิด + ชื่อ",
+   "tags": [
+    "punchy",
+    "fun"
+   ],
+   "when": [
+    "product"
+   ],
+   "energy": 2,
+   "weight": 4,
+   "keywords": [
+    "เด้ง"
+   ]
+  },
+  {
+   "id": "prod-slide",
+   "cat": "product",
+   "name": "เลื่อนเข้า",
+   "desc": "ภาพสินค้าเลื่อนเข้าจากขอบจอ",
+   "tags": [
+    "news",
+    "punchy"
+   ],
+   "when": [
+    "product"
+   ],
+   "energy": 2,
+   "weight": 3,
+   "keywords": [
+    "เลื่อน"
+   ]
+  },
+  {
+   "id": "prod-float",
+   "cat": "product",
+   "name": "ลอยเรืองแสง",
+   "desc": "ภาพลอยขึ้นลงช้าๆ มีแสงเรืองหลัง",
+   "tags": [
+    "premium",
+    "calm"
+   ],
+   "when": [
+    "product"
+   ],
+   "energy": 1,
+   "weight": 3,
+   "keywords": [
+    "ลอย",
+    "เรืองแสง"
+   ]
+  },
+  {
+   "id": "prod-card",
+   "cat": "product",
+   "name": "การ์ดกระจก",
+   "desc": "ภาพบนการ์ดกระจกพร้อมชื่อ",
+   "tags": [
+    "premium",
+    "minimal"
+   ],
+   "when": [
+    "product"
+   ],
+   "energy": 1,
+   "weight": 2,
+   "keywords": [
+    "การ์ด"
+   ]
+  },
+  {
+   "id": "prod-swing",
+   "cat": "product",
+   "name": "แกว่ง 3 มิติ",
+   "desc": "ภาพแกว่งซ้ายขวาแบบ 3 มิติ",
+   "tags": [
+    "fun",
+    "punchy"
+   ],
+   "when": [
+    "product"
+   ],
+   "energy": 2,
+   "weight": 2,
+   "keywords": [
+    "แกว่ง",
+    "3d"
+   ]
+  },
+  {
+   "id": "prod-row",
+   "cat": "product",
+   "name": "เรียงแถว",
+   "desc": "หลายสินค้าเรียงขึ้นทีละชิ้น",
+   "tags": [
+    "news",
+    "premium",
+    "punchy"
+   ],
+   "when": [
+    "product",
+    "list"
+   ],
+   "energy": 2,
+   "weight": 3,
+   "keywords": [
+    "เรียง",
+    "หลายชิ้น"
+   ]
+  },
+  {
+   "id": "acc-ring",
+   "cat": "accent",
+   "name": "วงรอบหัว",
+   "desc": "ตัวหนังสือวิ่งเป็นวงรอบหัวคน",
+   "tags": [
+    "premium",
+    "punchy",
+    "fun"
+   ],
+   "when": [
+    "emphasis",
+    "hook"
+   ],
+   "energy": 2,
+   "weight": 3,
+   "needs": [
+    "cutout",
+    "head"
+   ],
+   "keywords": [
+    "วง",
+    "ring"
+   ],
+   "bg": "behind"
+  },
+  {
+   "id": "acc-brackets",
+   "cat": "accent",
+   "name": "กรอบโฟกัส",
+   "desc": "มุมกรอบ 4 มุมล็อกหน้าคน",
+   "tags": [
+    "premium",
+    "news",
+    "minimal"
+   ],
+   "when": [
+    "hook",
+    "emphasis"
+   ],
+   "energy": 1,
+   "weight": 2,
+   "needs": [
+    "head"
+   ],
+   "keywords": [
+    "โฟกัส",
+    "กล้อง"
+   ]
+  },
+  {
+   "id": "acc-burst",
+   "cat": "accent",
+   "name": "ประกาย",
+   "desc": "เส้นประกายกระจายรอบคำ",
+   "tags": [
+    "fun",
+    "punchy"
+   ],
+   "when": [
+    "emphasis",
+    "number"
+   ],
+   "energy": 3,
+   "weight": 2,
+   "keywords": [
+    "ประกาย",
+    "ปัง"
+   ]
+  },
+  {
+   "id": "acc-dot",
+   "cat": "accent",
+   "name": "จุดสีเดียว",
+   "desc": "จุดสีเด้งข้างคำเน้น",
+   "tags": [
+    "minimal",
+    "premium"
+   ],
+   "when": [
+    "emphasis"
+   ],
+   "energy": 1,
+   "weight": 2,
+   "keywords": [
+    "จุด",
+    "one dot"
+   ]
+  },
+  {
+   "id": "acc-kicker",
+   "cat": "accent",
+   "name": "คำเกริ่น",
+   "desc": "บรรทัดเล็กเหนือคำใหญ่ บอกบริบท",
+   "tags": [
+    "premium",
+    "news",
+    "calm"
+   ],
+   "when": [
+    "emphasis"
+   ],
+   "energy": 1,
+   "weight": 3,
+   "keywords": [
+    "เกริ่น"
+   ]
+  },
+  {
+   "id": "tag-line",
+   "cat": "nametag",
+   "name": "เส้นข้าง",
+   "desc": "ชื่อ + บทบาท มีเส้นสีด้านซ้าย",
+   "tags": [
+    "premium",
+    "minimal",
+    "news"
+   ],
+   "when": [
+    "name"
+   ],
+   "energy": 1,
+   "weight": 3,
+   "keywords": [
+    "เส้น"
+   ]
+  },
+  {
+   "id": "tag-glass",
+   "cat": "nametag",
+   "name": "การ์ดกระจก",
+   "desc": "ชื่อบนการ์ดกระจกฝ้า",
+   "tags": [
+    "premium",
+    "calm"
+   ],
+   "when": [
+    "name"
+   ],
+   "energy": 1,
+   "weight": 3,
+   "keywords": [
+    "กระจก"
+   ]
+  },
+  {
+   "id": "tag-chip",
+   "cat": "nametag",
+   "name": "ชิปสี",
+   "desc": "ชื่อในกล่องสีแบรนด์ บทบาทใต้",
+   "tags": [
+    "punchy",
+    "fun",
+    "news"
+   ],
+   "when": [
+    "name"
+   ],
+   "energy": 2,
+   "weight": 3,
+   "keywords": [
+    "กล่อง"
+   ]
+  },
+  {
+   "id": "cut-punch",
+   "cat": "cut",
+   "name": "ซูมกระแทก",
+   "desc": "ภาพพุ่งเข้าหาแล้วคืน",
+   "tags": [
+    "punchy",
+    "news"
+   ],
+   "when": [
+    "cut"
+   ],
+   "energy": 3,
+   "weight": 4,
+   "keywords": []
+  },
+  {
+   "id": "cut-whip",
+   "cat": "cut",
+   "name": "ปัดกล้อง",
+   "desc": "ภาพปัดข้างพร้อมเบลอ",
+   "tags": [
+    "punchy",
+    "fun"
+   ],
+   "when": [
+    "cut"
+   ],
+   "energy": 3,
+   "weight": 3,
+   "keywords": []
+  },
+  {
+   "id": "cut-flash",
+   "cat": "cut",
+   "name": "แฟลชขาว",
+   "desc": "จอขาววาบสั้นๆ",
+   "tags": [
+    "punchy",
+    "fun"
+   ],
+   "when": [
+    "cut"
+   ],
+   "energy": 3,
+   "weight": 2,
+   "keywords": []
+  },
+  {
+   "id": "cut-shake",
+   "cat": "cut",
+   "name": "สั่น",
+   "desc": "ภาพสั่นแรงแล้วนิ่ง",
+   "tags": [
+    "punchy",
+    "fun"
+   ],
+   "when": [
+    "cut"
+   ],
+   "energy": 3,
+   "weight": 2,
+   "keywords": []
+  },
+  {
+   "id": "cut-zoom",
+   "cat": "cut",
+   "name": "ซูมทะลุ",
+   "desc": "ซูมเข้าก่อนตัดแล้วถอยออก",
+   "tags": [
+    "punchy",
+    "premium"
+   ],
+   "when": [
+    "cut"
+   ],
+   "energy": 3,
+   "weight": 3,
+   "keywords": []
+  },
+  {
+   "id": "cut-glitch",
+   "cat": "cut",
+   "name": "กลิตช์",
+   "desc": "ภาพแยกสีแดงฟ้ากระตุก",
+   "tags": [
+    "fun",
+    "punchy"
+   ],
+   "when": [
+    "cut"
+   ],
+   "energy": 3,
+   "weight": 2,
+   "keywords": []
+  },
+  {
+   "id": "cut-blur",
+   "cat": "cut",
+   "name": "โฟกัสหลุด",
+   "desc": "ภาพเบลอแล้วชัด",
+   "tags": [
+    "premium",
+    "calm",
+    "minimal"
+   ],
+   "when": [
+    "cut"
+   ],
+   "energy": 1,
+   "weight": 3,
+   "keywords": []
+  },
+  {
+   "id": "cut-spin",
+   "cat": "cut",
+   "name": "หมุนปัด",
+   "desc": "ภาพหมุนนิดพร้อมเบลอ",
+   "tags": [
+    "fun",
+    "punchy"
+   ],
+   "when": [
+    "cut"
+   ],
+   "energy": 3,
+   "weight": 1,
+   "keywords": []
+  },
+  {
+   "id": "cut-dip",
+   "cat": "cut",
+   "name": "ดำวาบ",
+   "desc": "จอดำสั้นๆ ระหว่างช็อต",
+   "tags": [
+    "premium",
+    "calm",
+    "news"
+   ],
+   "when": [
+    "cut"
+   ],
+   "energy": 1,
+   "weight": 2,
+   "keywords": []
+  },
+  {
+   "id": "cut-mono",
+   "cat": "cut",
+   "name": "ขาวดำวาบ",
+   "desc": "ช็อตใหม่ขาวดำครู่หนึ่งแล้วกลับสี",
+   "tags": [
+    "premium",
+    "news"
+   ],
+   "when": [
+    "cut"
+   ],
+   "energy": 2,
+   "weight": 2,
+   "keywords": []
+  },
+  {
+   "id": "cut-none",
+   "cat": "cut",
+   "name": "ตัดชนเรียบ",
+   "desc": "ไม่มีลูกเล่น",
+   "tags": [
+    "minimal",
+    "calm"
+   ],
+   "when": [
+    "cut"
+   ],
+   "energy": 1,
+   "weight": 1,
+   "keywords": []
+  }
+ ]
+}

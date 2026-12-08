@@ -70,6 +70,16 @@ footer{margin-top:36px;color:var(--muted);font-size:13px;text-align:center;line-
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:8px 16px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media (max-width:420px){.stage{font-size:11px}.stage i{width:32px;height:32px}}
+.plan{display:grid;gap:10px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start}
+.day.today{border:2px solid var(--gold)}.day.done{opacity:.72}
+.day .when{text-align:center;border-radius:12px;background:var(--chip);padding:6px 0;font-size:13px;color:var(--muted);line-height:1.25}
+.day .when b{display:block;font-size:22px;color:var(--ink)}
+.day.today .when{background:var(--gold);color:#fff}.day.today .when b{color:#fff}
+.day h3{margin:0;font-size:16px}.day .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.day .cap{font-size:14px;color:var(--muted);margin:6px 0 0;white-space:pre-line;max-height:4.6em;overflow:hidden}
+.btn.sm{min-height:34px;padding:5px 12px;font-size:14px}
+.btn.ok{background:#e9f7ee;border-color:#bfe3cc;color:#1f5a3c}
 </style>
 </head>
 <body>
@@ -170,6 +180,30 @@ footer{margin-top:36px;color:var(--muted);font-size:13px;text-align:center;line-
   var plog = Array.isArray(D.pointsLog) ? D.pointsLog.slice(0, 5) : [];
   if (plog.length) { h += '<ul class="log">'; plog.forEach(function (x) { h += '<li><b>+🍀 ' + esc(x.pts) + '</b> ' + esc(x.what) + ' · ' + thDate(x.date) + '</li>'; }); h += '</ul>'; }
 
+  // ---------- ตารางโพสต์รายวัน (references/post-plan.md) ----------
+  var plan = (Array.isArray(D.schedule) ? D.schedule : []).slice().sort(function (a, b) { return (String(a.date) + String(a.time || '')).localeCompare(String(b.date) + String(b.time || '')); });
+  var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  var todayIso = iso(today);
+  var store = function (k, v) { try { if (v === undefined) return localStorage.getItem('lucky.posted.' + k); localStorage.setItem('lucky.posted.' + k, v); } catch (x) { return null; } };
+  var shown = plan.filter(function (x) { return !(x.done || store(x.date + '|' + (x.clip || x.title))) || String(x.date) >= todayIso; }).slice(0, 14);
+  if (plan.length) {
+    var dueToday = shown.filter(function (x) { return x.date === todayIso && !(x.done || store(x.date + '|' + (x.clip || x.title))); }).length;
+    h += '<h2>ตารางโพสต์</h2><p class="lead">' + (dueToday ? 'วันนี้มี ' + dueToday + ' คลิปรอโพสต์ ' : '') + 'โพสต์ทุกวันให้ทีมตัวแทนของพี่ทำงานต่อเนื่อง กดคัดลอกแคปชันไปวางตอนโพสต์ โพสต์แล้วกดบอกลัคกี้ ลัคกี้เก็บลิงก์และส่งให้ทีมให้</p><div class="plan">';
+    shown.forEach(function (x) {
+      var key = x.date + '|' + (x.clip || x.title), done = !!(x.done || store(key)), d = new Date(String(x.date) + 'T00:00:00');
+      var wd = isNaN(d) ? '' : d.toLocaleDateString('th-TH', { weekday: 'short' }), dd = isNaN(d) ? esc(x.date) : d.getDate();
+      h += '<div class="day' + (x.date === todayIso ? ' today' : '') + (done ? ' done' : '') + '"><div class="when">' + (x.date === todayIso ? 'วันนี้' : wd) + '<b>' + dd + '</b>' + esc(x.time || '') + '</div><div>';
+      h += '<h3>' + (done ? '✓ ' : '') + esc(x.title || x.clip || 'คลิป') + '</h3><div class="row">';
+      (x.channels || []).forEach(function (k) { h += '<span class="tag">' + esc((P[k] || [k])[0]) + '</span>'; });
+      h += '</div>' + (x.caption ? '<p class="cap">' + esc(x.caption) + '</p>' : '') + '<div class="row">';
+      if (x.caption) h += '<button class="btn sm" data-copy="' + esc(x.caption) + '">คัดลอกแคปชัน</button>';
+      if (safeImg(x.file) || /\.(mp4|mov)$/i.test(String(x.file || ''))) h += '<a class="btn sm" href="' + esc(x.file) + '">เปิดคลิป</a>';
+      h += done ? '<span class="tag work">โพสต์แล้ว</span>' : '<button class="btn sm ok" data-posted="' + esc(key) + '" data-copy="ลัคกี้ โพสต์คลิป ' + esc(x.title || x.clip || '') + ' แล้ว ลิงก์โพสต์: ">โพสต์แล้ว บอกลัคกี้</button>';
+      h += '</div></div></div>';
+    });
+    h += '</div>';
+  }
+
   h += '<h2>ทีมตัวแทนของพี่</h2><p class="lead">คลิปที่โพสต์แล้วคือตัวแทนที่ทำงานแทนพี่ทุกวัน เล่าเรื่องของพี่ คุยกับคนใหม่ และแชร์ลิงก์ของพี่ · ป้ายทองคือส่งให้ทีม CloverX ช่วยโปรโมตแล้ว</p>';
   if (!clips.length) h += '<div class="empty">ยังไม่มีคลิป ทำคลิปแรกกับลัคกี้ แล้วหน้านี้จะอัปเดตเอง</div>';
   else {
@@ -205,6 +239,8 @@ footer{margin-top:36px;color:var(--muted);font-size:13px;text-align:center;line-
   var toast = document.getElementById('toast');
   var say = function (m) { toast.textContent = m; toast.classList.add('on'); setTimeout(function () { toast.classList.remove('on'); }, 1800); };
   document.addEventListener('click', function (e) {
+    var pb = e.target.closest && e.target.closest('[data-posted]');
+    if (pb) { store(pb.getAttribute('data-posted'), '1'); setTimeout(function () { var d = pb.closest('.day'); if (d) d.classList.add('done'); pb.outerHTML = '<span class="tag work">โพสต์แล้ว · วางข้อความในแชตลัคกี้แล้วใส่ลิงก์</span>'; }, 50); }
     var b = e.target.closest('[data-copy]'); if (!b) return;
     var t = b.getAttribute('data-copy');
     var done = function () { say('คัดลอกแล้ว'); };

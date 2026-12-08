@@ -11,7 +11,7 @@
   XVISOR-MAP.md   แผนที่ AI ทุกตัวอ่านก่อน และแก้เมื่อมีอะไรเปลี่ยน
   CLAUDE.md       ป้ายสั้น ๆ ให้ Claude อ่านแผนที่ก่อน
   AGENTS.md       ป้ายเดียวกัน สำหรับ ChatGPT Codex และ AI อื่น
-  xvisor-kit/     ของคู่หูทั้งชุด (สกิล คู่มือ ภาพสินค้า ชุดตัด DK-103) อัปเดตเอง ห้ามใส่ไฟล์ของพี่ในนี้
+  xvisor-kit/     ของคู่หูทั้งชุด (สกิล คู่มือ ภาพสินค้า ชุดตัด DK-103 กล่องสุ่มคลิป DK-108) อัปเดตเอง ห้ามใส่ไฟล์ของพี่ในนี้
   ส่งบริษัท/      ชุดไฟล์ที่เตรียมส่งให้ CloverX (ฝากไฟล์ ส่งรีวิว ตาม send-review.md) เก็บไว้เป็นหลักฐาน
   ไฟล์ของพี่      อยู่ที่เดิม ชื่อเดิม (เปลี่ยนชื่อเฉพาะตอน "จัดไฟล์" ตาม sort-files.md)
 ```
@@ -26,7 +26,7 @@
 3. ถ้าไม่เจอชุดเลย ดาวน์โหลดชุดใหม่ลง `xvisor-kit/` ตามข้อ 4
 4. เขียน `CLAUDE.md` และ `AGENTS.md` ที่ชั้นบนสุด ข้อความตามหัวข้อ "ป้าย" ข้างล่าง ถ้ามีไฟล์ชื่อนี้อยู่แล้วและเป็นของชุดเรา (ขึ้นต้นว่า `# สำหรับ AI ที่เปิด repo นี้` หรือพูดถึง `XVISOR-MAP.md`) เขียนทับได้ ถ้าเป็นของพี่เอง ใส่ป้ายไว้บรรทัดบนสุด แล้วเก็บของเดิมไว้ข้างล่าง
 5. เขียน `XVISOR-MAP.md` ตามแบบในหัวข้อ "แบบแผนที่" ใส่สิ่งที่เห็นจริง: เครื่อง Mac หรือ Windows, มีรูปและวิดีโอกี่ไฟล์ อยู่โฟลเดอร์ไหน ถ้ามี `xvisor-sort-notes.md` (บันทึกจัดไฟล์แบบเก่า) ย้ายเนื้อหาเข้าแผนที่แล้วลบไฟล์นั้น
-6. ถ้าเคยติดตั้งสกิลไว้ที่ `~/.claude/skills/xvisor` หรือ `~/.claude/skills/cloverx-dk-103` ให้อัปเดตด้วย (ข้อ 4)
+6. ถ้าเคยติดตั้งสกิลไว้ที่ `~/.claude/skills/xvisor` `~/.claude/skills/cloverx-dk-103` หรือ `~/.claude/skills/cloverx-dk-108` ให้อัปเดตด้วย (ข้อ 4)
 7. บอกพี่ 1 บรรทัด เช่น "จัดบ้านให้แล้วครับ ของคู่หูอยู่ในโฟลเดอร์ xvisor-kit ไฟล์ของพี่อยู่ที่เดิม" แล้วทำงานต่อ
 
 ## 3. เช็กอัปเดตวันละครั้ง
@@ -49,7 +49,7 @@ T="$(mktemp -d)"
 curl -fsSL -o "$T/x.zip" https://github.com/TeemClover/xvisor/archive/refs/heads/main.zip
 (cd "$T" && (unzip -q x.zip || tar -xf x.zip || powershell -NoProfile -Command "Expand-Archive -Force x.zip ."))
 mkdir -p xvisor-kit && cp -R "$T/xvisor-main/." xvisor-kit/
-for s in xvisor cloverx-dk-103; do [ -d "$HOME/.claude/skills/$s" ] && cp -R "xvisor-kit/skills/$s/." "$HOME/.claude/skills/$s/"; done
+for s in xvisor cloverx-dk-103 cloverx-dk-108; do [ -d "$HOME/.claude/skills/$s" ] && cp -R "xvisor-kit/skills/$s/." "$HOME/.claude/skills/$s/"; done
 rm -rf "$T"
 ```
 
@@ -61,7 +61,7 @@ Invoke-WebRequest https://github.com/TeemClover/xvisor/archive/refs/heads/main.z
 Expand-Archive "$T\x.zip" $T -Force
 New-Item -ItemType Directory -Force xvisor-kit | Out-Null
 Copy-Item "$T\xvisor-main\*" xvisor-kit -Recurse -Force
-foreach ($s in "xvisor","cloverx-dk-103") { $d = "$HOME\.claude\skills\$s"; if (Test-Path $d) { Copy-Item "xvisor-kit\skills\$s\*" $d -Recurse -Force } }
+foreach ($s in "xvisor","cloverx-dk-103","cloverx-dk-108") { $d = "$HOME\.claude\skills\$s"; if (Test-Path $d) { Copy-Item "xvisor-kit\skills\$s\*" $d -Recurse -Force } }
 Remove-Item $T -Recurse -Force
 ```
 เสร็จแล้วแก้แผนที่: เวอร์ชัน วันที่อัปเดต และ "เช็กอัปเดตล่าสุด" เป็นวันนี้
@@ -81,7 +81,7 @@ Remove-Item $T -Recurse -Force
 ```markdown
 # สำหรับ AI ที่เปิดโฟลเดอร์นี้ (ลัคกี้ · LUCKY คู่หู AI ของ X-VISOR)
 อ่าน `XVISOR-MAP.md` ก่อนทำอะไรทุกครั้ง แล้วทำตาม `xvisor-kit/skills/xvisor/references/home.md` (เช็กอัปเดตวันละครั้ง) ก่อนทำงานที่พี่ขอ
-คู่มือหลัก: `xvisor-kit/skills/xvisor/SKILL.md` · ตัดคลิปรีวิว: `xvisor-kit/skills/cloverx-dk-103/SKILL.md`
+คู่มือหลัก: `xvisor-kit/skills/xvisor/SKILL.md` · ตัดคลิปรีวิว: `xvisor-kit/skills/cloverx-dk-103/SKILL.md` · ตัวหนังสือสวย กล่องสุ่มคลิป: `xvisor-kit/skills/cloverx-dk-108/SKILL.md` · ตารางโพสต์: `xvisor-kit/skills/xvisor/references/post-plan.md`
 พี่พิมพ์ "จัดไฟล์" "จัดโฟลเดอร์" "จัดบ้าน" "จัดกล่อง": ทำตาม `xvisor-kit/skills/xvisor/references/sort-files.md` ทันที
 พี่พิมพ์ "อัปเดตสกิล" "อัพเดทสกิล" "อัปเดตคู่หู" "update skill": ทำตาม `xvisor-kit/skills/xvisor/references/update-skill.md` ทันที
 พี่พิมพ์ "ฝากไฟล์" "ส่งรีวิว": ทำตาม `xvisor-kit/skills/xvisor/references/send-review.md` · ตัดคลิปรีวิวเสร็จแล้ว ชวนส่งรีวิวตามไฟล์นั้น

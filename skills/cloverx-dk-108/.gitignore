@@ -1,0 +1,11 @@
+node_modules/
+work/
+out/
+.DS_Store
+dist/
+# วิดีโอไม่เข้า Git (กติกา D27 ของ repo บริษัทใช้ที่นี่ด้วย): สร้างใหม่ได้ด้วย tools/make-thumbs.mjs / make-demo-clip.mjs
+*.mp4
+*.mov
+*.webm
+.update-checked
+.dk09.new

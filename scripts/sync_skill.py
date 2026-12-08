@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Copy the latest cutting skill (DK-103) into this repo, whole.
+"""Copy the latest cutting skill (DK-103, or DK-108 with --name cloverx-dk-108) into this repo, whole.
 
 The DK-103 skill (customer review tape -> short vertical clip for X-VISORs, looping back to its hook) is kept up to date by CloverX's
 production team in their own repository, from what X-VISOR users report. This repo ships a complete copy so an
 X-VISOR's companion has everything here and never needs to reach that repository.
 
   python3 scripts/sync_skill.py --from <path to the upstream skills/cloverx-dk-103 folder>
+  python3 scripts/sync_skill.py --name cloverx-dk-108 --from <the X-VISOR edition built from DK-09: dist/xvisor/cloverx-dk-108>
   python3 scripts/sync_skill.py --from <...> --check      only report what would change
 
 Then run scripts/build.py and scripts/check.py, raise the version in manifest.json and open a pull request.
@@ -20,8 +21,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-NAME = "cloverx-dk-103"   # the folder and the skill name are always the card number
-DEST = ROOT / "skills" / NAME
+# the folder and the skill name are always the card number; the file that proves the folder is that skill, and the
+# file that must stay runnable after copying
+SKILLS = {"cloverx-dk-103": ("kit/rv", "kit/rv"), "cloverx-dk-108": ("dk108", "dk108")}
 # never copied: notes for the upstream maintainers, installed packages, caches and anything a test run leaves behind
 SKIP_NAMES = {"UPSTREAM.md", "node_modules", "__pycache__", ".DS_Store", ".pytest_cache"}
 # the public copy must stand alone: scripts/check.py stops on any internal repository or account name in it
@@ -39,12 +41,16 @@ def files(base: Path) -> dict[str, Path]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--from", dest="src", required=True, help=f"the upstream skills/{NAME} folder")
+    ap.add_argument("--name", default="cloverx-dk-103", choices=sorted(SKILLS), help="which skill (default cloverx-dk-103)")
+    ap.add_argument("--from", dest="src", required=True, help="the upstream folder of that skill")
     ap.add_argument("--check", action="store_true", help="report changes without writing")
     a = ap.parse_args()
+    NAME = a.name
+    DEST = ROOT / "skills" / NAME
+    proof, runnable = SKILLS[NAME]
     src = Path(a.src).expanduser().resolve()
-    if not (src / "SKILL.md").exists() or not (src / "kit" / "rv").exists():
-        print(f"ไม่ใช่โฟลเดอร์สกิล {NAME}: {src} (ต้องมี SKILL.md และ kit/rv)")
+    if not (src / "SKILL.md").exists() or not (src / proof).exists():
+        print(f"ไม่ใช่โฟลเดอร์สกิล {NAME}: {src} (ต้องมี SKILL.md และ {proof})")
         return 2
     if not re.match(rf"^---\nname: {NAME}\n", (src / "SKILL.md").read_text(encoding="utf8")):
         print(f"SKILL.md ต้นทางต้องมี name: {NAME}")
@@ -70,7 +76,7 @@ def main() -> int:
     for d in sorted((p for p in DEST.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
         if not any(d.iterdir()):
             d.rmdir()
-    (DEST / "kit" / "rv").chmod(0o755)
+    (DEST / runnable).chmod(0o755)
     digest = hashlib.sha256()
     for r in sorted(new):
         digest.update(r.encode() + b"\0" + new[r].read_bytes())

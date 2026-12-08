@@ -637,6 +637,7 @@ function applyCamera(t) {
   let f = c.blur ? `blur(${c.blur.toFixed(1)}px)` : '';
   if (c.glitch) f += ` drop-shadow(${-10 * c.glitch}px 0 0 rgba(255,0,60,.7)) drop-shadow(${10 * c.glitch}px 0 0 rgba(0,220,255,.7))`;
   if (c.mono) f += ` grayscale(${c.mono}) contrast(${1 + 0.15 * c.mono})`;
+  if (P.previewFilter) f = `${P.previewFilter} ${f}`;   // picture adjustments in the web preview (the renderer bakes them into the frames)
   for (const id of ['base', 'person']) { const el = $(id); el.style.transform = tr; el.style.filter = f; }
   return c;
 }

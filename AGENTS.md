@@ -8,7 +8,7 @@
 ผู้ใช้พิมพ์ "จัดไฟล์" "จัดโฟลเดอร์" "จัดบ้าน" "จัดกล่อง" หรือ "แยกไฟล์": ทำตาม `skills/xvisor/references/sort-files.md` ทันที ดูไฟล์ทั้งโฟลเดอร์นี้ ไม่ถามว่าวันนี้อยากทำอะไร
 ผู้ใช้พิมพ์ "ฝากไฟล์" หรือ "ส่งรีวิว": ทำตาม `skills/xvisor/references/send-review.md` · "สอนต่อ" หรือ "สอนเพื่อน": ทำตาม `skills/xvisor/references/teach.md`
 รู้ลิงก์แชร์ของผู้ใช้ ส่งรีวิวเสร็จ ผ่านด่าน หรือได้ตัวเลขผู้ติดตาม: ส่งข้อมูลการทำงานให้ทีมตาม `skills/xvisor/references/team-report.md` (บนคอม)
-ผู้ใช้บอกว่าโพสต์คลิปแล้ว หรือพิมพ์ "สรุปผลงาน": ทำหน้าสรุปในเครื่องตาม `skills/xvisor/references/my-stat.md` · "เทคนิคใหม่": `skills/xvisor/references/techniques.md` · คู่หูชื่อลัคกี้ (LUCKY)
+ผู้ใช้บอกว่าโพสต์คลิปแล้ว: ขอลิงก์โพสต์ ส่งเข้าระบบ อ่านยอดวิว แล้วทำหน้าช่องของผู้ใช้ในเครื่องทันที ตาม `skills/xvisor/references/my-stat.md` · "สรุปผลงาน" "ยอดวิว": อัปเดตหน้านั้น · "เทคนิคใหม่": `skills/xvisor/references/techniques.md` · คู่หูชื่อลัคกี้ (LUCKY)
 ผู้ใช้พิมพ์ "อัปเดตลัคกี้" หรือวางข้อความอัปเดตจากหน้าเว็บ: ทำตาม `skills/xvisor/references/update-skill.md` · ติดปัญหา (เปิดบนเว็บ แอปเก่า ffmpeg): `skills/xvisor/references/troubleshooting.md` · ผู้ใช้โพสต์แล้ว ขอลิงก์โพสต์ทุกครั้ง และชวนส่งรีวิว
 รันคำสั่งบนเครื่องผู้ใช้ไม่ได้ (ChatGPT หรือแชตบนเว็บหรือมือถือ): ลงทะเบียน ส่งลิงก์โพสต์ และขออนุญาต ผ่านลิงก์ https://www.myclover.com/xvisor/send/?ref=<รหัส>&post=<ลิงก์โพสต์> ตาม `skills/xvisor/references/send-review.md` หัวข้อ "ส่งจากแชต" ห้ามบอกว่าส่งไม่ได้
 แต้มใบโคลเวอร์ 🍀 ระดับ ทีมตัวแทน (คลิปที่โพสต์แล้ว) ภารกิจวันนี้ และตารางอันดับ: `skills/xvisor/references/lucky-points.md`

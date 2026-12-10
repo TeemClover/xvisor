@@ -122,7 +122,7 @@ for rel in filter(None, tracked):
         continue
     # the cutting kit of the DK-103 skill ships eight short sound effects made in code (see its sfx/README.txt)
     # the cutting kit of DK-103 and DK-108 each ship eight short sound effects made in code (see their sfx/README.txt)
-    if p.suffix.lower() in BAD_EXT and not rel.startswith(("skills/cloverx-dk-103/kit/sfx/", "skills/cloverx-dk-108/sfx/")):
+    if p.suffix.lower() in BAD_EXT and not rel.startswith(("skills/cloverx-dk-103/kit/sfx/", "skills/cloverx-dk-108/sfx/", "skills/cloverx-dk-108plus/sfx/")):
         fail(f"forbidden file type: {rel}")
     size = p.stat().st_size
     if size > 2_000_000:

@@ -1,0 +1,12 @@
+{
+  "name": "cloverx-dk-108plus",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DK-108 Plus: DK-108 เปิดทุกอย่าง รวมฉากพิเศษเต็มจอ 46 แบบ บนคลิปที่ตัดด้วย DK-103",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.3.0",
+    "puppeteer-core": "^25.19.0"
+  },
+  "edition": "xvisor-plus"
+}

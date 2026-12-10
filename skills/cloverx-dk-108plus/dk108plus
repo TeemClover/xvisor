@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# DK-108 Plus (ฉบับ X-VISOR เปิดทุกอย่าง รวมฉากพิเศษ) short commands
+#   ./dk108plus doctor                                 check node, ffmpeg, Chrome, packages, model
+#   ./dk108plus fx-install [--force]                install the special-scene engine (CloverX FX 46) for this user
+#   ./dk108plus sheet <DK-103 project> <EP> [opts]     12 stills in one picture (fast check)
+#   ./dk108plus make  <DK-103 project> <EP|ALL> [opts] full render → <project>/exports/dk108plus/
+#   ./dk108plus sheet|make <job.json> [opts]           any clip with a job file
+#   ./dk108plus auto <DK-103 project|video> [--plan]   raw tape → episodes + contact sheets + a page to choose from
+#   ./dk108plus edit <project> <EP> …                  change a finished clip, re-render only the part that changed
+#   ./dk108plus bg <project> <EP> | report | bad …     is the background still enough for looks that play with it, and what was learned
+#   ./dk108plus ledger scan|fix|report                 footage ledger: what is used, what is left, transcript fixes
+#   ./dk108plus update [--check]                       this edition is updated with the X-VISOR kit (อัปเดตลัคกี้)
+#   opts: --settings 'dk108plus {...}' · --set key=value · --seed N · --variants N · --preview · --workers N
+set -e
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+for p in /opt/homebrew/opt/node@22/bin /opt/homebrew/bin /usr/local/bin; do [ -d "$p" ] && PATH="$p:$PATH"; done
+export PATH
+cmd="$1"; shift || true
+
+# ---------- self update ----------
+# One small file (~150 bytes) says which version the team uses: 
+# Checked at most every 6 hours before sheet/make/auto/edit. When it differs from ./VERSION, only the skill folder
+# skills/cloverx-dk-09 of the team repo is fetched (sparse, shallow; cached in ~/.cache/cloverx-dk09-src) and copied
+# over this folder, then the command goes on with the new version. Offline / no GitHub access → carries on as it is.
+# Never runs in the copy DK-108 Plus is developed in (it has .git) or in the X-VISOR edition. Off: DK09_NO_UPDATE=1
+UPD_URL="${DK09_UPDATE_URL:-}"
+UPD_REPO="${DK09_UPDATE_REPO:-}"
+UPD_GIT="${DK09_UPDATE_GIT:-https://github.com/$UPD_REPO.git}"
+local_v() { head -1 "$DIR/VERSION" 2>/dev/null | tr -d '[:space:]'; }
+remote_json() { curl -fsS --max-time 4 "$UPD_URL" 2>/dev/null; }
+field() { sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" | head -1; }
+no_update() { [ -n "$DK09_NO_UPDATE" ] || [ -d "$DIR/.git" ] || grep -q '"edition": *"xvisor"' "$DIR/package.json" 2>/dev/null; }
+do_update() {   # $1 = version wanted, $2 = note
+  local src="${DK09_UPDATE_CACHE:-$HOME/.cache/cloverx-dk09-src}" g=(git) lock0 lock1
+  command -v gh >/dev/null && g=(git -c 'credential.helper=' -c 'credential.helper=!gh auth git-credential')
+  if [ -d "$src/.git" ]; then
+    "${g[@]}" -C "$src" fetch -q --depth 1 origin main 2>/dev/null && git -C "$src" reset -q --hard FETCH_HEAD || return 1
+  else
+    rm -rf "$src"; mkdir -p "$(dirname "$src")"
+    "${g[@]}" clone -q --depth 1 --filter=blob:none --sparse "$UPD_GIT" "$src" 2>/dev/null \
+      && git -C "$src" sparse-checkout set skills/cloverx-dk-09 || return 1
+  fi
+  [ -f "$src/skills/cloverx-dk-09/VERSION" ] || return 1
+  lock0=$(cksum < "$DIR/package-lock.json" 2>/dev/null)
+  # this script is being read by bash right now: the new one goes in under a new name and is renamed over it (a new
+  # file), so the running bash keeps reading the old one to the end instead of jumping into the middle of the new one
+  cp "$src/skills/cloverx-dk-09/dk108plus" "$DIR/.dk108plus.new" && chmod +x "$DIR/.dk108plus.new" || return 1
+  (cd "$src/skills/cloverx-dk-09" && for f in * .[!.]*; do [ "$f" = dk09 ] || [ ! -e "$f" ] || cp -R "$f" "$DIR/"; done) || return 1
+  mv -f "$DIR/.dk108plus.new" "$DIR/dk108plus" || return 1
+  lock1=$(cksum < "$DIR/package-lock.json" 2>/dev/null)
+  [ "$lock0" = "$lock1" ] || (cd "$DIR" && npm install --silent --no-audit --no-fund >/dev/null 2>&1) || true
+  echo "⬆ อัปเดต DK-108 Plus เป็น $(local_v)${2:+ · $2}"
+}
+check_update() {   # quiet when up to date; one line when it updated or could not
+  no_update && return 0
+  local stamp="$DIR/.update-checked" now j rv; now=$(date +%s)
+  if [ "$1" != force ] && [ -f "$stamp" ] && [ $((now - $(cat "$stamp" 2>/dev/null || echo 0))) -lt 21600 ]; then return 0; fi
+  j=$(remote_json) || return 0; echo "$now" > "$stamp"
+  rv=$(echo "$j" | field v); [ -z "$rv" ] || [ "$rv" = "$(local_v)" ] && return 0
+  do_update "$rv" "$(echo "$j" | field note)" || echo "– มี DK-108 Plus รุ่น $rv แต่ดึงไม่ได้ (เข้า GitHub ทีมไม่ได้?) ใช้รุ่น $(local_v) ต่อ"
+}
+case "$cmd" in
+  sheet|make|auto|edit)
+    if [ -z "$DK09_UPDATED" ]; then
+      before=$(local_v); check_update
+      [ "$(local_v)" != "$before" ] && DK09_UPDATED=1 exec "$DIR/dk108plus" "$cmd" "$@"   # go on with the new version
+    fi ;;
+esac
+
+target() {  # DK-103 project folder + episode, or a job.json
+  if [ -f "$1" ]; then echo "file"; else echo "dk103"; fi
+}
+
+case "$cmd" in
+  fx-install)
+    exec node "$DIR/tools/install-fx.mjs" "$@" ;;
+  doctor)
+    ok=1
+    v=$(node -v 2>/dev/null || true); [ -n "$v" ] && echo "node $v" || { echo "✗ ไม่มี node (ต้อง 20+)"; ok=0; }
+    command -v ffmpeg >/dev/null && echo "ffmpeg ✓" || { echo "✗ ไม่มี ffmpeg"; ok=0; }
+    c=$(node -e "import('$DIR/lib/chrome.mjs').then(m=>console.log(m.findChrome()||''))" 2>/dev/null)
+    [ -n "$c" ] && echo "Chrome ✓ $c" || { echo "✗ ไม่พบ Chrome หรือ Edge (ติดตั้ง Google Chrome หรือตั้ง CHROME=<ที่อยู่>)"; ok=0; }
+    [ -d "$DIR/node_modules/puppeteer-core" ] && echo "packages ✓" || { echo "✗ ยังไม่ได้ npm install"; ok=0; }
+    [ -f "$DIR/models/selfie_segmenter.tflite" ] && echo "model ✓" || { echo "… โหลดโมเดลตัดตัวคน"; curl -fsSL -o "$DIR/models/selfie_segmenter.tflite" https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite && echo "model ✓" || ok=0; }
+    k=$(node -e "import('$DIR/lib/dk103.mjs').then(m=>console.log(m.findKit()||''))")
+    [ -n "$k" ] && echo "DK-103 kit ✓ $k" || echo "– ไม่พบ DK-103 kit (ใช้ได้เฉพาะ job.json; ตั้ง DK103_KIT=<path>/kit)"
+    f=$(node -e "import('$DIR/lib/fx46.mjs').then(m=>{const e=m.findFx46();console.log(e?e.engine:'')})")
+    [ -n "$f" ] && echo "ฉากพิเศษ (CloverX FX 46) ✓ $f" || echo "– ยังไม่มีชุด CloverX FX 46 (ไม่บังคับ ติดตั้งด้วย ./dk108plus fx-install)"
+    [ $ok = 1 ] && echo "ครบ" || exit 1 ;;
+  sheet|make)
+    if [ "$(target "$1")" = "file" ]; then
+      f="$1"; shift
+      [ "$cmd" = sheet ] && set -- --sheet "$@"
+      exec node "$DIR/render.mjs" "$f" "$@"
+    fi
+    proj="$1"; ep="$2"; shift 2
+    [ "$cmd" = sheet ] && extra=(--sheet) || extra=()
+    if [ "$ep" = "ALL" ]; then
+      for d in "$proj"/build/*/; do e=$(basename "$d"); [ -f "$d/timeline.json" ] && node "$DIR/render.mjs" --dk103 "$proj" "$e" "${extra[@]}" "$@"; done
+    else
+      exec node "$DIR/render.mjs" --dk103 "$proj" "$ep" "${extra[@]}" "$@"
+    fi ;;
+  auto) exec node "$DIR/tools/autoedl.mjs" "$@" ;;     # raw tape → episodes to choose from (see the top of tools/autoedl.mjs)
+  edit) exec node "$DIR/tools/edit.mjs" "$@" ;;        # change a finished clip and re-render only what changed (docs/edit.md)
+  bg) exec node "$DIR/tools/bg.mjs" "$@" ;;           # is the background still enough for looks that play with it? what was learned (docs/background.md)
+  ledger) exec node "$DIR/tools/ledger.mjs" "$@" ;;   # scan <project> | fix <project|file> <m:ss> "<ผิด>" "<ถูก>" | report
+  update)   # --check: one line, reads only version.json · no flag: update now if the team has a newer one
+    if [ -d "$DIR/.git" ]; then echo "เครื่องนี้คือต้นทางของ DK-108 Plus ($(local_v)) ไม่อัปเดตตัวเอง"; exit 0; fi
+    if grep -q '"edition": *"xvisor"' "$DIR/package.json" 2>/dev/null; then echo "ฉบับ X-VISOR อัปเดตพร้อมชุด X-VISOR"; exit 0; fi
+    j=$(remote_json) || { echo "เช็กไม่ได้ (ออฟไลน์?) ใช้รุ่น $(local_v)"; exit 0; }
+    rv=$(echo "$j" | field v); note=$(echo "$j" | field note)
+    if [ "$rv" = "$(local_v)" ]; then echo "DK-108 Plus ล่าสุดแล้ว $rv"; date +%s > "$DIR/.update-checked"; exit 0; fi
+    if [ "$1" = --check ]; then echo "มีรุ่นใหม่ $rv (เครื่องนี้ $(local_v))${note:+ · $note} → ./dk108plus update"; exit 0; fi
+    do_update "$rv" "$note" && date +%s > "$DIR/.update-checked" || { echo "ดึงไม่ได้: ต้องเข้า GitHub $UPD_REPO ได้ (gh auth login) ใช้รุ่น $(local_v) ต่อ"; exit 1; } ;;
+  *) sed -n '2,/^set -e/p' "$0" | sed '$d' ;;   # the list of commands at the top of this file
+esac

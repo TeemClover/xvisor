@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>DK-108 Plus stage</title>
+<style>
+@font-face{font-family:Kanit;src:url('/fonts/Kanit-Regular.ttf');font-weight:400}
+@font-face{font-family:Kanit;src:url('/fonts/Kanit-Medium.ttf');font-weight:500}
+@font-face{font-family:Kanit;src:url('/fonts/Kanit-Bold.ttf');font-weight:700}
+@font-face{font-family:Kanit;src:url('/fonts/Kanit-ExtraBold.ttf');font-weight:800}
+@font-face{font-family:Kanit;src:url('/fonts/Kanit-Black.ttf');font-weight:900}
+@font-face{font-family:Trirong;src:url('/fonts/Trirong-Bold.ttf');font-weight:400 700}
+@font-face{font-family:Trirong;src:url('/fonts/Trirong-ExtraBold.ttf');font-weight:800 900}
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#stage{position:relative;overflow:hidden;font-family:Kanit,sans-serif}
+#stage>*{position:absolute;inset:0}
+.layer{pointer-events:none}
+.it{position:absolute;white-space:pre;line-height:1;will-change:transform,opacity,filter}
+.ch{display:inline-block;white-space:pre}
+svg{overflow:visible}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg" class="layer"></div>
+  <canvas id="base" class="layer"></canvas>
+  <div id="behind" class="layer"></div>
+  <canvas id="person" class="layer"></canvas>
+  <div id="front" class="layer"></div>
+  <canvas id="fx" class="layer"></canvas>
+  <canvas id="grain" class="layer" style="mix-blend-mode:overlay"></canvas>
+</div>
+<script type="module" src="/engine/engine.js"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copy the latest cutting skill (DK-103, or DK-108 with --name cloverx-dk-108) into this repo, whole.
+"""Copy the latest cutting skill (DK-103, or DK-108 / DK-108 Plus with --name cloverx-dk-108 / cloverx-dk-108plus) into this repo, whole.
 
 The DK-103 skill (customer review tape -> short vertical clip for X-VISORs, looping back to its hook) is kept up to date by CloverX's
 production team in their own repository, from what X-VISOR users report. This repo ships a complete copy so an
@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 # the folder and the skill name are always the card number; the file that proves the folder is that skill, and the
 # file that must stay runnable after copying
-SKILLS = {"cloverx-dk-103": ("kit/rv", "kit/rv"), "cloverx-dk-108": ("dk108", "dk108")}
+SKILLS = {"cloverx-dk-103": ("kit/rv", "kit/rv"), "cloverx-dk-108": ("dk108", "dk108"), "cloverx-dk-108plus": ("dk108plus", "dk108plus")}
 # never copied: notes for the upstream maintainers, installed packages, caches and anything a test run leaves behind
 SKIP_NAMES = {"UPSTREAM.md", "node_modules", "__pycache__", ".DS_Store", ".pytest_cache"}
 # the public copy must stand alone: scripts/check.py stops on any internal repository or account name in it

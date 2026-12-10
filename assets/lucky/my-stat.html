@@ -3,87 +3,98 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LUCKY · หน้าสรุปของพี่</title>
-<!-- หน้าสรุปผลงานของ X-VISOR ทำโดยลัคกี้ (คู่หู AI) เปิดในเครื่องได้เลย ไม่ต้องต่อเน็ต
+<title>LUCKY · ช่องของพี่</title>
+<!-- หน้าสรุปช่องของ X-VISOR ทำโดยลัคกี้ (คู่หู AI) เปิดในเครื่องได้เลย ไม่ต้องต่อเน็ต
+     หน้าตาแบบหน้าสถิติช่องของทีม แต่เป็นช่องของพี่
      ลัคกี้แก้เฉพาะข้อมูลในกล่อง <script id="lucky-data"> ข้างล่าง ห้ามแก้ส่วนอื่น (คู่มือ: references/my-stat.md) -->
 <style>
-:root{--bg:#f6f3ea;--card:#fff;--ink:#1d2b22;--muted:#6b766e;--line:#e6e1d3;--green:#1f5a3c;--green2:#2f7d55;--gold:#c9a13b;--leaf:#3fa834;--chip:#eef4ee}
+:root{--bg:#f6f3ea;--surface:#fff;--surface-2:#efeadb;--text:#17261f;--muted:#5d6b63;--line:#ddd6c2;--brand:#0b3d2e;--on-brand:#fff;--gold:#c9a13b;--leaf:#3fa834;--pos:#1f7a4d;--neg:#b3412e;
+  --instagram:#c13584;--facebook:#1877f2;--youtube:#d93025;--tiktok:#00a3a3;--threads:#6b6b6b;--line-app:#06c755}
+@media (prefers-color-scheme:dark){:root{--bg:#0a1f18;--surface:#10302a;--surface-2:#163a31;--text:#f2efe4;--muted:#9db3a8;--line:#24493f;--brand:#14513d;--gold:#ffc45c;--leaf:#6fd8a0;--pos:#6fd8a0;--neg:#ff8f7a;
+  --instagram:#ef7fb8;--facebook:#6aa6ff;--youtube:#ff7b72;--tiktok:#4fd6d6;--threads:#b5b5b5}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Kanit","Sukhumvit Set","Noto Sans Thai","Leelawadee UI",system-ui,sans-serif}
-main{max-width:980px;margin:0 auto;padding:22px 16px 60px}
-header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
-.brand{display:flex;align-items:center;gap:10px}
-.brand svg{width:40px;height:40px;flex:none}
-h1{font-size:clamp(22px,4.6vw,30px);line-height:1.2;margin:0}
-.sub{color:var(--muted);font-size:14px;margin:2px 0 0}
-.btns{display:flex;gap:8px;flex-wrap:wrap}
-.btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;font:inherit;font-size:15px;cursor:pointer;text-decoration:none;min-height:42px;display:inline-flex;align-items:center;gap:6px}
-.btn.main{background:var(--green);border-color:var(--green);color:#fff}
-.hero{margin-top:18px;background:linear-gradient(135deg,var(--green),#163f2b);color:#fff;border-radius:22px;padding:20px 22px;position:relative;overflow:hidden}
-.hero small{opacity:.8;font-size:14px}
-.big{font-size:clamp(40px,10vw,64px);font-weight:700;line-height:1.05;margin:6px 0 4px;letter-spacing:-.5px}
-.hero .row{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;opacity:.92}
-.lvl{margin:12px 0 4px;display:flex;align-items:center;gap:10px;font-size:15px}
-.bar{flex:1;height:10px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#9ff0b8,var(--gold))}
-.mission{background:var(--card);border:2px dashed var(--gold);border-radius:16px;padding:14px 16px;margin-top:12px;font-size:16px}
-.log{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;font-size:14px;color:var(--muted)}
-.log b{color:var(--leaf)}
-.tag.work{background:#e9f7ee;color:#1f5a3c}
-.hero .clover{position:absolute;right:-18px;top:-18px;width:150px;height:150px;opacity:.12}
-.grid{display:grid;gap:12px;margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
-.plat .name{display:flex;align-items:center;gap:7px;font-size:15px;color:var(--muted)}
-.dot{width:10px;height:10px;border-radius:50%;flex:none}
-.plat b{display:block;font-size:26px;line-height:1.2;margin-top:4px}
-.up{color:var(--leaf);font-weight:600;font-size:14px}.down{color:#b3412e;font-weight:600;font-size:14px}
-.plat a{font-size:13px;color:var(--green2)}
-h2{font-size:21px;margin:30px 0 4px}
-.lead{color:var(--muted);margin:0 0 10px;font-size:15px}
-.stages{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
-.stage{text-align:center;font-size:13px;color:var(--muted)}
-.stage i{display:grid;place-items:center;margin:0 auto 4px;width:38px;height:38px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-style:normal;font-weight:700;color:var(--muted)}
+body{margin:0;background:var(--bg);color:var(--text);line-height:1.55;font-family:"Noto Sans Thai","Sukhumvit Set","Leelawadee UI",system-ui,-apple-system,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.who{display:flex;gap:12px;align-items:center}
+.who svg{width:44px;height:44px;flex:none}
+h1{margin:0;font-size:1.6rem;line-height:1.25;color:var(--text)}
+.sub{margin:2px 0 0;color:var(--muted);font-size:.92rem}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;font-size:.88rem;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.btn.main{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.chans{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.chan{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 14px;font-size:.88rem;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;margin-right:6px}
+.chan .dot{margin-right:0}
+.status{margin:0 0 16px;color:var(--muted);font-size:.8rem}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:28px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi.total{grid-column:1/-1;background:var(--brand);color:var(--on-brand);border-color:var(--brand);position:relative;overflow:hidden}
+.kpi.total svg{position:absolute;right:-20px;top:-20px;width:150px;height:150px;opacity:.1}
+.kpi .label{font-size:.85rem;opacity:.85}
+.kpi .num{font-size:1.9rem;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.kpi.total .num{font-size:2.6rem}
+.kpi .note{font-size:.78rem;opacity:.85;margin-top:2px}
+.kpi .up{color:var(--pos);font-weight:600}.kpi .down{color:var(--neg);font-weight:600}
+.kpi.total .up,.kpi.total .down{color:inherit}
+.kpi a{font-size:.8rem;color:inherit}
+h2{font-size:1.15rem;margin:0 0 12px}
+section{margin-bottom:30px}
+.lead{color:var(--muted);margin:-6px 0 12px;font-size:.88rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.card{display:block;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:transform .15s,box-shadow .15s}
+a.card:hover,a.card:focus-visible{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.cover{width:100%;aspect-ratio:9/16;display:grid;place-items:center;background:var(--surface-2) center/cover no-repeat;color:var(--muted);font-size:.85rem;position:relative}
+.cover .len{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.62);color:#fff;border-radius:8px;padding:1px 7px;font-size:.75rem}
+.cover .flag{position:absolute;left:8px;top:8px;background:var(--gold);color:#2a2000;border-radius:8px;padding:1px 8px;font-size:.72rem;font-weight:600}
+.card-body{padding:12px 14px 14px}
+.card-title{font-weight:600;font-size:.95rem;line-height:1.35}
+.card-date{color:var(--muted);font-size:.78rem;margin-top:2px}
+.card-total{margin-top:8px;font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.card-total small{font-size:.75rem;font-weight:400;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:.74rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.chips span{display:inline-flex;align-items:center}
+.wait{color:var(--muted);font-size:.8rem;margin-top:8px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.clover-row{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:center}
+.clover-row .pts{font-size:2rem;font-weight:700;color:var(--leaf);line-height:1}
+.clover-row .pts small{display:block;font-size:.75rem;font-weight:400;color:var(--muted)}
+.bar{height:8px;border-radius:8px;background:var(--surface-2);overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--leaf),var(--gold))}
+.small{font-size:.82rem;color:var(--muted)}
+.mission{margin-top:12px;border:2px dashed var(--gold);border-radius:12px;padding:10px 12px;font-size:.92rem}
+.stages{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:14px}
+.stage{text-align:center;font-size:.75rem;color:var(--muted)}
+.stage i{display:grid;place-items:center;margin:0 auto 4px;width:32px;height:32px;border-radius:50%;border:2px solid var(--line);font-style:normal;font-weight:700}
 .stage.done i{background:var(--leaf);border-color:var(--leaf);color:#fff}
 .stage.soon i{border-color:var(--gold);color:var(--gold)}
-.clips{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-top:10px}
-.clip{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
-.cover{aspect-ratio:9/16;background:#dfe7df center/cover no-repeat;display:grid;place-items:center;color:var(--muted);font-size:13px;position:relative}
-a.cover{text-decoration:none}
-.cover .play{position:absolute;left:8px;bottom:8px;background:rgba(31,90,60,.9);color:#fff;border-radius:8px;padding:1px 8px;font-size:12px}
-.cover .len{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.62);color:#fff;border-radius:8px;padding:1px 7px;font-size:12px}
-.clip .meta{padding:10px 12px 12px;display:grid;gap:4px}
-.clip b{font-size:15px;line-height:1.35}
-.clip .d{color:var(--muted);font-size:13px}
-.tags{display:flex;flex-wrap:wrap;gap:4px}
-.tag{background:var(--chip);color:var(--green);border-radius:999px;padding:1px 8px;font-size:12px}
-.tag.gold{background:#f7efd8;color:#8a6a12}
-.style{white-space:pre-line}
-.tips{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));margin-top:10px}
-.tip{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:16px;padding:14px 16px;display:grid;gap:6px}
-.tip h3{margin:0;font-size:18px}
-.tip p{margin:0;font-size:15px}
-.tip .why{color:var(--muted)}
-.next{background:#fffbea;border:1px solid #efdca0;border-radius:16px;padding:14px 16px;margin-top:12px;font-size:16px}
-.empty{color:var(--muted);font-size:15px;padding:18px;text-align:center;border:1px dashed var(--line);border-radius:16px;background:var(--card)}
-footer{margin-top:36px;color:var(--muted);font-size:13px;text-align:center;line-height:1.7}
-.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:8px 16px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
-.toast.on{opacity:1}
-@media (max-width:420px){.stage{font-size:11px}.stage i{width:32px;height:32px}}
 .plan{display:grid;gap:10px}
-.day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start}
-.day.today{border:2px solid var(--gold)}.day.done{opacity:.72}
-.day .when{text-align:center;border-radius:12px;background:var(--chip);padding:6px 0;font-size:13px;color:var(--muted);line-height:1.25}
-.day .when b{display:block;font-size:22px;color:var(--ink)}
-.day.today .when{background:var(--gold);color:#fff}.day.today .when b{color:#fff}
-.day h3{margin:0;font-size:16px}.day .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.day .cap{font-size:14px;color:var(--muted);margin:6px 0 0;white-space:pre-line;max-height:4.6em;overflow:hidden}
-.btn.sm{min-height:34px;padding:5px 12px;font-size:14px}
-.btn.ok{background:#e9f7ee;border-color:#bfe3cc;color:#1f5a3c}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:60px 1fr;gap:12px;align-items:start}
+.day.today{border:2px solid var(--gold)}.day.done{opacity:.7}
+.day .when{text-align:center;border-radius:10px;background:var(--surface-2);padding:6px 0;font-size:.78rem;color:var(--muted);line-height:1.25}
+.day .when b{display:block;font-size:1.3rem;color:var(--text)}
+.day.today .when{background:var(--gold);color:#2a2000}.day.today .when b{color:#2a2000}
+.day h3{margin:0;font-size:.98rem}
+.day .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.day .cap{font-size:.85rem;color:var(--muted);margin:6px 0 0;white-space:pre-line;max-height:4.6em;overflow:hidden}
+.tag{background:var(--surface-2);border-radius:999px;padding:1px 9px;font-size:.75rem}
+.btn.sm{min-height:32px;padding:4px 12px;font-size:.8rem}
+.tips{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.tip{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:14px;padding:14px 16px;display:grid;gap:6px}
+.tip h3{margin:0;font-size:1rem}.tip p{margin:0;font-size:.9rem}.tip .why{color:var(--muted)}
+.style{white-space:pre-line;font-size:.92rem}
+.next{background:var(--surface);border:1px solid var(--gold);border-radius:14px;padding:12px 14px;font-size:.95rem}
+.empty{color:var(--muted);font-size:.9rem;padding:18px;text-align:center;border:1px dashed var(--line);border-radius:14px;background:var(--surface)}
+footer{margin-top:32px;color:var(--muted);font-size:.8rem;text-align:center;line-height:1.7}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--text);color:var(--bg);border-radius:999px;padding:8px 16px;font-size:.85rem;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media (max-width:520px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}.kpi.total .num{font-size:2.2rem}.card-body{padding:10px 10px 12px}}
 </style>
 </head>
 <body>
-<main id="app"></main>
+<main class="wrap" id="app"></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script id="lucky-data" type="application/json">
@@ -97,7 +108,9 @@ footer{margin-top:36px;color:var(--muted);font-size:13px;text-align:center;line-
   "stagesPassed": [],
   "channels": {},
   "followers": { "date": "", "counts": {}, "prev": { "date": "", "counts": {} } },
+  "viewsDate": "",
   "clips": [],
+  "schedule": [],
   "style": "",
   "tips": [],
   "points": 0,
@@ -111,139 +124,148 @@ footer{margin-top:36px;color:var(--muted);font-size:13px;text-align:center;line-
 (function () {
   var D = {};
   try { D = JSON.parse(document.getElementById('lucky-data').textContent || '{}'); } catch (e) { D = {}; }
-  var P = {
-    instagram: ['Instagram', '#d6407a'], tiktok: ['TikTok', '#111'], facebook: ['Facebook', '#1877f2'],
-    youtube: ['YouTube', '#e02b20'], line: ['LINE', '#06c755'], threads: ['Threads', '#555']
-  };
+  var P = { tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', threads: 'Threads', line: 'LINE' };
+  var ORDER = Object.keys(P);
+  var color = function (k) { return 'var(--' + (k === 'line' ? 'line-app' : k) + ',#888)'; };
   var STAGES = ['รู้จักกัน', 'บทแรก', 'ถ่าย', 'ตัด', 'โพสต์', 'ต่อเนื่อง'];
+  var LEVELS = [[0, '🌱 เมล็ด'], [10, '🌿 ต้นอ่อน'], [30, '☘️ ใบสาม'], [60, '🍀 ใบสี่'], [120, '🌾 ทุ่งโคลเวอร์']];
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var num = function (n) { return Number(n || 0).toLocaleString('th-TH'); };
+  var has = function (v) { return v !== '' && v != null && !isNaN(Number(v)); };
   var safeUrl = function (u) { return /^https?:\/\//i.test(String(u || '')) ? String(u) : ''; };
-  var safeImg = function (u) { u = String(u || ''); return /^(https?:\/\/|[\w฀-๿ .\/-]+\.(jpe?g|png|webp)$)/i.test(u) && u.indexOf('..') < 0 ? u : ''; };
-  var thDate = function (s) { if (!s) return ''; var d = new Date(s + 'T00:00:00'); return isNaN(d) ? esc(s) : d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  var safeFile = function (u) { u = String(u || ''); return /^(https?:\/\/|[\w฀-๿ .\/()-]+\.(jpe?g|png|webp|mp4|mov)$)/i.test(u) && u.indexOf('..') < 0 ? u : ''; };
+  var thDate = function (s) { if (!s) return ''; var d = new Date(String(s).slice(0, 10) + 'T00:00:00'); return isNaN(d) ? esc(s) : d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }); };
   var mmss = function (s) { s = Math.round(Number(s) || 0); return s ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : ''; };
+  var handleOf = function (u) { var m = String(u || '').match(/@([\w.\-]+)/); return m ? '@' + m[1] : ''; };
 
-  var clips = Array.isArray(D.clips) ? D.clips.slice() : [];
-  clips.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
-  var posted = clips.filter(function (c) { return c.posted && c.posted.length; }).length;
-  var counts = (D.followers && D.followers.counts) || {};
-  var prev = (D.followers && D.followers.prev && D.followers.prev.counts) || {};
+  // ---------- ตัวเลข ----------
+  var clips = (Array.isArray(D.clips) ? D.clips : []).map(function (c) {
+    var links = Object.assign({}, c.links || {});
+    (c.posted || []).forEach(function (k) { if (!links[k] && c.url && (c.posted || []).length === 1) links[k] = c.url; });
+    var views = c.views || {}, plats = ORDER.filter(function (k) { return links[k] || has(views[k]) || (c.posted || []).indexOf(k) >= 0; });
+    var total = plats.reduce(function (s, k) { return s + (Number(views[k]) || 0); }, 0);
+    return { c: c, links: links, views: views, plats: plats, total: total, known: plats.some(function (k) { return has(views[k]); }) };
+  }).sort(function (a, b) { return (b.plats.length ? 1 : 0) - (a.plats.length ? 1 : 0) || String(b.c.date || '').localeCompare(String(a.c.date || '')); }); // โพสต์แล้วก่อน ใหม่สุดก่อน
+  var postedClips = clips.filter(function (x) { return x.plats.length; });
+  var totalViews = clips.reduce(function (s, x) { return s + x.total; }, 0);
+  var F = D.followers || {}, counts = F.counts || {}, prev = (F.prev && F.prev.counts) || {};
   var totalF = Object.keys(counts).reduce(function (s, k) { return s + (Number(counts[k]) || 0); }, 0);
   var totalPrev = Object.keys(prev).reduce(function (s, k) { return s + (Number(prev[k]) || 0); }, 0);
-  var views = clips.reduce(function (s, c) { return s + Object.keys(c.views || {}).reduce(function (t, k) { return t + (Number(c.views[k]) || 0); }, 0); }, 0);
+  var chans = D.channels || {};
+  var plats = ORDER.filter(function (k) { return chans[k] || has(counts[k]) || clips.some(function (x) { return x.plats.indexOf(k) >= 0; }); });
   var who = D.nickname ? 'พี่' + esc(D.nickname) : 'พี่';
-  var LEVELS = [[0, '🌱 เมล็ด'], [10, '🌿 ต้นอ่อน'], [30, '☘️ ใบสาม'], [60, '🍀 ใบสี่'], [120, '🌾 ทุ่งโคลเวอร์']];
-  var pts = Math.max(0, Number(D.points) || 0);
-  var li = 0; LEVELS.forEach(function (l, i) { if (pts >= l[0]) li = i; });
-  var nextL = LEVELS[li + 1];
-  var pct = nextL ? Math.round((pts - LEVELS[li][0]) / (nextL[0] - LEVELS[li][0]) * 100) : 100;
-  var today = new Date(); today.setHours(0, 0, 0, 0);
-  var daysSince = function (s) { var d = new Date(String(s || '') + 'T00:00:00'); return isNaN(d) ? 0 : Math.max(0, Math.round((today - d) / 86400000)); };
+  var handle = ''; plats.some(function (k) { handle = handleOf(chans[k]); return !!handle; });
   var link = safeUrl(D.link);
-  var passed = (D.stagesPassed || []).map(Number);
-  var nextStage = [1, 2, 3, 4, 5, 6].filter(function (n) { return passed.indexOf(n) < 0; })[0];
 
-  var clover = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#3fa834"><circle cx="22" cy="22" r="12"/><circle cx="42" cy="22" r="12"/><circle cx="22" cy="42" r="12"/><circle cx="42" cy="42" r="12"/></g><circle cx="32" cy="32" r="5" fill="#c9a13b"/></svg>';
+  var clover = function (fill) { return '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="' + fill + '"><circle cx="22" cy="22" r="12"/><circle cx="42" cy="22" r="12"/><circle cx="22" cy="42" r="12"/><circle cx="42" cy="42" r="12"/></g><circle cx="32" cy="32" r="5" fill="#c9a13b"/></svg>'; };
   var h = '';
-  h += '<header><div class="brand">' + clover + '<div><h1>หน้าสรุปของ' + who + '</h1><p class="sub">LUCKY ลัคกี้ช่วยสรุป' + (D.updated ? ' · อัปเดต ' + thDate(D.updated) : '') + (D.ref ? ' · รหัส ' + esc(D.ref) : '') + '</p></div></div>';
-  h += '<div class="btns">' + (link ? '<button class="btn main" data-copy="' + esc(link) + '">คัดลอกลิงก์ของพี่</button><a class="btn" href="' + esc(link) + '" target="_blank" rel="noopener">เปิดหน้าลิงก์</a>' : '') + '</div></header>';
 
-  h += '<section class="hero"><svg class="clover" viewBox="0 0 64 64" aria-hidden="true"><g fill="#fff"><circle cx="22" cy="22" r="12"/><circle cx="42" cy="22" r="12"/><circle cx="22" cy="42" r="12"/><circle cx="42" cy="42" r="12"/></g></svg>';
-  var agentDays = clips.reduce(function (s, c) { return s + ((c.posted || []).length ? daysSince(c.date) : 0); }, 0);
-  h += '<small>ใบโคลเวอร์ของพี่</small><div class="big">🍀 ' + num(pts) + '</div>';
-  h += '<div class="lvl"><b>' + LEVELS[li][1] + '</b><span class="bar"><i style="width:' + pct + '%"></i></span><span>' + (nextL ? 'อีก ' + num(nextL[0] - pts) + ' ใบถึง ' + nextL[1] : 'ระดับสูงสุด') + '</span></div><div class="row">';
-  h += '<span>ตัวแทนที่ทำงานอยู่ ' + num(posted) + ' ตัว</span>';
-  if (agentDays) h += '<span>รวมทำงานแทนพี่ ' + num(agentDays) + ' วัน</span>';
-  h += '<span>ทำทั้งหมด ' + num(clips.length) + ' คลิป</span>';
-  if (totalF) h += '<span>ผู้ติดตามรวม ' + num(totalF) + (totalPrev ? ' (' + (totalF - totalPrev >= 0 ? '+' : '') + num(totalF - totalPrev) + ')' : '') + '</span>';
-  if (views) h += '<span>ยอดวิวที่จดไว้ ' + num(views) + '</span>';
-  h += '</div></section>';
-
-  var plats = Object.keys(P).filter(function (k) { return counts[k] != null || (D.channels || {})[k]; });
+  // ---------- หัวหน้า ----------
+  h += '<header><div class="who">' + clover('#3fa834') + '<div><h1>ช่องของ' + who + '</h1><p class="sub">' + (handle ? esc(handle) + ' · ' : '') + 'X-VISOR · CloverX' + (D.ref ? ' · รหัส ' + esc(D.ref) : '') + '</p></div></div>';
+  h += '<div class="actions"><button class="btn" data-copy="ลัคกี้ อัปเดตยอดวิวในหน้าช่องของฉัน">ขอยอดล่าสุด</button>' + (link ? '<button class="btn main" data-copy="' + esc(link) + '">คัดลอกลิงก์ของพี่</button>' : '') + '</div></header>';
   if (plats.length) {
+    h += '<nav class="chans">';
+    plats.forEach(function (k) { var u = safeUrl(chans[k]); h += (u ? '<a class="chan" href="' + esc(u) + '" target="_blank" rel="noopener">' : '<span class="chan">') + '<span class="dot" style="background:' + color(k) + '"></span>' + P[k] + (u ? ' ›</a>' : '</span>'); });
+    h += '</nav>';
+  }
+  h += '<p class="status">อัปเดตโดยลัคกี้ ' + (thDate(D.updated) || '–') + (D.viewsDate ? ' · ยอดวิว ณ ' + thDate(D.viewsDate) : '') + ' · หน้านี้อยู่ในเครื่องพี่ คนอื่นไม่เห็น</p>';
+
+  // ---------- ตัวเลขรวม ----------
+  h += '<div class="kpis"><div class="kpi total">' + clover('#fff') + '<div class="label">ยอดวิวรวมทุกช่องทาง · ' + num(postedClips.length) + ' คลิป</div>';
+  h += '<div class="num">' + (clips.some(function (x) { return x.known; }) ? num(totalViews) : '–') + '</div>';
+  h += '<div class="note">' + (totalF ? 'ผู้ติดตามรวม <b>' + num(totalF) + '</b> คน' + (totalPrev ? ' (' + (totalF - totalPrev >= 0 ? '+' : '') + num(totalF - totalPrev) + ' จาก ' + thDate(F.prev.date) + ')' : '') + (F.date ? ' · ณ ' + thDate(F.date) : '') : 'ยังไม่มีตัวเลขผู้ติดตาม บอกลัคกี้ได้เลย') + '</div></div>';
+  plats.forEach(function (k) {
+    var v = clips.reduce(function (s, x) { return s + (Number(x.views[k]) || 0); }, 0);
+    var known = clips.some(function (x) { return has(x.views[k]); });
+    var c = counts[k], p = prev[k];
+    h += '<div class="kpi"><div class="label"><span class="dot" style="background:' + color(k) + '"></span>' + P[k] + '</div>';
+    h += '<div class="num">' + (known ? num(v) : '–') + '</div><div class="note">' + (known ? 'วิว · ' : '') + 'ผู้ติดตาม <b>' + (has(c) ? num(c) : '–') + '</b>';
+    if (has(c) && has(p)) h += ' <span class="' + (c - p >= 0 ? 'up' : 'down') + '">' + (c - p >= 0 ? '▲ +' : '▼ ') + num(c - p) + '</span>';
+    h += '</div></div>';
+  });
+  h += '</div>';
+
+  // ---------- ทุกคลิป ----------
+  h += '<section><h2>ทุกคลิป</h2>';
+  if (!clips.length) h += '<div class="empty">ยังไม่มีคลิป ทำคลิปแรกกับลัคกี้ โพสต์แล้วส่งลิงก์ให้ลัคกี้ หน้านี้จะขึ้นยอดวิวให้เอง</div>';
+  else {
     h += '<div class="grid">';
-    plats.forEach(function (k) {
-      var c = Number(counts[k]) || 0, p = prev[k] != null ? Number(prev[k]) : null, u = safeUrl((D.channels || {})[k]);
-      h += '<div class="card plat"><div class="name"><span class="dot" style="background:' + P[k][1] + '"></span>' + P[k][0] + '</div>';
-      h += '<b>' + (counts[k] != null ? num(c) : '–') + '</b>';
-      if (p != null && counts[k] != null) h += '<span class="' + (c - p >= 0 ? 'up' : 'down') + '">' + (c - p >= 0 ? '▲ +' : '▼ ') + num(c - p) + ' จาก ' + thDate(D.followers.prev.date) + '</span><br>';
-      h += (counts[k] != null ? '<span class="sub">ผู้ติดตาม · ' + thDate(D.followers.date) + '</span><br>' : '') + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">เปิดช่อง ›</a>' : '') + '</div>';
+    clips.forEach(function (x) {
+      var c = x.c, img = safeFile(c.cover), first = '';
+      x.plats.some(function (k) { first = safeUrl(x.links[k]); return !!first; });
+      if (!first) first = safeUrl(c.url);
+      h += (first ? '<a class="card" href="' + esc(first) + '" target="_blank" rel="noopener">' : '<div class="card">');
+      h += '<div class="cover"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : '') + '>' + (img ? '' : 'ไม่มีภาพปก') + (c.sent ? '<span class="flag">ส่งทีมแล้ว</span>' : '') + (mmss(c.seconds) ? '<span class="len">' + mmss(c.seconds) + '</span>' : '') + '</div>';
+      h += '<div class="card-body"><div class="card-title">' + esc(c.title || 'คลิป') + '</div><div class="card-date">' + (x.plats.length ? 'โพสต์ ' : 'ทำเสร็จ ') + thDate(c.date) + '</div>';
+      if (!x.plats.length) h += '<div class="wait">ยังไม่โพสต์ · โพสต์แล้วส่งลิงก์ให้ลัคกี้</div>';
+      else {
+        h += '<div class="card-total">' + (x.known ? num(x.total) : '–') + ' <small>วิวรวม</small></div><div class="chips">';
+        x.plats.forEach(function (k) { h += '<span><span class="dot" style="background:' + color(k) + '"></span>' + (has(x.views[k]) ? num(x.views[k]) : '—') + '</span>'; });
+        h += '</div>';
+      }
+      h += '</div>' + (first ? '</a>' : '</div>');
     });
     h += '</div>';
   }
+  h += '</section>';
 
-  h += '<h2>เส้นทาง 6 ด่าน</h2><div class="stages">';
-  STAGES.forEach(function (s, i) { var n = i + 1; h += '<div class="stage ' + (passed.indexOf(n) >= 0 ? 'done' : n === nextStage ? 'soon' : '') + '"><i>' + (passed.indexOf(n) >= 0 ? '✓' : n) + '</i>' + s + '</div>'; });
-  h += '</div>';
-
-  if (D.mission) h += '<div class="mission">🎯 <b>ภารกิจวันนี้:</b> ' + esc(D.mission) + '</div>';
-  var plog = Array.isArray(D.pointsLog) ? D.pointsLog.slice(0, 5) : [];
-  if (plog.length) { h += '<ul class="log">'; plog.forEach(function (x) { h += '<li><b>+🍀 ' + esc(x.pts) + '</b> ' + esc(x.what) + ' · ' + thDate(x.date) + '</li>'; }); h += '</ul>'; }
-
-  // ---------- ตารางโพสต์รายวัน (references/post-plan.md) ----------
-  var plan = (Array.isArray(D.schedule) ? D.schedule : []).slice().sort(function (a, b) { return (String(a.date) + String(a.time || '')).localeCompare(String(b.date) + String(b.time || '')); });
+  // ---------- ตารางโพสต์ (references/post-plan.md) ----------
+  var today = new Date(); today.setHours(0, 0, 0, 0);
   var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   var todayIso = iso(today);
   var store = function (k, v) { try { if (v === undefined) return localStorage.getItem('lucky.posted.' + k); localStorage.setItem('lucky.posted.' + k, v); } catch (x) { return null; } };
+  var plan = (Array.isArray(D.schedule) ? D.schedule : []).slice().sort(function (a, b) { return (String(a.date) + String(a.time || '')).localeCompare(String(b.date) + String(b.time || '')); });
   var shown = plan.filter(function (x) { return !(x.done || store(x.date + '|' + (x.clip || x.title))) || String(x.date) >= todayIso; }).slice(0, 14);
-  if (plan.length) {
-    var dueToday = shown.filter(function (x) { return x.date === todayIso && !(x.done || store(x.date + '|' + (x.clip || x.title))); }).length;
-    h += '<h2>ตารางโพสต์</h2><p class="lead">' + (dueToday ? 'วันนี้มี ' + dueToday + ' คลิปรอโพสต์ ' : '') + 'โพสต์ทุกวันให้ทีมตัวแทนของพี่ทำงานต่อเนื่อง กดคัดลอกแคปชันไปวางตอนโพสต์ โพสต์แล้วกดบอกลัคกี้ ลัคกี้เก็บลิงก์และส่งให้ทีมให้</p><div class="plan">';
+  if (shown.length) {
+    h += '<section><h2>ตารางโพสต์</h2><p class="lead">วันละ 1 คลิป กดคัดลอกแคปชันไปวาง โพสต์แล้วกดปุ่ม แล้ววางข้อความพร้อมลิงก์โพสต์ในแชตลัคกี้</p><div class="plan">';
     shown.forEach(function (x) {
       var key = x.date + '|' + (x.clip || x.title), done = !!(x.done || store(key)), d = new Date(String(x.date) + 'T00:00:00');
       var wd = isNaN(d) ? '' : d.toLocaleDateString('th-TH', { weekday: 'short' }), dd = isNaN(d) ? esc(x.date) : d.getDate();
       h += '<div class="day' + (x.date === todayIso ? ' today' : '') + (done ? ' done' : '') + '"><div class="when">' + (x.date === todayIso ? 'วันนี้' : wd) + '<b>' + dd + '</b>' + esc(x.time || '') + '</div><div>';
       h += '<h3>' + (done ? '✓ ' : '') + esc(x.title || x.clip || 'คลิป') + '</h3><div class="row">';
-      (x.channels || []).forEach(function (k) { h += '<span class="tag">' + esc((P[k] || [k])[0]) + '</span>'; });
+      (x.channels || []).forEach(function (k) { h += '<span class="tag">' + esc(P[k] || k) + '</span>'; });
       h += '</div>' + (x.caption ? '<p class="cap">' + esc(x.caption) + '</p>' : '') + '<div class="row">';
       if (x.caption) h += '<button class="btn sm" data-copy="' + esc(x.caption) + '">คัดลอกแคปชัน</button>';
-      if (safeImg(x.file) || /\.(mp4|mov)$/i.test(String(x.file || ''))) h += '<a class="btn sm" href="' + esc(x.file) + '">เปิดคลิป</a>';
-      h += done ? '<span class="tag work">โพสต์แล้ว</span>' : '<button class="btn sm ok" data-posted="' + esc(key) + '" data-copy="ลัคกี้ โพสต์คลิป ' + esc(x.title || x.clip || '') + ' แล้ว ลิงก์โพสต์: ">โพสต์แล้ว บอกลัคกี้</button>';
+      if (safeFile(x.file)) h += '<a class="btn sm" href="' + esc(x.file) + '">เปิดคลิป</a>';
+      h += done ? '<span class="tag">โพสต์แล้ว</span>' : '<button class="btn sm main" data-posted="' + esc(key) + '" data-copy="ลัคกี้ โพสต์คลิป ' + esc(x.title || x.clip || '') + ' แล้ว ลิงก์โพสต์: ">โพสต์แล้ว บอกลัคกี้</button>';
       h += '</div></div></div>';
     });
-    h += '</div>';
+    h += '</div></section>';
   }
 
-  h += '<h2>ทีมตัวแทนของพี่</h2><p class="lead">คลิปที่โพสต์แล้วคือตัวแทนที่ทำงานแทนพี่ทุกวัน เล่าเรื่องของพี่ คุยกับคนใหม่ และแชร์ลิงก์ของพี่ · ป้ายทองคือส่งให้ทีม CloverX ช่วยโปรโมตแล้ว</p>';
-  if (!clips.length) h += '<div class="empty">ยังไม่มีคลิป ทำคลิปแรกกับลัคกี้ แล้วหน้านี้จะอัปเดตเอง</div>';
-  else {
-    h += '<div class="clips">';
-    clips.forEach(function (c) {
-      var img = safeImg(c.cover), url = safeUrl(c.url);
-      h += '<article class="clip"><' + (url ? 'a href="' + esc(url) + '" target="_blank" rel="noopener"' : 'div') + ' class="cover"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : '') + '>' + (img ? '' : 'ไม่มีภาพปก') + (mmss(c.seconds) ? '<span class="len">' + mmss(c.seconds) + '</span>' : '') + (url ? '<span class="play">▶ ดูโพสต์</span>' : '') + '</' + (url ? 'a' : 'div') + '>';
-      h += '<div class="meta"><b>' + esc(c.agent || c.title || 'คลิป') + '</b>' + (c.agent && c.title ? '<span class="d">' + esc(c.title) + '</span>' : '') + '<span class="d">' + thDate(c.date) + '</span><div class="tags">';
-      if ((c.posted || []).length) h += '<span class="tag work">ทำงานมาแล้ว ' + num(daysSince(c.date)) + ' วัน</span>';
-      (c.posted || []).forEach(function (k) { h += '<span class="tag">' + esc((P[k] || [k])[0]) + (c.views && c.views[k] ? ' ' + num(c.views[k]) + ' วิว' : '') + '</span>'; });
-      if (!(c.posted || []).length) h += '<span class="tag">ยังไม่โพสต์</span>';
-      if (c.sent) h += '<span class="tag gold">ส่งทีมแล้ว</span>';
-      h += '</div></div></article>';
-    });
-    h += '</div>';
-  }
+  // ---------- ใบโคลเวอร์ + เส้นทาง ----------
+  var pts = Math.max(0, Number(D.points) || 0), li = 0;
+  LEVELS.forEach(function (l, i) { if (pts >= l[0]) li = i; });
+  var nextL = LEVELS[li + 1], pct = nextL ? Math.round((pts - LEVELS[li][0]) / (nextL[0] - LEVELS[li][0]) * 100) : 100;
+  var passed = (D.stagesPassed || []).map(Number), soon = [1, 2, 3, 4, 5, 6].filter(function (n) { return passed.indexOf(n) < 0; })[0];
+  h += '<section><h2>ใบโคลเวอร์ของพี่</h2><div class="panel"><div class="clover-row"><div class="pts">🍀 ' + num(pts) + '<small>ใบ</small></div><div><b>' + LEVELS[li][1] + '</b><div class="bar"><i style="width:' + pct + '%"></i></div><div class="small">' + (nextL ? 'อีก ' + num(nextL[0] - pts) + ' ใบ ถึง ' + nextL[1] : 'ระดับสูงสุดแล้ว 🎉') + ' · ได้จากโพสต์คลิปและส่งลิงก์ คลิปละ 3 ใบ</div></div></div>';
+  var plog = Array.isArray(D.pointsLog) ? D.pointsLog.slice(0, 5) : [];
+  if (plog.length) { h += '<div class="small" style="margin-top:10px">'; plog.forEach(function (x) { h += '<div><b style="color:var(--leaf)">+' + esc(x.pts) + '</b> ' + esc(x.what) + ' · ' + thDate(x.date) + '</div>'; }); h += '</div>'; }
+  if (D.mission) h += '<div class="mission">🎯 <b>ภารกิจวันนี้:</b> ' + esc(D.mission) + '</div>';
+  h += '<div class="stages">';
+  STAGES.forEach(function (s, i) { var n = i + 1; h += '<div class="stage ' + (passed.indexOf(n) >= 0 ? 'done' : n === soon ? 'soon' : '') + '"><i>' + (passed.indexOf(n) >= 0 ? '✓' : n) + '</i>' + s + '</div>'; });
+  h += '</div></div></section>';
 
-  if (D.style) h += '<h2>แนวตัดต่อของพี่</h2><div class="card style">' + esc(D.style) + '</div>';
-
+  if (D.style) h += '<section><h2>แนวตัดต่อของพี่</h2><div class="panel style">' + esc(D.style) + '</div></section>';
   var tips = Array.isArray(D.tips) ? D.tips : [];
   if (tips.length) {
-    h += '<h2>ลองเทคนิคใหม่</h2><p class="lead">ทีมใช้จริง ส่งต่อให้พี่ กดคัดลอกแล้ววางในแชตลัคกี้ ลัคกี้พาทำให้</p><div class="tips">';
-    tips.forEach(function (t) {
-      h += '<div class="tip"><h3>' + esc(t.title) + '</h3>' + (t.why ? '<p class="why">' + esc(t.why) + '</p>' : '') + (t.how ? '<p>' + esc(t.how) + '</p>' : '') + (t.prompt ? '<div><button class="btn" data-copy="' + esc(t.prompt) + '">คัดลอกไปให้ลัคกี้ทำ</button></div>' : '') + '</div>';
-    });
-    h += '</div>';
+    h += '<section><h2>ลองเทคนิคใหม่</h2><div class="tips">';
+    tips.forEach(function (t) { h += '<div class="tip"><h3>' + esc(t.title) + '</h3>' + (t.why ? '<p class="why">' + esc(t.why) + '</p>' : '') + (t.how ? '<p>' + esc(t.how) + '</p>' : '') + (t.prompt ? '<div><button class="btn sm" data-copy="' + esc(t.prompt) + '">คัดลอกไปให้ลัคกี้ทำ</button></div>' : '') + '</div>'; });
+    h += '</div></section>';
   }
   if (D.next) h += '<div class="next">🍀 <b>ทำต่อวันนี้:</b> ' + esc(D.next) + '</div>';
 
-  h += '<footer>ใครเจอเรา คนนั้นโชคดี · LUCKY' + (D.version ? ' เวอร์ชัน ' + esc(D.version) : '') + '<br>ติดตั้งครั้งเดียว ลัคกี้เก่งขึ้นทุกวัน เพราะทุกคนช่วยกันสอน · หน้านี้อยู่ในเครื่องพี่ คนอื่นไม่เห็น</footer>';
+  h += '<footer>ใครเจอเรา คนนั้นโชคดี · LUCKY' + (D.version ? ' เวอร์ชัน ' + esc(D.version) : '') + '<br>ยอดวิวจากหน้าโพสต์สาธารณะและตัวเลขที่พี่บอก อาจช้ากว่าในแอป 1–2 วัน · กด "ขอยอดล่าสุด" แล้ววางในแชตลัคกี้</footer>';
   document.getElementById('app').innerHTML = h;
 
   var toast = document.getElementById('toast');
   var say = function (m) { toast.textContent = m; toast.classList.add('on'); setTimeout(function () { toast.classList.remove('on'); }, 1800); };
   document.addEventListener('click', function (e) {
     var pb = e.target.closest && e.target.closest('[data-posted]');
-    if (pb) { store(pb.getAttribute('data-posted'), '1'); setTimeout(function () { var d = pb.closest('.day'); if (d) d.classList.add('done'); pb.outerHTML = '<span class="tag work">โพสต์แล้ว · วางข้อความในแชตลัคกี้แล้วใส่ลิงก์</span>'; }, 50); }
-    var b = e.target.closest('[data-copy]'); if (!b) return;
+    if (pb) { store(pb.getAttribute('data-posted'), '1'); setTimeout(function () { var d = pb.closest('.day'); if (d) d.classList.add('done'); pb.outerHTML = '<span class="tag">โพสต์แล้ว · วางข้อความในแชตลัคกี้แล้วใส่ลิงก์</span>'; }, 50); }
+    var b = e.target.closest && e.target.closest('[data-copy]'); if (!b) return;
     var t = b.getAttribute('data-copy');
-    var done = function () { say('คัดลอกแล้ว'); };
+    var done = function () { say('คัดลอกแล้ว วางในแชตลัคกี้ได้เลย'); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { fallback(t); });
     else fallback(t);
     function fallback(text) { var a = document.createElement('textarea'); a.value = text; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (x) { say('คัดลอกไม่ได้ กดค้างที่ข้อความแทน'); } a.remove(); }

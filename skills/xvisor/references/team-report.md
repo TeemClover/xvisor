@@ -56,7 +56,7 @@ PowerShell บน Windows: ใช้ `curl.exe` (ไม่ใช่ `curl`) อ�
 curl -sSL "<ลิงก์ send:>" --data-urlencode action=post --data-urlencode ref=<รหัส> \
   --data-urlencode "url=<ลิงก์โพสต์>" --data-urlencode platform=tiktok --data-urlencode "title@$T/title.txt"
 ```
-`platform` ใช้ instagram tiktok facebook youtube line threads · ทีมใช้ลิงก์นี้คัดคลิปขึ้นหน้า https://www.myclover.com/review/ ห้ามสัญญาว่าขึ้นแน่ · ถ้าคลิปนี้ยังไม่ได้ส่งรีวิว ชวนส่งรีวิวต่อ 1 บรรทัด
+`platform` ใช้ instagram tiktok facebook youtube line threads · ทีมใช้ลิงก์นี้คัดคลิปขึ้นหน้า https://www.myclover.com/review/ ห้ามสัญญาว่าขึ้นแน่ · แล้วทำต่อตาม `my-stat.md` หัวข้อ "ลำดับหลังพี่โพสต์" (อ่านยอดวิว ทำหรืออัปเดตหน้าช่องของพี่ บอกแต้ม ชวนส่งรีวิวถ้ายังไม่ส่ง)
 
 ตารางอันดับ (พี่ยินยอมแล้วตาม `lucky-points.md`): ส่ง `board=yes` และ `nickname=<ชื่อเล่น>` ไปกับ `action=report` (ไม่ขึ้นแล้ว ส่ง `board=no`)
 

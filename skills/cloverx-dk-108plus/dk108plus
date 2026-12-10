@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # DK-108 Plus (ฉบับ X-VISOR เปิดทุกอย่าง รวมฉากพิเศษ) short commands
 #   ./dk108plus doctor                                 check node, ffmpeg, Chrome, packages, model
-#   ./dk108plus fx-install [--best]                 install the special-scene engine (CloverX FX 46) for this user
+#   ./dk108plus fx-install [--force]                install the special-scene engine (CloverX FX 46) for this user
 #   ./dk108plus sheet <DK-103 project> <EP> [opts]     12 stills in one picture (fast check)
 #   ./dk108plus make  <DK-103 project> <EP|ALL> [opts] full render → <project>/exports/dk108plus/
 #   ./dk108plus sheet|make <job.json> [opts]           any clip with a job file

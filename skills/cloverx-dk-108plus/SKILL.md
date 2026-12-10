@@ -26,8 +26,8 @@ cd <โฟลเดอร์สกิลนี้> && npm install && ./dk108plus
   > ติดตั้งฉากพิเศษเต็มจอเลยไหมครับ
   > A) ติดตั้งเลย (แนะนำ)
   > B) ยังไม่ติดตั้ง ใช้แบบปกติไปก่อน
-- พี่ตอบ A: `./dk108plus fx-install` (โหลดเอนจินจาก release `fx46-v1` ของ github.com/TeemClover/xvisor ติดตั้ง uv, Python 3.12, torch แบบ CPU และ earshot ลงในโฟลเดอร์ผู้ใช้ `~/tools/`) แล้ว `./dk108plus doctor` ต้องขึ้น "ฉากพิเศษ (CloverX FX 46) ✓"
-- ขอบตัดคนเนียนขึ้น (ช้ากว่าราว 4 เท่า): `./dk108plus fx-install --best` แล้วใช้ `--set fx.matte=best`
+- พี่ตอบ A: `./dk108plus fx-install` (โหลดเอนจินจาก release `fx46-v1` ของ github.com/TeemClover/xvisor ติดตั้ง uv, Python 3.12, torch แบบ CPU, earshot และโมเดลตัดคน IS-Net ลงในโฟลเดอร์ผู้ใช้ `~/tools/`) แล้ว `./dk108plus doctor` ต้องขึ้น "ฉากพิเศษ (CloverX FX 46) ✓"
+- ขอบตัดคนเนียนขึ้น (ช้ากว่าราว 4 เท่า): `--set fx.matte=best`
 - ติดตั้งไม่ผ่าน: บอกพี่ 1 ประโยคว่าติดตรงไหน ลองใหม่ด้วย `--force` 1 ครั้ง ถ้ายังไม่ได้ ใช้แบบปกติไปก่อน (`--set fx.on=false`) งานไม่ต้องหยุด รายละเอียด `docs/fx46.md`
 
 ## ขั้นตอน (ลัคกี้ทำให้ทั้งหมด พี่แค่เลือก)

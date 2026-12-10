@@ -4,7 +4,8 @@
 //   2. the scene engine                  → ~/tools/CloverX-FX-46/skills/_fx-engine (zip from the xvisor repo's release)
 //   3. Python 3.12 + torch + earshot     → ~/tools/earshot/.venv (CPU torch, earshot 0.4.1 pinned)
 // lib/fx46.mjs finds both places by itself. Safe to run again: finished steps are skipped (--force redoes them).
-//   node tools/install-fx.mjs [--force] [--best]     --best also fetches the IS-Net person model (fx.matte=best)
+//   4. IS-Net person model (170 MB)      → ~/tools/cutout (DK-108 Plus looks for it before it uses the engine)
+//   node tools/install-fx.mjs [--force]
 import { existsSync } from 'node:fs';
 import { mkdir, rm, rename, readdir, writeFile, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -13,7 +14,7 @@ import { homedir, tmpdir, platform } from 'node:os';
 import { join } from 'node:path';
 
 const H = homedir(), WIN = platform() === 'win32';
-const FORCE = process.argv.includes('--force'), BEST = process.argv.includes('--best');
+const FORCE = process.argv.includes('--force');
 const ENGINE_URL = process.env.FX46_ZIP_URL || 'https://github.com/TeemClover/xvisor/releases/download/fx46-v1/CloverX-FX-46-engine-v1.zip';
 const EARSHOT = 'earshot @ https://github.com/Leonxlnx/earshot/archive/4ac3d2ac2b151e1c23376f9ce7f3047a17050013.zip';   // v0.4.1, MIT
 const TORCH_INDEX = 'https://download.pytorch.org/whl/cpu';
@@ -85,9 +86,9 @@ const missing = ['torch', 'numpy', 'scipy', 'PIL', 'soundfile', 'onnxruntime', '
 if (missing.length) fail('ยังขาด: ' + missing.join(', '));
 say('  ✓ ' + py);
 
-// ---------- 4. optional: IS-Net (fx.matte = "best") ----------
-if (BEST) {
-  say('4) โมเดลตัดคนแบบละเอียด (IS-Net 170 MB)');
+// ---------- 4. IS-Net person model (needed to use the engine; also fx.matte = "best") ----------
+{
+  say('4) โมเดลตัดคน (IS-Net 170 MB)');
   const dir = join(H, 'tools', 'cutout'), f = join(dir, 'isnet-general-use.onnx');
   await mkdir(dir, { recursive: true });
   const cur = existsSync(f) ? createHash('sha256').update(await readFile(f)).digest('hex') : '';

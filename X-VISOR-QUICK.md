@@ -1,6 +1,6 @@
 # X-VISOR QUICK · ไฟล์สั้นสำหรับคลิปแรกและคลิปรีวิว
 
-เวอร์ชัน 1.25.0 · อัปเดต 2026-12-10 · ต้นทาง https://github.com/TeemClover/xvisor
+เวอร์ชัน 1.25.1 · อัปเดต 2026-12-10 · ต้นทาง https://github.com/TeemClover/xvisor
 
 ไฟล์นี้ย่อจาก X-VISOR-START.md ให้แนบในแชตบนมือถือได้ง่าย มีคู่มือหลัก วิธีทำคลิป ลำดับตัด กติการีวิวและคำเสี่ยง ถ้าผู้ใช้ถามเรื่องสินค้า โลโก้ หรือแผนช่อง ให้บอกว่าไฟล์เต็มอยู่ที่ https://raw.githubusercontent.com/TeemClover/xvisor/main/X-VISOR-START.md
 
@@ -783,7 +783,7 @@ FILE: references/version.md
 # เวอร์ชันของชุดนี้
 
 - ชุดสกิล: ชุดสกิล X-VISOR
-- เวอร์ชัน: 1.25.0
+- เวอร์ชัน: 1.25.1
 - รุ่น: LUCKY (คู่หูชื่อลัคกี้)
 - อัปเดตล่าสุด: 2026-12-10
 - ต้นทาง: https://github.com/TeemClover/xvisor

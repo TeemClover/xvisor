@@ -50,7 +50,8 @@ T="$(mktemp -d)"
 printf '%s' "ลงทะเบียน · ชื่อที่พี่บอก: <ชื่อ> · ชื่อเล่น: <ชื่อเล่น> · เครื่อง: <Mac หรือ Windows> · แอป: <Claude หรือ ChatGPT>" > "$T/note.txt"
 curl -sSL "<ลิงก์ send:>" --data-urlencode action=report --data-urlencode "ref=<รหัส>" \
   --data-urlencode "link=https://www.myclover.com/share/?ref=<รหัส>" \
-  --data-urlencode "version=<เวอร์ชันลัคกี้>" --data-urlencode "note@$T/note.txt"
+  --data-urlencode "version=<เวอร์ชันลัคกี้>" --data-urlencode "note@$T/note.txt" \
+  --data-urlencode machine=<รหัสเครื่อง ตาม team-report.md> --data-urlencode os=<Mac หรือ Windows> --data-urlencode app=<Claude หรือ Codex>
 rm -rf "$T"
 ```
    Windows PowerShell ใช้ `curl.exe` อาร์กิวเมนต์เดียวกัน เขียนไฟล์ด้วย `Set-Content -Encoding utf8`

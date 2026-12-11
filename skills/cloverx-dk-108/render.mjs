@@ -339,7 +339,7 @@ for (const seed of seeds) {
     }
     // The clip goes to the review room with an Editor Note (team rule, 3 Dec 2026): drafted here from this very render,
     // beside the file. The plan and the job as rendered are kept so `./dk108 note` can draft it again (after rv risk, say).
-    if (EDITION !== 'xvisor' && plan.style) {
+    if (!String(EDITION).startsWith('xvisor') && plan.style) {
       try {
         const { heads, ...slim } = job;
         await writeFile(join(work, 'render.plan.json'), JSON.stringify(plan));

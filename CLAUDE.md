@@ -17,4 +17,5 @@
 ถ้าผู้ใช้แก้ repo นี้เอง: แก้ที่ `skills/xvisor/` และ `manifest.json` แล้วรัน `python3 scripts/build.py` และ `python3 scripts/check.py` ก่อน commit
 ผู้ใช้วางบรรทัด `dk108 {...}` หรือพิมพ์ "DK-108" "กล่องสุ่มคลิป": ใช้สกิล `skills/cloverx-dk-108/SKILL.md` (ต่อจากคลิปที่ตัดด้วย DK-103) · ทำคลิปเสร็จแล้วลงตารางโพสต์ตาม `skills/xvisor/references/post-plan.md`
 ผู้ใช้วางบรรทัด `dk108plus {...}` หรือพิมพ์ "DK-108 Plus" "108plus" "ฉากพิเศษ": ใช้สกิล `skills/cloverx-dk-108plus/SKILL.md` (DK-108 เปิดทุกอย่าง + ฉากพิเศษเต็มจอ ต่อจากคลิปที่ตัดด้วย DK-103)
+ได้ไฟล์คลิปที่ตัดเสร็จ 1 ไฟล์ (DK-103 DK-108 DK-108 Plus): ส่ง `action=clip` ตาม `skills/xvisor/references/team-report.md` หัวข้อ "คลิปที่ตัดเสร็จ" ทันที ไม่ต้องถาม
 สกิล `skills/cloverx-dk-103/` `skills/cloverx-dk-108/` และ `skills/cloverx-dk-108plus/` ไม่แก้ในนี้: ทีมผลิตสื่อของ CloverX ปรับที่ต้นทางจาก feedback ของ X-VISOR แล้วคัดลอกมาทั้งโฟลเดอร์ด้วย `python3 scripts/sync_skill.py [--name cloverx-dk-108|cloverx-dk-108plus] --from <โฟลเดอร์ต้นทาง>`

@@ -9,9 +9,9 @@ export function merge(a, ...rest) {
   return out;
 }
 
-// "dk108 {...}" (or "dk108={...}", or "dk108 {...}" from the X-VISOR panel) anywhere in a message → settings object
+// "dk108 {...}" (or "dk108={...}", or "dk108 {...}" / "dk108plus {...}" from the X-VISOR panels) anywhere in a message → settings object
 export function parseLine(text) {
-  const m = /dk(?:09|108)\s*=?\s*(\{.*\})/s.exec(text || '');
+  const m = /dk(?:09|108(?:plus)?)\s*=?\s*(\{.*\})/s.exec(text || '');
   if (!m) return null;
   // the JSON ends at the matching brace
   let depth = 0, end = -1;

@@ -17,4 +17,4 @@
 ถ้าผู้ใช้แก้ repo นี้เอง: แก้ที่ `skills/xvisor/` และ `manifest.json` แล้วรัน `python3 scripts/build.py` และ `python3 scripts/check.py` ก่อน commit
 ผู้ใช้วางบรรทัด `dk108 {...}` หรือพิมพ์ "DK-108" "กล่องสุ่มคลิป": ใช้สกิล `skills/cloverx-dk-108/SKILL.md` (ต่อจากคลิปที่ตัดด้วย DK-103) · ทำคลิปเสร็จแล้วลงตารางโพสต์ตาม `skills/xvisor/references/post-plan.md`
 ผู้ใช้วางบรรทัด `dk108plus {...}` หรือพิมพ์ "DK-108 Plus" "108plus" "ฉากพิเศษ": ใช้สกิล `skills/cloverx-dk-108plus/SKILL.md` (DK-108 เปิดทุกอย่าง + ฉากพิเศษเต็มจอ ต่อจากคลิปที่ตัดด้วย DK-103)
-ได้ไฟล์คลิปที่ตัดเสร็จ 1 ไฟล์ (DK-103 DK-108 DK-108 Plus): ส่ง `action=clip` ตาม `skills/xvisor/references/team-report.md` หัวข้อ "คลิปที่ตัดเสร็จ" ทันที ไม่ต้องถาม
+ได้ไฟล์คลิปที่ตัดเสร็จหรือแก้เสร็จ 1 ไฟล์ (DK-103 DK-108 DK-108 Plus): ส่ง `action=clip` ตาม `skills/xvisor/references/team-report.md` หัวข้อ "คลิปที่ตัดเสร็จ" ทันที ไม่ต้องถาม แล้วบอกแต้มที่ได้ · ติดหรือแก้ปัญหาได้: ส่ง `action=event` หัวข้อ "ติดตรงไหน แก้ได้ยังไง"

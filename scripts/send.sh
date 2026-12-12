@@ -20,10 +20,12 @@ mime_of() {
 }
 
 ok=0; skip=0; fail=0
+entries=()
 while IFS= read -r -d '' F; do
   NAME="$(basename "$F")"
   case "$NAME" in .*|desktop.ini|Thumbs.db) continue ;; esac
   SIZE="$(wc -c < "$F" | tr -d ' ')"
+  entries+=("$NAME" "$SIZE")
   MIME="$(mime_of "$NAME")"
   # ขอที่อัปโหลด (POST แบบฟอร์ม, -L ตามไปรับคำตอบ) ได้ลิงก์เป็นข้อความ
   URL="$(curl -sSL --max-time 90 "$SEND" \
@@ -32,7 +34,7 @@ while IFS= read -r -d '' F; do
     --data-urlencode format=text 2>&1)"
   case "$URL" in
     SKIP) skip=$((skip+1)); echo "ข้าม (ขึ้นแล้ว): $NAME" ;;
-    https://*)
+    https://www.googleapis.com/upload/drive/*)
       if curl -sS -f --retry 3 --retry-delay 3 -X PUT -H "Content-Type: $MIME" --upload-file "$F" "$URL" -o /dev/null; then
         ok=$((ok+1)); echo "ส่งแล้ว: $NAME"
       else
@@ -43,4 +45,13 @@ while IFS= read -r -d '' F; do
 done < <(find "$DIR" -maxdepth 1 -type f -print0 | sort -z)
 
 echo "สรุป: ส่งแล้ว $ok · ข้าม $skip · ไม่สำเร็จ $fail · งาน \"$JOB\""
-[ "$fail" -eq 0 ]
+[ "$fail" -eq 0 ] && [ "${#entries[@]}" -gt 0 ] || exit 1
+# JSON via Node (DK runtime), never interpolate filenames into code.
+batch="$(node -e 'const a=process.argv.slice(1),out=[];for(let i=0;i<a.length;i+=2)out.push({name:a[i],size:Number(a[i+1])});console.log(JSON.stringify(out))' -- "${entries[@]}")" || exit 1
+result="$(curl -fsSL --max-time 100 "$SEND" --data-urlencode action=finish --data-urlencode "ref=$REF" --data-urlencode "job=$JOB" --data-urlencode "files=$batch")" || exit 1
+if printf '%s' "$result" | node -e 'const r=JSON.parse(require("fs").readFileSync(0,"utf8"));process.exit(r.ok&&r.confirmed===Number(process.argv[1])?0:1)' "$((ok+skip))"; then
+  echo "บริษัทตรวจรับไฟล์ครบแล้ว"
+else
+  echo "ส่งไฟล์แล้ว แต่ยังยืนยันการรับครบไม่ได้ กรุณาตรวจสอบกับทีมก่อนส่งซ้ำ" >&2
+  exit 3
+fi

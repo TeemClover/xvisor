@@ -10,6 +10,10 @@
 
 ใช้ลิงก์ `raw.githubusercontent.com` เสมอ หน้า `github.com/.../blob/...` มักได้แค่สรุป ไม่ได้เนื้อหาเต็ม
 
+## ตรวจคลิปและติดตามงาน
+- มีวิดีโอ ส่งตรวจ ถามว่างานถึงไหน หรือแก้ตามบริษัท อ่าน https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/review-loop.md พร้อมคู่มืองานนั้น
+- กล่องสุ่มหลัง DK-103 ใช้ https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/cloverx-dk-108/SKILL.md หรือเมื่อพี่เลือก Plus ใช้ https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/cloverx-dk-108plus/SKILL.md
+
 ## ลิงก์เต็มของทุกไฟล์
 ฐาน: `https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/` ตามด้วยชื่อไฟล์
 - เจอกันครั้งแรก ทำความรู้จัก ภารกิจแรก: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/welcome.md

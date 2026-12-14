@@ -48,8 +48,8 @@
  "palette": null,
  "finish": {
   "grain": 0,
-  "vignette": 0.2,
-  "scrim": true
+  "vignette": 0,
+  "scrim": false
  },
  "allow": [],
  "block": [],

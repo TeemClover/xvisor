@@ -42,6 +42,7 @@ const args = process.argv.slice(2);
 const opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : null; };
 const opts = k => args.flatMap((a, i) => (a === '--' + k ? [args[i + 1]] : []));
 const has = k => args.includes('--' + k);
+const FFPROBE_BIN = process.env.FFPROBE || (existsSync('/opt/homebrew/bin/ffprobe') ? '/opt/homebrew/bin/ffprobe' : 'ffprobe');
 const FFMPEG = process.env.FFMPEG || (existsSync('/opt/homebrew/bin/ffmpeg') ? '/opt/homebrew/bin/ffmpeg' : 'ffmpeg');
 const CHROME = findChrome();
 const run = (bin, a) => { const r = spawnSync(bin, a, { stdio: ['ignore', 'ignore', 'pipe'] }); if (r.status) { console.error(String(r.stderr).slice(-1500)); process.exit(1); } };
@@ -327,7 +328,9 @@ for (const seed of seeds) {
     sound(fa / fps, (fb - fa) / fps, aOut);
     const rev = isEmpty(E) ? 0 : (prev?.rev ?? 0) + 1;
     out = resolve(opt('out') || join(outDir, `${name}${rev ? `-e${rev}` : ''}.mp4`));
-    run(FFMPEG, ['-v', 'error', '-y', '-framerate', String(fps), '-i', joined, '-i', aOut, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out]);
+    // raw .h264 has no timestamps: with -shortest, ffmpeg 9 drops the whole audio track without an error (14 ธ.ค. 2569). Cut to the picture's length instead
+    run(FFMPEG, ['-v', 'error', '-y', '-framerate', String(fps), '-i', joined, '-i', aOut, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-t', ((fb - fa) / fps).toFixed(3), '-movflags', '+faststart', out]);
+    { const p = spawnSync(FFPROBE_BIN, ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', out], { encoding: 'utf8' }); if (!String(p.stdout).includes('audio')) { console.error('✗ ไฟล์ที่ออกไม่มีแทร็กเสียง: ' + out); process.exit(1); } }
     await rm(joined, { force: true });
     // a trimmed clip leaves the seconds outside it as they were: keep their old signatures
     const sigs = reuse && prev.sigs.length === sp.sigs.length && plan.trim ? prev.sigs.map((v, k) => (sp.list.some(x => x.k === k && x.whole) ? sp.sigs[k] : v)) : sp.sigs.map((v, k) => (sp.list.some(x => x.k === k && x.whole) ? v : null));

@@ -565,7 +565,7 @@ export function design(input, lib, user = {}, seed = 1) {
   if (S.sfx.on) out.sfx = buildSfx(out);
 
   out.grain = Math.min(0.05, S.finish.grain ?? 0);
-  out.vignette = S.finish.vignette ?? 0.2;
+  out.vignette = S.finish.vignette ?? 0;   // no dark edges by default (Teem 14 ธ.ค. 2569: the shade lands where it should not)
   if (S.finish.scrim) { out.scrim = { bottom: 0.6, top: titleEnd ? 0.35 : 0.2 }; out.scrimSize = { bottom: 0.26, top: 0.16 }; }
   out.drift = 0.012;
   // what the background check did: which of those looks went in (and how the shot measured), and where one was passed over

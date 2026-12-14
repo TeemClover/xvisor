@@ -63,8 +63,8 @@ dk108plus {"mood":"premium","density":0.9,"allow":["title-behind"],"block":["cap
  "palette": null,
  "finish": {
   "grain": 0,
-  "vignette": 0.2,
-  "scrim": true
+  "vignette": 0,
+  "scrim": false
  },
  "allow": [],
  "block": [],
@@ -90,7 +90,7 @@ dk108plus {"mood":"premium","density":0.9,"allow":["title-behind"],"block":["cap
 | `sfx.on / volume` | เสียงประกอบตอนคำใหญ่ ตัวเลข สินค้า (volume = dB บวกลบจากค่ากลาง) |
 | `brand` | auto | habix | routinex | xircle | cloverx | lucky — สีและภาพสินค้า |
 | `palette` | ["#hex", "#hex"] บังคับสีเน้นเอง |
-| `finish.grain / vignette / scrim` | เกรน (ค่าเริ่ม 0 ห้ามเกิน 0.05) ขอบมืด เงาไล่บนล่างให้อ่านตัวหนังสือออก |
+| `finish.grain / vignette / scrim` | เกรน (ค่าเริ่ม 0 ห้ามเกิน 0.05) ขอบมืด (ค่าเริ่ม 0) เงาไล่ดำบนล่าง (ค่าเริ่มปิด ตั้งแต่ 14 ธ.ค. 2569: ทีมไม่เอา เงาลงในที่ที่ไม่ควรมี) |
 | `fx.on / max / gap` | ฉากพิเศษทั้งเฟรมจากชุด CloverX FX 46  (ต้องติดตั้งชุดนั้นก่อน) ใส่กี่จุดต่อคลิป ห่างกันอย่างน้อยกี่วิ · ช้ากว่าแบบอื่น ราว 1–2 นาทีต่อจุด · `fx.matte` fast/best · `fx.force` ฉากที่เลือกเอง (docs/fx46.md) |
 | `allow / block` | id ในคลังที่บังคับใช้เท่านั้น / ห้ามใช้ |
 | `quality` | preview (540p เร็ว 4 เท่า ไว้ดูก่อน) | final (1080p) |

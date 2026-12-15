@@ -19,7 +19,7 @@ import { gradeFilter } from './lib/grade.mjs';
 import { findChrome } from './lib/chrome.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, rm, writeFile, readdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve, extname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -85,11 +85,15 @@ const seeds = opt('seed') != null ? [Number(opt('seed'))] : user.seed != null ? 
 // ---------- 2. source frames (shared by every seed) ----------
 const srcKey = job.name.replace(/[^\w.-]+/g, '_');
 const frameDir = join(ROOT, 'work', srcKey, 'src');
+// the source video's identity: its path alone is not enough. DK-103 makes build/<EP>/base_dk09.mov again under the same
+// name (15 Dec 2026: the base was fixed but the old dark frames came out again), so size and time go in every cache key
+const videoId = job.video ? (() => { try { const st = statSync(job.video); return [job.video, st.size, Math.round(st.mtimeMs)]; } catch { return [job.video]; } })() : null;
+const grade = job.video ? gradeFilter(user.grade) : null;   // picture adjustments (settings.grade) go into the frames themselves
+let srcStamp = null;
 let srcFrames = [];
 if (job.video) {
   await mkdir(frameDir, { recursive: true });
-  const grade = gradeFilter(user.grade);   // picture adjustments (settings.grade) go into the frames themselves
-  const stamp = JSON.stringify([job.video, job.videoStart ?? 0, job.duration, job.fps, job.width, job.height, grade]);
+  const stamp = srcStamp = JSON.stringify([videoId, job.videoStart ?? 0, job.duration, job.fps, job.width, job.height, grade]);
   const stampFile = join(frameDir, 'stamp.json');
   if (!(existsSync(stampFile) && (await readFile(stampFile, 'utf8')) === stamp)) {
     await rm(frameDir, { recursive: true, force: true }); await mkdir(frameDir, { recursive: true });
@@ -136,7 +140,7 @@ const done = async code => { await Promise.all(browsers.map(b => b.close().catch
 // ---------- 4. where is the head? (once per clip, cached) ----------
 if (job.video && job.cutout && !job.heads && !job.items) {
   const hf = join(ROOT, 'work', srcKey, 'heads.json');
-  const stamp = JSON.stringify([job.video, job.duration, job.cuts, 'hold1']);
+  const stamp = JSON.stringify([videoId, job.duration, job.cuts, 'hold1']);
   const cached = existsSync(hf) ? JSON.parse(await readFile(hf, 'utf8')) : null;
   if (cached?.stamp === stamp) job.heads = cached.heads;
   else {
@@ -306,7 +310,8 @@ for (const seed of seeds) {
     // places; only the seconds whose picture changed are drawn and encoded again, the others are reused as they are.
     const SEG = fps, segDir = join(work, 'seg'), mf = join(work, 'render.json');
     await mkdir(segDir, { recursive: true });
-    const stamp = JSON.stringify([job.video ?? null, job.videoStart ?? 0, total, fps, plan.width, plan.height, SEG, 'crf19']);
+    // a new source (same path, other file) or another grade changes every frame: nothing of the last render is kept
+    const stamp = JSON.stringify([videoId, srcStamp, job.videoStart ?? 0, total, fps, plan.width, plan.height, SEG, 'crf19']);
     const prev = existsSync(mf) ? JSON.parse(await readFile(mf, 'utf8')) : null;
     const reuse = !has('full') && prev?.stamp === stamp;
     const sp = segPlan({ ...plan, duration: total / fps }, reuse ? prev.sigs : null, SEG);

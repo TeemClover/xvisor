@@ -59,14 +59,18 @@ export function jobOf(tl, ep, dir) {
   };
 }
 
-// render DK-103's overlay with its headline, subtitles and name tag hidden, then lay it on base.mov
+// render DK-103's overlay with its headline, subtitles, name tag and top/bottom dark scrims hidden (15 Dec 2026: the scrims made every clip look dark), then lay it on base.mov
+// what is hidden in DK-103's overlay. Changing it changes HIDE_RECIPE, so every base_dk09.mov made the old way is made again
+export const HIDE = '#head,.sub,#tag,#kick,#scrimT,#scrimB';
+const HIDE_RECIPE = 'hide2:' + HIDE;
 async function overlayWithoutText(b, tl, { ffmpeg, work }) {
   const kit = findKit();
-  const out = join(b, 'base_dk09.mov');
-  // made already and nothing changed since → reuse
-  if (existsSync(out)) {
+  const out = join(b, 'base_dk09.mov'), recipeFile = join(b, 'base_dk09.json');
+  // made already, the same way, and nothing changed since → reuse (one made before the recipe was written down is old: the dark scrims are in it)
+  if (existsSync(out) && existsSync(recipeFile)) {
     const [o, t, bm] = await Promise.all([out, join(b, 'timeline.json'), join(b, 'base.mov')].map(f => stat(f)));
-    if (o.mtimeMs > t.mtimeMs && o.mtimeMs > bm.mtimeMs) return out;
+    const r = JSON.parse(await readFile(recipeFile, 'utf8').catch(() => '{}'));
+    if (r.recipe === HIDE_RECIPE && o.mtimeMs > t.mtimeMs && o.mtimeMs > bm.mtimeMs) return out;
   }
   if (!kit) { console.warn('⚠ ไม่พบ kit ของ DK-103 — การ์ดสินค้า/ฉากปิดของ DK-103 จะไม่ขึ้น (ตั้ง DK103_KIT=<path>/kit)'); return join(b, 'base.mov'); }
   const tmp = join(work, 'kit103'); await mkdir(tmp, { recursive: true });
@@ -75,7 +79,7 @@ async function overlayWithoutText(b, tl, { ffmpeg, work }) {
     if (!existsSync(join(tmp, f))) await symlink(join(kit, f), join(tmp, f));
   }
   await copyFile(join(kit, 'render.mjs'), join(tmp, 'render.mjs'));
-  const html = (await readFile(join(kit, 'overlay.html'), 'utf8')).replace('</style>', '#head,.sub,#tag,#kick{display:none!important}</style>');
+  const html = (await readFile(join(kit, 'overlay.html'), 'utf8')).replace('</style>', `${HIDE}{display:none!important}</style>`);
   await writeFile(join(tmp, 'overlay.html'), html);
   console.log('วาดการ์ดสินค้า/ฉากปิดของ DK-103 (ไม่มีตัวหนังสือ) ครั้งเดียวต่อตอน …');
   const r = spawnSync(process.execPath, [join(tmp, 'render.mjs'), b], { stdio: ['ignore', 'ignore', 'inherit'] });
@@ -84,5 +88,6 @@ async function overlayWithoutText(b, tl, { ffmpeg, work }) {
   await rm(join(b, 'overlay.mov'), { force: true });   // ProRes 4444 is ~2 GB a clip: DK-103 deletes it too
   if (c.status) throw new Error('รวมภาพ DK-103 ไม่ผ่าน');
   await rename(out + '.part', out);   // only a finished file gets the real name (the cache trusts it)
+  await writeFile(recipeFile, JSON.stringify({ recipe: HIDE_RECIPE, at: new Date().toISOString() }));
   return out;
 }

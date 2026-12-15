@@ -10,7 +10,7 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const KINDS = { fonts: 'fonts', products: join('assets', 'products'), sfx: 'sfx', models: 'models' };
+export const KINDS = { fonts: 'fonts', products: join('assets', 'products'), logos: join('assets', 'logos'), sfx: 'sfx', models: 'models' };
 export function sharedRoot() {
   return [process.env.CLOVERX_DK_ASSETS, join(homedir(), '.claude', 'skills', 'cloverx-dk-assets')].find(p => p && existsSync(p)) ?? null;
 }
@@ -24,4 +24,4 @@ export function findAsset(kind, name) {
   return null;
 }
 // URL paths the engine page asks for → kind
-export const ROUTES = [['/fonts/', 'fonts'], ['/assets/products/', 'products'], ['/sfx/', 'sfx'], ['/models/', 'models']];
+export const ROUTES = [['/fonts/', 'fonts'], ['/assets/products/', 'products'], ['/assets/logos/', 'logos'], ['/sfx/', 'sfx'], ['/models/', 'models']];

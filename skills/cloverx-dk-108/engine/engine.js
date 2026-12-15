@@ -67,7 +67,10 @@ const words = s => [...new Intl.Segmenter('th', { granularity: 'word' }).segment
   if (last && p.trim() && last.trim() && !TH.test(p) && !TH.test(last)) out[out.length - 1] = last + p; else out.push(p);
   return out;
 }, []);
-function fontOf(it) { return it.font === 'serif' ? 'Trirong, "Noto Serif Thai", serif' : 'Kanit, sans-serif'; }
+// Thai is always set in Kanit (no loops): a looped Thai serif reads badly on a phone and sinks into the picture (Teem
+// 14 ธ.ค. 2569). The serif stays for Latin-only text ("Core Duo", "G.U.S.+").
+const THAI = /[\u0E00-\u0E7F]/;
+function fontOf(it) { return it.font === 'serif' && !THAI.test(it.text ?? '') ? 'Trirong, "Noto Serif Thai", serif' : 'Kanit, sans-serif'; }
 
 // Reveal from below while keeping the paint area above the line box open for Thai marks.
 function revealWord(span, progress, scale = 1) {
@@ -235,7 +238,7 @@ const BUILD = {
           if ((it.style ?? 'premium') === 'premium') wrap.style.verticalAlign = 'top';
           const s2 = document.createElement('span'); s2.className = 'ch'; s2.textContent = w.w;
           const isKey = !!(w.k && w.w.trim());
-          if (isKey) { s2.style.color = col('accent'); if (it.keyFont !== 'same' && it.style !== 'highlight') { s2.style.fontFamily = 'Trirong, serif'; s2.style.fontWeight = 800; } }
+          if (isKey) { s2.style.color = col('accent'); if (it.keyFont !== 'same' && it.style !== 'highlight' && !THAI.test(w.w)) { s2.style.fontFamily = 'Trirong, serif'; s2.style.fontWeight = 800; } }
           wrap.appendChild(s2); line.appendChild(wrap);
           return { s: s2, at: Math.max(t0, w.t), key: isKey };
         });
@@ -626,10 +629,13 @@ function camera(t) {
   if (fxIn === 'dip' && dt < 0.16) dark = 1 - E.out(dt / 0.16);
   if (fxOut === 'dip' && pre < 0.1) dark = 1 - pre / 0.1;
   if (fxIn === 'mono' && dt < 0.7) mono = dt < 0.45 ? 1 : 1 - (dt - 0.45) / 0.25;
+  // plan.veil [{t0, t1, blur}]: the picture sits blurred and glowing under a question card, then clears in 0.3 s
+  let veil = 0;
+  for (const v of P.veil || []) if (t >= v.t0 && t < v.t1 + 0.3) { veil = t < v.t1 ? 1 : 1 - E.out((t - v.t1) / 0.3); blur = Math.max(blur, (v.blur ?? 14) * veil); }
   // strength: settings cuts.strength scales every move (0.5 gentle … 1.5 wild)
   const s = P.cutStrength ?? 1;
   if (s !== 1) { tx *= s; ty *= s; rot *= s; blur *= s; flash = Math.min(1, flash * s); sc = 1 + (sc - 1) * (sc > 1.1 ? s : 1); }
-  return { sc, tx, ty, rot, blur, flash, glitch, mono, dark };
+  return { sc, tx, ty, rot, blur, flash, glitch, mono, dark, veil };
 }
 function applyCamera(t) {
   const c = camera(t);
@@ -637,6 +643,7 @@ function applyCamera(t) {
   let f = c.blur ? `blur(${c.blur.toFixed(1)}px)` : '';
   if (c.glitch) f += ` drop-shadow(${-10 * c.glitch}px 0 0 rgba(255,0,60,.7)) drop-shadow(${10 * c.glitch}px 0 0 rgba(0,220,255,.7))`;
   if (c.mono) f += ` grayscale(${c.mono}) contrast(${1 + 0.15 * c.mono})`;
+  if (c.veil) f += ` brightness(${1 + 0.1 * c.veil}) saturate(${1 + 0.15 * c.veil}) drop-shadow(${-6 * c.veil}px 0 0 rgba(255,0,60,.4)) drop-shadow(${6 * c.veil}px 0 0 rgba(0,220,255,.4))`;
   if (P.previewFilter) f = `${P.previewFilter} ${f}`;   // picture adjustments in the web preview (the renderer bakes them into the frames)
   for (const id of ['base', 'person']) { const el = $(id); el.style.transform = tr; el.style.filter = f; }
   return c;

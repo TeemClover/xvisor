@@ -235,7 +235,7 @@ export async function recordDk103({ project, ep, output, seed = null, mood = nul
 export async function recordJob({ job, jobFile, output, seed = null, mood = null }) {
   if (!job.video) return null;
   const L = await load();
-  const file = resolve(job.video), a = job.videoStart ?? 0, b = a + (job.duration ?? 0);
+  const file = resolve(job.video), a = job.videoStart ?? 0, b = a + (job.duration ?? 0) - (job.tail ?? 0);   // the end-card tail is not tape
   const key = `${resolve(jobFile || job.name)}::job`, prev = L.entries[key];
   const outputs = [...(prev?.outputs || [])];
   if (output && !outputs.some(o => o.file === output)) outputs.push({ file: output, seed, mood, tool: 'DK-108 Plus', at: now(), who: who() });

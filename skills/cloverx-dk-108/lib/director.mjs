@@ -68,8 +68,41 @@ function keyPhrase(line) {
   return best?.text ? best : null;
 }
 
+// Topic words (opts.topics, mood "interview"): what the speaker keeps coming back to ("ความสำเร็จ", "ผู้นำ", "เดินตาม").
+// A run of 1–3 words said in at least two lines of the clip, not starting or ending on a filler, with no digits; a longer
+// run that is said as often wins over the words inside it. Up to 8, most said (× length) first.
+const FILL = new Set(['ก็', 'คือ', 'แล้ว', 'ที่', 'ว่า', 'เนี่ย', 'นะ', 'ครับ', 'ค่ะ', 'คะ', 'จะ', 'ได้', 'มา', 'ไป', 'อยู่', 'เป็น', 'ซึ่ง', 'อัน', 'ตัว',
+  'นี้', 'นั้น', 'ผม', 'เรา', 'เขา', 'มี', 'ไม่', 'ให้', 'กับ', 'ของ', 'ใน', 'และ', 'แต่', 'หรือ', 'เลย', 'มาก', 'คน', 'การ', 'ความ', 'อะไร', 'ยังไง',
+  'แบบ', 'ทำ', 'กัน', 'ก่อน', 'อีก', 'ด้วย', 'จริง', 'เอง', 'ๆ', 'บ้าง', 'ถึง', 'นี่', 'นึง', 'หนึ่ง', 'สิ่ง', 'ต้อง', 'จาก', 'ไหม', 'มั้ย', 'อ่ะ', 'อะ', 'เขา',
+  'คุณ', 'พี่', 'น้อง', 'เค้า', 'ตอน', 'วัน', 'นี', 'ละ', 'สิ', 'เรื่อง', 'ทุก', 'อย่าง', 'แค่', 'กว่า', 'ยัง', 'เคย', 'ไว้', 'ออก', 'เข้า', 'ขึ้น', 'ลง',
+  'มัน', 'กิน', 'ทาน', 'ประมาณ', 'ทั้ง', 'บาง', 'ช่วย', 'เยอะ', 'เรียก', 'เล่น', 'ด้าน', 'เว้น', 'แถว', 'ซอง', 'ใช้', 'ดู', 'รู้', 'บอก', 'พูด', 'คิด', 'เห็น',
+  'รู้สึก', 'เพราะ', 'เพราะฉะนั้น', 'อยาก', 'ถ้า', 'ว่า', 'แบบนี้', 'ตรงนี้', 'อันนี้', 'ตัวนี้', 'จริงๆ', 'เวลา', 'เหมือน', 'เหมือนกัน', 'นะครับ', 'ทีนี้', 'ส่วน',
+  'สามารถ', 'เช่นเดียวกัน', 'มากๆ', 'สุดๆ', 'แน่นอน', 'นะคะ', 'ค่ะ', 'เลยนะ', 'อย่างนี้', 'แบบนี้นะ', 'ทุกๆ', 'หลายๆ', 'เยอะมาก']);
+const LEAD_OK = new Set(['ความ', 'การ', 'ผู้', 'คน']);
+const INTENS = new Set(['มากๆ', 'สุดๆ', 'จริงๆ', 'แน่นอน', 'ที่สุด', 'เลย', 'มาก', 'สุด']);   // "ความสำเร็จ", "ผู้นำ", "คนตาม" start on these
+export function topicWords(lines, max = 8) {
+  const seen = new Map();
+  lines.forEach((l, i) => {
+    const ws = thWords(clean(l.text || '')).map(w => w.trim()).filter(Boolean);
+    const here = new Set();
+    for (let a = 0; a < ws.length; a++) for (let n = 1; n <= 3 && a + n <= ws.length; n++) {
+      const run = ws.slice(a, a + n), text = run.join('');
+      if ((FILL.has(run[0]) && !(LEAD_OK.has(run[0]) && n > 1)) || FILL.has(run.at(-1)) || /\d/.test(text) || !TH.test(text)) continue;
+      if (len(text) < 3 || len(text) > 15) continue;
+      here.add(text);
+    }
+    for (const t of here) seen.set(t, (seen.get(t) ?? 0) + 1);
+  });
+  // one word on its own must come back three times; a phrase twice is enough
+  const list = [...seen].filter(([t, n]) => n >= (thWords(t).filter(w => w.trim()).length > 1 ? 2 : 3));
+  // a word inside a longer topic is that topic ("เดิน", "ตาม" → "เดินตาม"), unless it is said much more often on its own
+  const keep = list.filter(([t, n]) => !list.some(([u, m]) => u !== t && u.includes(t) && m * 2 > n));
+  return keep.sort((a, b) => b[1] * len(b[0]) - a[1] * len(a[0])).slice(0, max).map(([t]) => t);
+}
+
 export function findMoments(lines, kw, opts = {}) {
   const L = normalise(lines);
+  const topics = opts.topics ? topicWords(L) : [];
   const units = [...kw.units].sort((a, b) => b.length - a.length);
   const unitRe = units.map(u => u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
   const numRe = new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?)\\s*(${unitRe})?`);
@@ -111,14 +144,19 @@ export function findMoments(lines, kw, opts = {}) {
     const found = named[i];
     if (found.length) { m.products = [...found].sort((a, b) => a.at - b.at).map(f => ({ id: f.p.id, label: f.p.label, ...(f.p.short ? { short: f.p.short } : {}), image: f.p.image, t: f.t, ...(f.generic ? { generic: true } : {}) })); m.kinds.push('product'); m.score += 2.5; }
     // negative / question / list / emphasis words
-    const neg = kw.negative.find(w => text.includes(w));
+    // "ไม่ว่า" (whatever), "ไม่กี่" (a few), "ไม่นาน" (soon), "ไม่ต่ำกว่า" / "ไม่เกิน" (at least / at most) only look negative
+    const negText = text.replace(/ไม่(ว่า|กี่|นาน|ต่ำกว่า|เกิน)/g, m => '·'.repeat(m.length));   // same length: positions still match text
+    const neg = kw.negative.find(w => negText.includes(w));
     if (neg) { m.kinds.push('negative'); m.score += 2; m.neg = neg; }
     const tail = text.replace(/\s*(ครับ|ค่ะ|คะ|นะ|เนี่ย|อ่ะ|เลย)+\s*$/, '');
     if (text.includes('?') || kw.question.some(q => tail.endsWith(q))) { m.kinds.push('question'); m.score += 2; }
     if (kw.list.some(w => text.includes(w))) { m.kinds.push('list'); m.score += 1; }
-    const emph = kw.emphasis.find(w => text.includes(w));
+    // with topic words on (mood "interview"), a bare intensifier ("มากๆ", "แน่นอน") is not a big word: the big words are the topic's
+    const emph = kw.emphasis.find(w => text.includes(w) && !(opts.topics && INTENS.has(w)));
+    const topic = topics.find(w => text.includes(w));
     const kp = keyPhrase(line);
     if (kp) { m.kinds.push('emphasis'); m.score += 3; }
+    else if (topic) { m.kinds.push('emphasis'); m.score += 1.8; m.topic = topic; }
     else if (emph) { m.kinds.push('emphasis'); m.score += 1.2; }
     if (line.big) m.score += 3;
     if (i === 0) m.kinds.push('hook');
@@ -128,7 +166,7 @@ export function findMoments(lines, kw, opts = {}) {
     let word = null, wt = line.t0;
     // what the "ไม่/ไม่มี" is about: the words right after it (used by the strike-through look)
     if (neg) {
-      const at = text.indexOf(neg);
+      const at = negText.indexOf(neg);
       let obj = '';
       for (const w of thWords(text.slice(at + neg.length))) { if (len(obj + w) > 14) break; obj += w; }
       if (len(obj.trim()) >= 2) m.negObj = obj.trim();
@@ -137,12 +175,13 @@ export function findMoments(lines, kw, opts = {}) {
     if (kp && !strongNeg) { word = kp.text; wt = kp.t; }
     else if (m.count && !strongNeg) { word = `${m.count.to}${m.count.suffix ? ' ' + m.count.suffix : ''}`; wt = m.count.t; }
     else if (neg) {
-      const at = text.indexOf(neg);
+      const at = negText.indexOf(neg);
       const rest = thWords(text.slice(at + neg.length)).filter(Boolean);
       word = neg; for (const w of rest) { if (len(word + w) > 14) break; word += w; }
       word = word.trim(); wt = timeAt(line, at);
     } else if (m.products?.some(p => !p.generic)) { const p = m.products.find(x => !x.generic); word = p.label; wt = p.t; }
     else if (m.kinds.includes('question') && len(tail) <= 16) { word = tail.trim(); wt = line.t0; }
+    else if (topic) { word = topic; wt = timeAt(line, text.indexOf(topic)); }
     else if (emph) { word = emph; wt = timeAt(line, text.indexOf(emph)); }
     if (word && len(word) > 18) word = null;   // too long to be a big word: the caption carries it
     if (word) {

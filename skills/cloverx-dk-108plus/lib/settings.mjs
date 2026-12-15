@@ -50,6 +50,9 @@ export function resolve(lib, user = {}, R, brandHint) {
   const preset = lib.presets.moods.find(m => m.id === mood) ?? {};
   const s = merge(def, preset.set, user);
   s.mood = mood; s.brand = brand; s.tagBoost = preset.tagBoost ?? {};
+  // the web panel resets a mood's values to the defaults when another mood is picked: roles comes back as
+  // {key: null, …} rather than null. Colours by role only when there is a key colour to give.
+  if (!s.roles || typeof s.roles.key !== 'string') s.roles = null;
   return s;
 }
 
@@ -63,7 +66,7 @@ export function isolate(look) {
     nameTag: false, cuts: { on: false }, fx: { on: false }, sfx: { on: false }, density: 0.5, variety: 1, only: look.cat };
   const id = look.id;
   const by = {
-    title: { title: { on: true, secs: 4 }, allow: [id] },
+    title: { title: { on: true, secs: 4, ...(id === 'title-card' ? { card: true } : {}) }, allow: [id] },
     hero: { hero: { on: true, behind: true }, allow: [id], density: 0.45 },
     number: { hero: { on: true, behind: true }, numbers: true, allow: [id], density: 1 },
     product: { products: true, allow: [id] },

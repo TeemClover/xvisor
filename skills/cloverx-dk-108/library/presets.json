@@ -10,7 +10,7 @@
    "id": "premium",
    "name": "หรู",
    "icon": "💎",
-   "desc": "นิ่ง เรียบ ตัวมีหัว โผล่จากเส้น คัทนุ่ม",
+   "desc": "นิ่ง เรียบ โผล่จากเส้น คัทนุ่ม (ตัวมีหัวเฉพาะคำอังกฤษ)",
    "set": {
     "density": 0.5,
     "cuts": {
@@ -97,6 +97,77 @@
    "tagBoost": {
     "minimal": 3,
     "premium": 1
+   }
+  },
+  {
+   "id": "interview",
+   "name": "สัมภาษณ์",
+   "icon": "🎙️",
+   "desc": "คำแก่นตัวใหญ่ สีตามหน้าที่ ซับหลบคำใหญ่ ท่าเด็ดครั้งเดียว การ์ดคำถามเปิด โลโก้จบ",
+   "set": {
+    "density": 0.5,
+    "variety": 0.45,
+    "title": {
+     "secs": 3.2,
+     "card": true
+    },
+    "captions": {
+     "yield": true,
+     "keyFont": "same"
+    },
+    "hero": {
+     "kicker": true,
+     "topics": true
+    },
+    "roles": {
+     "key": "#b8e35a",
+     "box": "#2f9e46",
+     "ask": "#ffd23f",
+     "neg": "#ff3b30"
+    },
+    "once": [
+     "hero-strike",
+     "hero-neon",
+     "hero-giant",
+     "hero-letters",
+     "cut-mono",
+     "cut-glitch"
+    ],
+    "lookWhen": {
+     "hero-neon": [
+      "negative"
+     ],
+     "hero-question": [
+      "question"
+     ]
+    },
+    "block": [
+     "hero-serif",
+     "title-stack",
+     "line-quote",
+     "hero-sticker",
+     "hero-gradient"
+    ],
+    "ending": {
+     "logo": true
+    },
+    "cuts": {
+     "strength": 0.9,
+     "punchIn": true,
+     "fx": [
+      "cut-none",
+      "cut-punch",
+      "cut-zoom",
+      "cut-flash",
+      "cut-whip",
+      "cut-blur",
+      "cut-mono"
+     ]
+    }
+   },
+   "tagBoost": {
+    "premium": 2,
+    "news": 1
    }
   }
  ],

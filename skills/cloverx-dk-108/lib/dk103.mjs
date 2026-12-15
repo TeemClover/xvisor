@@ -59,8 +59,8 @@ export function jobOf(tl, ep, dir) {
   };
 }
 
-// render DK-103's overlay with its headline, subtitles, name tag and top/bottom dark scrims hidden (15 Dec 2026: the scrims made every clip look dark), then lay it on base.mov
-// what is hidden in DK-103's overlay. Changing it changes HIDE_RECIPE, so every base_dk09.mov made the old way is made again
+// render DK-103's overlay with its headline, subtitles, name tag and top/bottom dark scrims hidden (15 Dec 2026: the scrims made every DK-108 clip look dark), then lay it on base.mov
+// what DK-108 hides in DK-103's overlay. Changing it changes HIDE_RECIPE, so every base_dk09.mov made the old way is made again
 export const HIDE = '#head,.sub,#tag,#kick,#scrimT,#scrimB';
 const HIDE_RECIPE = 'hide2:' + HIDE;
 async function overlayWithoutText(b, tl, { ffmpeg, work }) {

@@ -25,8 +25,8 @@ import { dirname, join, resolve, extname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { totalmem } from 'node:os';
-import { design, loadLibrary } from './lib/stylist.mjs';
-import { merge, parseLine, parseSets } from './lib/settings.mjs';
+import { design, loadLibrary, rng } from './lib/stylist.mjs';
+import { merge, parseLine, parseSets, resolve as resolveSettings } from './lib/settings.mjs';
 import { fromDk103 } from './lib/dk103.mjs';
 import { findFx46, renderFx46 } from './lib/fx46.mjs';
 import { recordDk103, recordJob, writeReports, ledgerHome } from './lib/ledger.mjs';
@@ -82,23 +82,38 @@ const preview = has('preview') || user.quality === 'preview';
 const nVariants = Number(opt('variants') ?? user.variants ?? 1);
 const seeds = opt('seed') != null ? [Number(opt('seed'))] : user.seed != null ? [Number(user.seed)] : Array.from({ length: nVariants }, () => Math.floor(Math.random() * 1e6));
 
+// end card (settings ending.logo, mood "interview"): when the last word ends too close to the end for the card, the clip
+// gets a tail of that length (the last picture held, the sound padded with silence). The mood comes from the person or the
+// job, never from mood "auto", so one resolve with any seed tells whether the card is on.
+job.tail = 0;
+if (!job.items && job.lines?.length) {
+  const pre = resolveSettings(lib, user, rng(1), job.brand);
+  if (pre.ending?.logo) {
+    const secs = pre.ending.secs ?? 0.8, last = Math.max(...job.lines.map(l => l.t1 ?? 0));
+    job.tail = +Math.max(0, secs - (job.duration - last - 0.05)).toFixed(3);
+    job.duration = +(job.duration + job.tail).toFixed(3);
+    if (job.tail) console.log(`การ์ดโลโก้ตอนจบ: ต่อท้ายคลิป ${job.tail} วิ`);
+  }
+}
+const srcDur = +(job.duration - job.tail).toFixed(3);
+
 // ---------- 2. source frames (shared by every seed) ----------
 const srcKey = job.name.replace(/[^\w.-]+/g, '_');
 const frameDir = join(ROOT, 'work', srcKey, 'src');
 // the source video's identity: its path alone is not enough. DK-103 makes build/<EP>/base_dk09.mov again under the same
-// name (15 Dec 2026: the base was fixed but the old dark frames came out again), so size and time go in every cache key
+// name (15 Dec 2026, K02: the base was fixed but the old dark frames came out again), so size and time go in every cache key
 const videoId = job.video ? (() => { try { const st = statSync(job.video); return [job.video, st.size, Math.round(st.mtimeMs)]; } catch { return [job.video]; } })() : null;
 const grade = job.video ? gradeFilter(user.grade) : null;   // picture adjustments (settings.grade) go into the frames themselves
 let srcStamp = null;
 let srcFrames = [];
 if (job.video) {
   await mkdir(frameDir, { recursive: true });
-  const stamp = srcStamp = JSON.stringify([videoId, job.videoStart ?? 0, job.duration, job.fps, job.width, job.height, grade]);
+  const stamp = srcStamp = JSON.stringify([videoId, job.videoStart ?? 0, srcDur, job.fps, job.width, job.height, grade]);
   const stampFile = join(frameDir, 'stamp.json');
   if (!(existsSync(stampFile) && (await readFile(stampFile, 'utf8')) === stamp)) {
     await rm(frameDir, { recursive: true, force: true }); await mkdir(frameDir, { recursive: true });
     const t = Date.now();
-    run(FFMPEG, ['-v', 'error', ...(job.videoStart ? ['-ss', String(job.videoStart)] : []), '-t', String(job.duration), '-i', job.video,
+    run(FFMPEG, ['-v', 'error', ...(job.videoStart ? ['-ss', String(job.videoStart)] : []), '-t', String(srcDur), '-i', job.video,
       '-vf', `fps=${job.fps},scale=${job.width}:${job.height}:force_original_aspect_ratio=increase,crop=${job.width}:${job.height}${grade ? ',' + grade : ''}`, '-q:v', '2', join(frameDir, 'f%05d.jpg')]);
     await writeFile(stampFile, stamp);
     console.log(`แยกเฟรมจากคลิป ${((Date.now() - t) / 1000).toFixed(0)} วิ`);
@@ -108,7 +123,7 @@ if (job.video) {
 const frameUrl = f => (job.video ? `/work/${srcKey}/src/${srcFrames[Math.min(srcFrames.length - 1, f)]}` : null);
 
 // ---------- 3. a tiny server + Chrome ----------
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.ttf': 'font/ttf', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.tflite': 'application/octet-stream', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.ttf': 'font/ttf', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.tflite': 'application/octet-stream', '.json': 'application/json' };
 const server = createServer(async (req, res) => {
   const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   // fonts, product pictures, sounds and models come from the shared DK asset kit first (lib/assets.mjs)
@@ -249,7 +264,7 @@ for (const seed of seeds) {
     continue;
   }
 
-  const fps = plan.fps, total = job.video ? srcFrames.length : Math.round(plan.duration * fps);
+  const fps = plan.fps, total = job.video ? srcFrames.length + Math.round((job.tail ?? 0) * fps) : Math.round(plan.duration * fps);
   const frames = join(work, 'frames');
   await rm(frames, { recursive: true, force: true }); await mkdir(frames, { recursive: true });
   const nW = Math.max(1, Number(opt('workers') ?? (totalmem() > 15e9 ? 3 : totalmem() > 9e9 ? 2 : 1))), started = Date.now();
@@ -288,8 +303,9 @@ for (const seed of seeds) {
     const sc = scenes.filter(x => x.t0 >= t0 && x.t0 < t0 + len);
     for (const x of sc) { a.push('-i', x.audio); fx.push([null, x.t0, 0, true]); }
     const fl = fx.map(([, t, db], k) => `[${k + 1}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${Math.round((t - t0) * 1000)}|${Math.round((t - t0) * 1000)},volume=${db}dB[s${k}]`);
-    const mixIn = `[0:a]aresample=48000,aformat=channel_layouts=stereo[m]` + (fl.length ? ';' + fl.join(';') + ';[m]' + fx.map((_, k) => `[s${k}]`).join('') + `amix=inputs=${fx.length + 1}:normalize=0:duration=first[a]` : '');
-    a.push('-filter_complex', fx.length ? mixIn : mixIn.replace('[m]', '[a]'), '-map', '[a]', '-ar', '48000', aOut);
+    const mixIn = `[0:a]aresample=48000,aformat=channel_layouts=stereo,apad[m]` + (fl.length ? ';' + fl.join(';') + ';[m]' + fx.map((_, k) => `[s${k}]`).join('') + `amix=inputs=${fx.length + 1}:normalize=0:duration=first[a]` : '');
+    // apad + -t: the sound is exactly len long even past the end of the source (the end-card tail)
+    a.push('-filter_complex', fx.length ? mixIn : mixIn.replace('[m]', '[a]'), '-map', '[a]', '-ar', '48000', '-t', String(len), aOut);
     run(FFMPEG, a);
   };
   const aOut = join(work, 'audio.wav');

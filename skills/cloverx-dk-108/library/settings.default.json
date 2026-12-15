@@ -9,19 +9,22 @@
  "variants": 1,
  "title": {
   "on": true,
-  "secs": 3
+  "secs": 3,
+  "card": false
  },
  "captions": {
   "on": true,
   "style": "auto",
   "size": 50,
   "y": 0.755,
-  "maxChars": 18
+  "maxChars": 18,
+  "yield": false
  },
  "hero": {
   "on": true,
   "behind": true,
-  "kicker": true
+  "kicker": true,
+  "topics": false
  },
  "lines": "auto",
  "numbers": true,
@@ -56,5 +59,13 @@
   "warmth": 0,
   "gamma": 0,
   "sharp": 0
+ },
+ "roles": null,
+ "once": [],
+ "lookWhen": {},
+ "ending": {
+  "logo": false,
+  "secs": 0.8,
+  "src": "cloverx-logo.svg"
  }
 }

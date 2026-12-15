@@ -114,11 +114,13 @@ export function subLines(text, { max = 17, keep = [] } = {}) {
 
 // ---------- 4. episodes ----------
 // opts: { min, max, speed, end, factor, used: [{a,b}], reuse, kw, brand, risk: [{level,label,re}], prefix, maxPiece, fixes, spell, name }
-export function plan(sentencesIn, opts = {}) {
-  const { min = 45, max = 60, speed = 1.12, end = 0, factor = 0.93, used = [], reuse = false, kw, brand = 'habix', risk = [], prefix = 'A', maxPiece = 12, fixes = {}, spell = {}, edits = {} } = opts;
+// every sentence with what the planners need: proofread or fixed text, used on the ledger, risk words, hanging ends,
+// leaning starts, its moment (director) and whether it is a scrap. Shared by plan() and the story planner (lib/story.mjs).
+export function prepare(sentencesIn, opts = {}) {
+  const { used = [], kw, brand = 'habix', risk = [], fixes = {}, spell = {}, edits = {} } = opts;
   const dropped = new Set((edits.drop || []).map(Number));
   const overlap = s => used.reduce((n, u) => n + Math.max(0, Math.min(s.b, u.b) - Math.max(s.a, u.a)), 0);
-  const S = sentencesIn.map(s0 => {
+  return sentencesIn.map(s0 => {
     const proof = edits.text?.[s0.i];   // proofread by a person or the AI: used as it is
     const fx = proof != null ? { text: tidy(proof), applied: [] } : fixText(s0.text, s0.a, s0.b, fixes, spell);
     const s = { ...s0, raw: s0.text, text: fx.text, applied: fx.applied, proofed: proof != null };
@@ -129,6 +131,11 @@ export function plan(sentencesIn, opts = {}) {
     s.junk = vis(s.text.replace(/\s/g, '')) < 4 || dropped.has(s0.i);
     return s;
   });
+}
+
+export function plan(sentencesIn, opts = {}) {
+  const { min = 45, max = 60, speed = 1.12, end = 0, factor = 0.93, used = [], reuse = false, kw, brand = 'habix', risk = [], prefix = 'A', maxPiece = 12, fixes = {}, spell = {}, edits = {} } = opts;
+  const S = prepare(sentencesIn, opts);
   // lock: [[first, last]] sentence ranges that are already good episodes (kept as they are); scale: [{from, to, f}] corrects
   // the length estimate of a stretch DK-103 measured longer or shorter than expected
   const lockOf = i => (opts.lock || []).findIndex(([x, y]) => i >= x && i <= y);
@@ -266,15 +273,18 @@ export function toEdlPy(P, { people, who, zcycle = null, endCards = {}, note = '
     if (e.hook?.moved) s += `# เปิดด้วย: ${e.hook.text.slice(0, 70)}\n`;
     s += `C(${py(e.name)}, [${e.head.map(py).join(', ')}], [\n`;
     e.pieces.forEach((p, k) => {
-      const flags = [...(p.snap ? [] : ['snap=False']), ...(k === (e.hook?.moved ? 1 : 0) && people[who]?.name ? ['tag=True'] : []), ...(p.cont ? ['cont=True'] : [])];
+      // story mode (lib/story.mjs) says where the name tag goes, the zoom of each shot and where a silence is kept
+      const tagHere = p.tag !== undefined ? p.tag : k === (e.hook?.moved ? 1 : 0);
+      const flags = [...(p.snap ? [] : ['snap=False']), ...(tagHere && people[who]?.name ? ['tag=True'] : []), ...(p.cont ? ['cont=True'] : []),
+        ...(p.z != null ? [`z=${p.z}`] : []), ...(p.tight === false ? ['tight=False'] : [])];
       const subs = p.subs.map(x => (Array.isArray(x) ? `(${py(x[0])}, ${py(x[1])})` : py(x)));
       const rows = [];
       for (let i = 0; i < subs.length; i += 5) rows.push(subs.slice(i, i + 5).join(', '));
       s += `    P(${py(mmss(p.a))}, ${py(mmss(p.b))}, ${py(who)}${flags.length ? ', ' + flags.join(', ') : ''},\n      subs=[${rows.join(',\n            ')}]),\n`;
     });
     const check = [e.proofed ? 'ตัดอัตโนมัติ ซับผ่านการพิสูจน์อักษรแล้ว' : 'ตัดอัตโนมัติ ซับมาจากผลถอดเสียง ยังไม่ได้พิสูจน์อักษร ห้ามปล่อย', ...(e.titleDraft ? ['ชื่อเรื่องเป็นร่าง'] : []), ...(e.fixes.length ? [`แก้คำถอดเทปให้แล้ว: ${e.fixes.map(f => `${f.wrong} → ${f.right}`).join(', ')}`] : [])].join(' · ');
-    s += `  ], ${endCards[e.name] ?? END[e.product] ?? 'E_SET'}, title=${py(e.head.join(' ').replace(/\*/g, ''))}, level=${py(e.level)}${e.risk.length ? `, risk=${py('ตรวจอัตโนมัติพบ ' + e.risk.join(' · '))}` : ''},\n  check=${py(check)})\n`;
+    s += `  ], ${endCards[e.name] ?? END[e.product] ?? 'E_SET'}, title=${py(e.head.join(' ').replace(/\*/g, ''))}${e.kicker != null ? `, kicker=${py(e.kicker)}` : ''}, level=${py(e.level)}${e.risk.length ? `, risk=${py('ตรวจอัตโนมัติพบ ' + e.risk.join(' · '))}` : ''},\n  check=${py(check)})\n`;
   }
   return s;
 }
-export { mmss };
+export { mmss, hangs, leans, vis, bare, tidy, FINAL, draftTitle };

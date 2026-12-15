@@ -24,19 +24,22 @@ dk108 {"mood":"premium","density":0.9,"allow":["title-behind"],"block":["cap-kar
  "variants": 1,
  "title": {
   "on": true,
-  "secs": 3
+  "secs": 3,
+  "card": false
  },
  "captions": {
   "on": true,
   "style": "auto",
   "size": 50,
   "y": 0.755,
-  "maxChars": 18
+  "maxChars": 18,
+  "yield": false
  },
  "hero": {
   "on": true,
   "behind": true,
-  "kicker": true
+  "kicker": true,
+  "topics": false
  },
  "lines": "auto",
  "numbers": true,
@@ -66,14 +69,30 @@ dk108 {"mood":"premium","density":0.9,"allow":["title-behind"],"block":["cap-kar
  },
  "allow": [],
  "block": [],
- "quality": "final"
+ "quality": "final",
+ "grade": {
+  "light": 0,
+  "contrast": 0,
+  "saturation": 0,
+  "warmth": 0,
+  "gamma": 0,
+  "sharp": 0
+ },
+ "roles": null,
+ "once": [],
+ "lookWhen": {},
+ "ending": {
+  "logo": false,
+  "secs": 0.8,
+  "src": "cloverx-logo.svg"
+ }
 }
 ```
 
 ## ความหมาย
 | ค่า | ใช้ทำอะไร |
 |---|---|
-| `mood` | auto | premium | punchy | calm | fun | news | minimal — โทนรวมของคลิป (auto = สุ่มโทนที่เข้ากับแบรนด์) |
+| `mood` | auto | premium | punchy | calm | fun | news | minimal | interview — โทนรวมของคลิป (auto = สุ่มโทนที่เข้ากับแบรนด์) · interview = สัมภาษณ์ (เลือกเองเท่านั้น ไม่อยู่ในสุ่ม) |
 | `density` | 0–1 ความถี่ของคำใหญ่ (0.3 = เฉพาะจุดสำคัญ, 0.9 = แทบทุกประโยค) |
 | `variety` | 0–1 ความกล้าในการสุ่ม (0 = ใช้แต่แบบที่ปลอดภัยตามโทน, 1 = ทุกแบบในคลังมีสิทธิ์) |
 | `seed` | ตัวเลข = ได้งานเดิมซ้ำทุกครั้ง, null = สุ่มใหม่ทุกครั้ง |
@@ -90,12 +109,19 @@ dk108 {"mood":"premium","density":0.9,"allow":["title-behind"],"block":["cap-kar
 | `finish.grain / vignette / scrim` | เกรน (ค่าเริ่ม 0 ห้ามเกิน 0.05) ขอบมืด (ค่าเริ่ม 0) เงาไล่ดำบนล่าง (ค่าเริ่มปิด ตั้งแต่ 14 ธ.ค. 2569: ทีมไม่เอา เงาลงในที่ที่ไม่ควรมี) |
 | `allow / block` | id ในคลังที่บังคับใช้เท่านั้น / ห้ามใช้ |
 | `quality` | preview (540p เร็ว 4 เท่า ไว้ดูก่อน) | final (1080p) |
+| `title.card` | true = หัวเรื่องเป็นการ์ดคำถาม 3 บรรทัดกลางจอ ภาพข้างหลังเบลอเรืองแสงจนหัวเรื่องหาย (โทนสัมภาษณ์เปิดให้) |
+| `captions.yield / keyFont` | yield = true: ซับเล็กหายช่วงที่คำใหญ่อยู่บนจอ ไม่ขึ้นซ้อนกัน · keyFont = same: คำเด่นในซับใช้ฟอนต์เดียวกับซับ (ไม่ใช้ตัวมีหัว) |
+| `hero.topics` | true = คำที่ผู้พูดพูดซ้ำหลายประโยค (คำแก่นของเรื่อง เช่น ความสำเร็จ ผู้นำ) ได้เป็นคำใหญ่ด้วย ไม่ต้องรอเครื่องหมายจาก DK-103 (โทนสัมภาษณ์เปิดให้) |
+| `roles` | {key, box, ask, neg} สีตามหน้าที่ของคำ: key = คำแก่น, box = กล่อง/ป้าย, ask = คำถาม, neg = คำลบและเส้นขีดฆ่า · null = ใช้สีแบรนด์ตามเดิม |
+| `once` | รายการ id ที่ใช้ได้ครั้งเดียวต่อคลิป (ท่าเด็ด เช่น hero-strike cut-mono) |
+| `lookWhen` | {id: [สถานการณ์]} แบบนั้นขึ้นได้เฉพาะคำที่เข้าสถานการณ์ เช่น {"hero-neon": ["negative"]} = นีออนเฉพาะคำลบ |
+| `ending.logo / secs / src` | การ์ดขาวโลโก้ตอนจบ ขึ้นหลังคำสุดท้าย ยาวสุด secs วินาที (ไม่มีที่ว่างหลังคำสุดท้ายพอ = ไม่ใส่ และบอกใน log) · src = ไฟล์ใน assets/logos |
 
 ## โทน (mood)
 | id | ชื่อ | เป็นยังไง | ปรับค่าให้ |
 |---|---|---|---|
 | `auto` | 🎲 อัตโนมัติ | สุ่มโทนที่เข้ากับแบรนด์และเนื้อหา | - |
-| `premium` | 💎 หรู | นิ่ง เรียบ ตัวมีหัว โผล่จากเส้น คัทนุ่ม | `{"density":0.5,"cuts":{"strength":0.7}}` |
+| `premium` | 💎 หรู | นิ่ง เรียบ โผล่จากเส้น คัทนุ่ม (ตัวมีหัวเฉพาะคำอังกฤษ) | `{"density":0.5,"cuts":{"strength":0.7}}` |
 | `punchy` | ⚡ มันส์ | คำใหญ่ถี่ เด้ง ซูมกระแทก ปัดกล้อง | `{"density":0.8,"cuts":{"strength":1.2}}` |
 | `calm` | 🌿 สบาย | ช้า อ่านง่าย คำใหญ่น้อย | `{"density":0.35,"cuts":{"strength":0.6}}` |
 | `fun` | 🎉 สนุก | สีสด สติกเกอร์ ประกาย คาราโอเกะ | `{"density":0.75}` |

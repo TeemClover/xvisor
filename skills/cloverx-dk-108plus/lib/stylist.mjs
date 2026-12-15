@@ -37,6 +37,9 @@ function makeChooser(lib, S, R, B = {}) {
   // Looks that play with the background (l.bg, lib/bgcheck.mjs). background = off: the system never picks one ·
   // check: only on a shot that measured well for that kind of look (limits moved by what was learned for the look) ·
   // on: anywhere. A look locked in for this job (allow) is the person's own decision and always goes through.
+  // once: show-stopper looks that read as a trick when they come back (strike-through, red neon, black-and-white) go in
+  // at most once a clip · lookWhen: a look only on the moments it means something on ({"hero-neon": ["negative"]})
+  const once = new Set(S.once || []), used = new Set(), lookWhen = S.lookWhen || {};
   const bgMode = S.background ?? 'off';
   const bgWhy = (l, t) => {
     if (!l.bg || bgMode === 'on' || allow.has(l.id)) return null;
@@ -44,7 +47,7 @@ function makeChooser(lib, S, R, B = {}) {
     const h = holds(B.bg, t ?? 0, l.bg, B.learned?.[l.id] ?? BG_LIMITS[l.bg]);
     return h.state === 'ok' ? null : h.state === 'unknown' ? ['unknown'] : h.why;
   };
-  return function choose(cat, ctx = {}) {
+  const choose = function (cat, ctx = {}) {
     let pool = lib.looks.filter(l => l.cat === cat && !block.has(l.id) && !(ctx.exclude || []).includes(l.id));
     const only = pool.filter(l => allow.has(l.id));
     if (only.length) pool = only;
@@ -52,6 +55,7 @@ function makeChooser(lib, S, R, B = {}) {
     pool = pool.filter(l => (!l.needs?.includes('cutout') || ctx.cutout) && (!l.needs?.includes('head') || ctx.head));
     pool = pool.filter(l => l.when.some(w => GENERIC.includes(w)) || l.when.some(w => (ctx.when || []).includes(w)));
     if (ctx.filter) pool = pool.filter(ctx.filter);
+    pool = pool.filter(l => !used.has(l.id) && (!lookWhen[l.id] || lookWhen[l.id].some(w => (ctx.when || []).includes(w))));
     // the background check comes last: only looks that would otherwise have been in the draw count as passed over
     const why = new Set();
     pool = pool.filter(l => { const w = bgWhy(l, ctx.t); if (w) w.forEach(x => why.add(x)); return !w; });
@@ -70,8 +74,11 @@ function makeChooser(lib, S, R, B = {}) {
     });
     const got = R.weighted(scored).l;
     recent[cat] = [got.id, ...r].slice(0, 3);
+    if (once.has(got.id)) used.add(got.id);
     return got;
   };
+  choose.release = id => used.delete(id);   // a picked one-time look that could not be placed after all stays available
+  return choose;
 }
 
 // ---------- zones: named areas of the frame booked over time ----------
@@ -262,7 +269,33 @@ const TITLE = {
     ...(T.lead ? [{ type: 'text', text: T.lead, x: 0.07, y: 0.07, anchor: 'left', size: 42, weight: 600, anim: 'fade', t0: 0.1, t1: c.t1, out: 'up' }] : []),
     { type: 'text', text: T.key, x: 0.07, y: 0.12, anchor: 'left', size: 86, fitW: 0.84, weight: 900, color: 'accent', anim: 'type', stagger: 0.06, cursor: true, t0: 0.25, t1: c.t1, out: 'up' }],
 };
-const TITLE_ZONES = { 'title-behind': ['head', 'top'] };
+// the question card (title.card, mood "interview"): the title's lines stacked mid-frame over the blurred picture (plan.veil),
+// one colour per line: lead = key colour, key = white on the box colour, sub = question colour
+TITLE['title-card'] = (c, T) => {
+  const ls = [T.lead, T.key, T.sub].filter(Boolean), n = ls.length, size = 104, gap = (size * 1.22) / c.H, y0 = 0.44 - ((n - 1) * gap) / 2;
+  return ls.map((text, k) => {
+    const base = { type: 'text', text, x: 0.5, y: +(y0 + k * gap).toFixed(4), size, fitW: 0.86, weight: 900, anim: 'rise', inDur: 0.3, t0: 0.08 + 0.12 * k, t1: c.t1, out: 'blur' };
+    if (text === T.key && n > 1) return { ...base, size: Math.round(size * 0.9), box: { color: 'box' }, color: 'ink', shadow: false };
+    return { ...base, color: k === 0 && n > 1 ? 'accent' : k === n - 1 && n === 3 ? 'ask' : 'ink' };
+  });
+};
+const TITLE_ZONES = { 'title-behind': ['head', 'top'], 'title-card': ['top', 'head', 'face', 'center', 'L1', 'R1', 'L2', 'R2'] };
+
+// colours by what the word does (settings.roles, mood "interview"): key words in the key colour (= accent), questions in
+// the question colour, "ไม่…" words in red, every box in the box colour; the crossed-out word of a strike stays white
+function paintRoles(items, kinds, id) {
+  const role = kinds.includes('negative') ? 'neg' : kinds.includes('question') ? 'ask' : 'accent';
+  for (const it of items) {
+    if (it.type === 'bar') { it.color = id === 'hero-strike' || role === 'neg' ? 'neg' : 'box'; continue; }
+    if (it.type === 'count') { it.color = 'accent'; if (it.box) it.box = { ...it.box, color: 'box' }; continue; }
+    if (it.type !== 'text') continue;
+    if (it.box && !it.box.glass) { it.box = { ...it.box, color: role === 'neg' ? 'neg' : 'box' }; it.color = 'ink'; continue; }
+    if (it.color === '#141414') { it.color = 'ink'; continue; }
+    if (it.text === '?') { it.color = 'ask'; continue; }
+    if (id === 'hero-strike' && (it.size ?? 0) >= 100) { it.color = 'ink'; continue; }
+    it.color = role;
+  }
+}
 export const RECIPES = { ...HERO, ...NUMBER, ...PRODUCT, ...LINE, ...ACCENT, ...TITLE };
 
 // head position per shot (median of the probe samples inside the shot); null = nobody in the shot
@@ -322,12 +355,12 @@ export function design(input, lib, user = {}, seed = 1) {
   const capY = +Math.min(S.captions.y ?? 0.755, SAFE - capHalf).toFixed(4);
   const FLOOR = S.captions.on ? capY - capHalf - 0.012 : SAFE;
   const brand = lib.presets.brands[S.brand] ?? lib.presets.brands.habix;
-  const pal = S.palette ?? R.pick(brand.palettes);
+  const pal = S.palette ?? (S.roles ? [S.roles.key, S.roles.box] : R.pick(brand.palettes));
   const passed = [];
   const choose = makeChooser(lib, S, R, { bg: input.bg, learned: input.bgLearned, passed });
   const light = name => isLightColor(name, { accent: pal[0], accent2: pal[1] ?? pal[0] });
   const Z = new Zones();
-  const items = [], log = { seed, mood: S.mood, palette: pal, heroes: [] };
+  const items = [], log = { seed, mood: S.mood, palette: pal, heroes: [] }, veil = [];
   const cutout = !!(input.cutout && S.hero.behind);
   const cuts = cleanCuts(input, dur);
   const { shots, headAt } = headsOf(input, cuts, dur);
@@ -340,7 +373,7 @@ export function design(input, lib, user = {}, seed = 1) {
 
   // 1. what is said → moments
   const kw = lib.keywords;
-  const { lines, moments } = findMoments(input.lines || [], kw, { brand: S.brand });
+  const { lines, moments } = findMoments(input.lines || [], kw, { brand: S.brand, topics: !!S.hero.topics });
 
   // 2. title (start only)
   const titleEnd = S.title.on && input.title?.key ? Math.min(S.title.secs ?? 3, dur * 0.4) : 0;
@@ -348,13 +381,22 @@ export function design(input, lib, user = {}, seed = 1) {
     const T = Object.fromEntries(['lead', 'key', 'sub'].map(k => [k, String(input.title[k] ?? '').replace(/\*/g, '').trim()]));   // DK-103 marks its gold words with *…*
     const h0 = headAt(0.5);
     const titleAt = behind({ head: h0 ?? DEF_HEAD, W, H, word: T.key }, bigSize(T.key));
-    const look = choose('title', { when: ['hook'], cutout, head: !!h0?.known, energy: 2, t: 0.5, filter: l => l.id !== 'title-behind' || !!titleAt });
-    if (look) { const zones = TITLE_ZONES[look.id] ?? ['top']; Z.take(zones, 0, titleEnd + 0.3); items.push(...TITLE[look.id]({ t1: titleEnd, head: h0 ?? DEF_HEAD, R, W, H, titleAt }, T).map(it => ({ ...it, g: 'title' }))); log.title = look.id; }
+    const look = S.title.card ? lib.looks.find(l => l.id === 'title-card')
+      : choose('title', { when: ['hook'], cutout, head: !!h0?.known, energy: 2, t: 0.5, filter: l => l.id !== 'title-card' && (l.id !== 'title-behind' || !!titleAt) });
+    if (look) {
+      const zones = TITLE_ZONES[look.id] ?? ['top']; Z.take(zones, 0, titleEnd + 0.3);
+      const got = TITLE[look.id]({ t1: titleEnd, head: h0 ?? DEF_HEAD, R, W, H, titleAt }, T);
+      if (S.roles) for (const it of got) if (it.box && !it.box.glass) it.box = { ...it.box, color: 'box' };
+      items.push(...got.map(it => ({ ...it, g: 'title' }))); log.title = look.id;
+      if (look.id === 'title-card') veil.push({ t0: 0, t1: titleEnd, blur: 14 });
+    }
   }
 
   // 3. name tags: one per person (nameTags, e.g. a clip of several reviewers) or the one nameTag; one look for the whole
   // clip so the people read as a set. Each tag ends before the next one starts. Groups: tag, tag2, tag3 …
-  const tags = tagsOf(input, dur);
+  // the question card has the frame to itself: a name tag that would start under it waits until it is gone
+  const cardEnd = log.title === 'title-card' ? titleEnd + 0.15 : 0;
+  const tags = tagsOf(cardEnd ? { ...input, nameTags: (input.nameTags?.length ? input.nameTags : input.nameTag ? [input.nameTag] : []).map(t => ((t.t0 ?? 0) < cardEnd ? { ...t, t0: cardEnd } : t)) } : input, dur);
   if (S.nameTag && tags.length) {
     const look = choose('nametag', { when: ['name'] });
     if (look) {
@@ -407,6 +449,20 @@ export function design(input, lib, user = {}, seed = 1) {
     }
   }
 
+  // 3c. end card (ending.logo, mood "interview"): white card with the logo after the last word, nothing else on it
+  let endAt = null;
+  if (S.ending?.logo) {
+    const lastWord = Math.max(0, ...lines.map(l => l.t1));
+    const t0 = +Math.max(lastWord + 0.05, dur - (S.ending.secs ?? 0.8)).toFixed(3);
+    if (dur - t0 >= 0.35) {
+      endAt = t0;
+      Z.take(ALL_ZONES, t0 - 0.3, dur + 1);
+      items.push({ type: 'bar', g: 'end', full: true, x: 0, y: 0, w: 1, h: H, color: '#ffffff', inDur: 0.01, t0, t1: dur + 0.5 },
+        { type: 'image', g: 'end', src: (input.logoBase ?? '/assets/logos/') + (S.ending.src ?? 'cloverx-logo.svg'), x: 0.5, y: 0.5, w: 0.44, shadow: false, anim: 'fade', t0: +(t0 + 0.04).toFixed(3), t1: dur + 0.5 });
+      log.ending = 'logo';
+    } else log.ending = `no room: ${(dur - lastWord).toFixed(2)} s after the last word`;
+  }
+
   // 4. big words: numbers count up when on; the rest picked by density
   const avoid = titleEnd ? [[0, Math.max(0, titleEnd - 0.6)]] : [];
   const forced = (input.force || []).map(f => ({ ...f, wordT: f.t, kinds: f.kinds || ['emphasis'], heroT1: f.t1 ?? f.t + 2, line: f.word }));
@@ -431,10 +487,11 @@ export function design(input, lib, user = {}, seed = 1) {
         if (look) got = HERO[look.id]?.(c) ?? null;
       }
       if (!look) break;
-      if (!got) { tried.push(look.id); if (m.look) break; continue; }
-      if (got && !Z.ok(got.zones, t0 - 0.05, t1 + 0.35)) { tried.push(look.id); got = null; if (m.look) break; }
+      if (!got) { tried.push(look.id); choose.release(look.id); if (m.look) break; continue; }
+      if (got && !Z.ok(got.zones, t0 - 0.05, t1 + 0.35)) { tried.push(look.id); choose.release(look.id); got = null; if (m.look) break; }
     }
     if (!got) continue;
+    if (S.roles) paintRoles(got.items, m.kinds, look.id);
     Z.take(got.zones, t0 - 0.05, t1 + 0.35);
     const g = `h${nHero++}`;
     items.push(...got.items.map(it => ({ ...it, g })));
@@ -538,14 +595,17 @@ export function design(input, lib, user = {}, seed = 1) {
     const want = S.captions.style;
     const look = want && want !== 'auto' ? lib.looks.find(l => l.id === want || l.id === 'cap-' + want) : choose('caption', { when: ['speech'] });
     log.captions = look?.id ?? 'cap-premium';
-    items.push({ type: 'caption', g: 'cap', mute: fxList.map(f => [f.t0, f.t1]), style: log.captions.replace(/^cap-/, ''), x: 0.5, y: capY, size: S.captions.size ?? 50, maxChars: S.captions.maxChars ?? 18,
+    // yield: the captions step aside while a big word is on screen (one layer of text at a time), and on the end card
+    const mute = [...fxList.map(f => [f.t0, f.t1]), ...(S.captions.yield ? log.heroes.filter(h => h.kind === 'hero' || h.kind === 'number').map(h => [+(h.t - 0.05).toFixed(3), +(h.t1 + 0.25).toFixed(3)]) : []), ...(endAt != null ? [[endAt, dur + 1]] : []), ...(cardEnd ? [[0, cardEnd]] : [])];
+    items.push({ type: 'caption', g: 'cap', mute, ...(S.captions.keyFont ? { keyFont: S.captions.keyFont } : {}), style: log.captions.replace(/^cap-/, ''), x: 0.5, y: capY, size: S.captions.size ?? 50, maxChars: S.captions.maxChars ?? 18,
       lines: lines.map(l => ({ text: l.text, t0: l.t0, t1: l.t1, words: l.words.map(w => ({ w: w.w, t: w.t, k: !!w.k })) })) });
   }
 
   log.safeMoved = keepSafe(items, FLOOR, H, W);
 
   // 8. camera at every cut
-  const out = { width: W, height: H, fps: input.fps ?? 30, duration: dur, items, colors: { ink: '#ffffff', accent: pal[0], accent2: pal[1] ?? pal[0] } };
+  const out = { width: W, height: H, fps: input.fps ?? 30, duration: dur, items, colors: { ink: '#ffffff', accent: pal[0], accent2: pal[1] ?? pal[0], box: S.roles?.box ?? pal[1] ?? pal[0], ask: S.roles?.ask ?? '#ffd23f', neg: S.roles?.neg ?? '#ff3b30' } };
+  if (veil.length) out.veil = veil;
   if (S.cuts.on && cuts.length) {
     const only = Array.isArray(S.cuts.fx) && S.cuts.fx.length ? S.cuts.fx.map(x => (x.startsWith('cut-') ? x : 'cut-' + x)) : null;
     let prev = null;
@@ -603,7 +663,7 @@ const DOWN = {
 };
 export function keepSafe(items, floor, H = 1920, W = 1080) {
   const groups = new Map();
-  items.forEach((it, i) => { if (it.type === 'caption' || it.layer === 'behind' || !DOWN[it.type] || typeof it.y !== 'number') return; const k = it.g ?? `#${i}`; (groups.get(k) ?? groups.set(k, []).get(k)).push(it); });
+  items.forEach((it, i) => { if (it.type === 'caption' || it.full || it.layer === 'behind' || !DOWN[it.type] || typeof it.y !== 'number') return; const k = it.g ?? `#${i}`; (groups.get(k) ?? groups.set(k, []).get(k)).push(it); });
   let moved = 0;
   for (const g of groups.values()) {
     const over = Math.max(...g.map(it => it.y + DOWN[it.type](it, H, W))) - floor;

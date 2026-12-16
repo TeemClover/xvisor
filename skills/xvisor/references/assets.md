@@ -14,7 +14,7 @@
 - ภาพสินค้า: ห้ามแต่งภาพจนชื่อสินค้าบนแพ็กเพี้ยน ถ้าสร้างภาพด้วย AI ให้ตรวจตัวหนังสือ แพ็ก และโลโก้ แล้วแทนด้วยภาพจริงเมื่อเพี้ยน
 - ภาพสินค้าไม่ได้บอกว่าพูดอะไรได้ คำบรรยายสินค้าใช้จาก `products.md` และ `claims.md` เท่านั้น
 - อุปกรณ์ XIRCLE ใช้ภาพตามจริง ไม่ตัดต่อหน้าจอหรือเปลี่ยนสีตัวเครื่อง
-- ตัวหนังสือบนแพ็กเป็นของจริงตามที่พิมพ์ (เช่น "Protien" บนซอง Protein HMB+) ห้ามแก้หรือวาดใหม่
+- ตัวหนังสือบนแพ็กห้ามแก้หรือวาดใหม่เอง · ภาพซอง Protein HMB+ ในชุดนี้สะกดถูกแล้ว ซองจริงล็อตแรกพิมพ์ว่า "Protien" รูปที่พี่ถ่ายจากซองจริงใช้ได้ตามเดิม ไม่ต้องแก้ภาพ
 
 ## โลโก้
 | พาธ | ใช้ทำอะไร |
@@ -41,7 +41,7 @@
 | พาธ | ภาพ |
 |---|---|
 | `assets/products/habix-protein-hmb.png` | HabiX Protein HMB+ ซองใหญ่ 1807×2080 |
-| `assets/products/habix-protein-hmb-sachet.png` | HabiX Protein HMB+ ซองเดี่ยว 1148×2080 |
+| `assets/products/habix-protein-hmb-sachet.png` | HabiX Protein HMB+ ซองเดี่ยว 856×1602 |
 | `assets/products/habix-gus.png` | HabiX G.U.S.+ ซองใหญ่ 1618×2080 |
 | `assets/products/habix-gus-sachet.png` | HabiX G.U.S.+ ซองเดี่ยว 744×1934 |
 | `assets/products/habix-core-duo-sachet.png` | HabiX Core Duo ซองเดี่ยว (AstaMega+ กับ Vita Matrix) 988×986 |

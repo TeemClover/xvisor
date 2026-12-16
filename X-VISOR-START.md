@@ -1,6 +1,6 @@
 # X-VISOR START · ไฟล์เริ่มต้นไฟล์เดียว
 
-เวอร์ชัน 1.30.2 · อัปเดต 2026-12-15 · ต้นทาง https://github.com/TeemClover/xvisor
+เวอร์ชัน 1.30.3 · อัปเดต 2026-12-16 · ต้นทาง https://github.com/TeemClover/xvisor
 
 ไฟล์นี้รวมทุกอย่างที่ AI ต้องใช้เพื่อช่วย X-VISOR ทำผลงานแรก ผู้ใช้แนบไฟล์นี้ในแชต หรือวางเนื้อหาทั้งหมดลงในแชต AI อ่านส่วนที่ต้องใช้ได้เลย ไม่ต้องเปิดลิงก์อื่น ส่วนที่ขึ้นต้นด้วย `FILE:` คือไฟล์ในชุดสกิลที่ SKILL.md อ้างถึง
 
@@ -2094,7 +2094,7 @@ FILE: references/assets.md
 - ภาพสินค้า: ห้ามแต่งภาพจนชื่อสินค้าบนแพ็กเพี้ยน ถ้าสร้างภาพด้วย AI ให้ตรวจตัวหนังสือ แพ็ก และโลโก้ แล้วแทนด้วยภาพจริงเมื่อเพี้ยน
 - ภาพสินค้าไม่ได้บอกว่าพูดอะไรได้ คำบรรยายสินค้าใช้จาก `products.md` และ `claims.md` เท่านั้น
 - อุปกรณ์ XIRCLE ใช้ภาพตามจริง ไม่ตัดต่อหน้าจอหรือเปลี่ยนสีตัวเครื่อง
-- ตัวหนังสือบนแพ็กเป็นของจริงตามที่พิมพ์ (เช่น "Protien" บนซอง Protein HMB+) ห้ามแก้หรือวาดใหม่
+- ตัวหนังสือบนแพ็กห้ามแก้หรือวาดใหม่เอง · ภาพซอง Protein HMB+ ในชุดนี้สะกดถูกแล้ว ซองจริงล็อตแรกพิมพ์ว่า "Protien" รูปที่พี่ถ่ายจากซองจริงใช้ได้ตามเดิม ไม่ต้องแก้ภาพ
 
 ## โลโก้
 | พาธ | ใช้ทำอะไร |
@@ -2121,7 +2121,7 @@ FILE: references/assets.md
 | พาธ | ภาพ |
 |---|---|
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/habix-protein-hmb.png` | HabiX Protein HMB+ ซองใหญ่ 1807×2080 |
-| `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/habix-protein-hmb-sachet.png` | HabiX Protein HMB+ ซองเดี่ยว 1148×2080 |
+| `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/habix-protein-hmb-sachet.png` | HabiX Protein HMB+ ซองเดี่ยว 856×1602 |
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/habix-gus.png` | HabiX G.U.S.+ ซองใหญ่ 1618×2080 |
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/habix-gus-sachet.png` | HabiX G.U.S.+ ซองเดี่ยว 744×1934 |
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/habix-core-duo-sachet.png` | HabiX Core Duo ซองเดี่ยว (AstaMega+ กับ Vita Matrix) 988×986 |
@@ -2331,9 +2331,9 @@ FILE: references/version.md
 # เวอร์ชันของชุดนี้
 
 - ชุดสกิล: ชุดสกิล X-VISOR
-- เวอร์ชัน: 1.30.2
+- เวอร์ชัน: 1.30.3
 - รุ่น: LUCKY (คู่หูชื่อลัคกี้)
-- อัปเดตล่าสุด: 2026-12-15
+- อัปเดตล่าสุด: 2026-12-16
 - ต้นทาง: https://github.com/TeemClover/xvisor
 
 ข้อมูลสินค้าในชุดนี้สรุปจากหน้าทางการ ให้ตรวจราคา โปรโมชัน ฉลาก และคำเตือนจากหน้าทางการก่อนโพสต์

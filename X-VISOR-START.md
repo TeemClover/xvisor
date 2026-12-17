@@ -1,6 +1,6 @@
 # X-VISOR START · ไฟล์เริ่มต้นไฟล์เดียว
 
-เวอร์ชัน 1.30.3 · อัปเดต 2026-12-16 · ต้นทาง https://github.com/TeemClover/xvisor
+เวอร์ชัน 1.30.4 · อัปเดต 2026-12-17 · ต้นทาง https://github.com/TeemClover/xvisor
 
 ไฟล์นี้รวมทุกอย่างที่ AI ต้องใช้เพื่อช่วย X-VISOR ทำผลงานแรก ผู้ใช้แนบไฟล์นี้ในแชต หรือวางเนื้อหาทั้งหมดลงในแชต AI อ่านส่วนที่ต้องใช้ได้เลย ไม่ต้องเปิดลิงก์อื่น ส่วนที่ขึ้นต้นด้วย `FILE:` คือไฟล์ในชุดสกิลที่ SKILL.md อ้างถึง
 
@@ -2125,13 +2125,13 @@ FILE: references/assets.md
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/habix-gus.png` | HabiX G.U.S.+ ซองใหญ่ 1618×2080 |
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/habix-gus-sachet.png` | HabiX G.U.S.+ ซองเดี่ยว 744×1934 |
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/habix-core-duo-sachet.png` | HabiX Core Duo ซองเดี่ยว (AstaMega+ กับ Vita Matrix) 988×986 |
-| `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/habix-astamega.png` | HabiX AstaMega+ ซอง 14 แคปซูล 948×1115 |
+| `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/habix-astamega.png` | HabiX AstaMega+ ซอง 14 แคปซูล 992×1159 |
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/habix-flavor.png` | HabiX Flavor+ ซองใหญ่ Variety Pack 1863×2080 |
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/habix-flavor-midori.png` | HabiX Flavor+ รส Midori ซองเดี่ยว 732×1666 |
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/habix-flavor-cocoa-noir.png` | HabiX Flavor+ รส Cocoa Noir ซองเดี่ยว 732×1666 |
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/habix-flavor-hakuto-peach.png` | HabiX Flavor+ รส Hakuto Peach ซองเดี่ยว 732×1666 |
-| `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/routinex-box-closed.png` | กล่อง RoutineX ปิดฝา 924×918 |
-| `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/routinex-box-open.png` | กล่อง RoutineX เปิดฝา เห็นซองเรียงในกล่อง 751×1042 |
+| `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/routinex-box-closed.png` | กล่อง RoutineX ปิดฝา 960×954 |
+| `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/routinex-box-open.png` | กล่อง RoutineX เปิดฝา เห็นซองเรียงในกล่อง 793×1084 |
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/products/routinex-daily-pack.png` | Daily Routine Pack กับซอง Protein HMB+ G.U.S.+ Core Duo 841×956 |
 
 ## อุปกรณ์ XIRCLE
@@ -2144,7 +2144,7 @@ FILE: references/assets.md
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/devices/xircle-band-black-navy.png` | XIRCLE Band สายผ้าดำขอบน้ำเงิน (Black Navy) 583×768 |
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/devices/xircle-band-mesh-dark.png` | XIRCLE Band ภาพเดิม สายโลหะถักสีเข้ม 394×501 (เล็ก) |
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/devices/xircle-band-mesh-silver.png` | XIRCLE Band ภาพเดิม สายโลหะถักสีเงิน 361×465 (เล็ก) |
-| `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/devices/xircle-scale.png` | เครื่องชั่ง XIRCLE Scale ตัวเครื่อง มองจากด้านบน 558×566 |
+| `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/devices/xircle-scale.png` | เครื่องชั่ง XIRCLE Scale ตัวเครื่อง มองจากด้านบน 580×588 |
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/devices/xircle-scale-box.png` | กล่องเครื่องชั่ง XIRCLE Body Scale 914×863 |
 | `https://raw.githubusercontent.com/TeemClover/xvisor/main/assets/devices/xircle-band-hero.webp` | ภาพโปรโมต XIRCLE Band บนพื้นครีม 2688×1520 (ภาพบรรยากาศ มีพื้นหลังตั้งใจ ไม่ใช่ภาพไดคัต) |
 
@@ -2331,9 +2331,9 @@ FILE: references/version.md
 # เวอร์ชันของชุดนี้
 
 - ชุดสกิล: ชุดสกิล X-VISOR
-- เวอร์ชัน: 1.30.3
+- เวอร์ชัน: 1.30.4
 - รุ่น: LUCKY (คู่หูชื่อลัคกี้)
-- อัปเดตล่าสุด: 2026-12-16
+- อัปเดตล่าสุด: 2026-12-17
 - ต้นทาง: https://github.com/TeemClover/xvisor
 
 ข้อมูลสินค้าในชุดนี้สรุปจากหน้าทางการ ให้ตรวจราคา โปรโมชัน ฉลาก และคำเตือนจากหน้าทางการก่อนโพสต์

@@ -45,13 +45,13 @@
 | `assets/products/habix-gus.png` | HabiX G.U.S.+ ซองใหญ่ 1618×2080 |
 | `assets/products/habix-gus-sachet.png` | HabiX G.U.S.+ ซองเดี่ยว 744×1934 |
 | `assets/products/habix-core-duo-sachet.png` | HabiX Core Duo ซองเดี่ยว (AstaMega+ กับ Vita Matrix) 988×986 |
-| `assets/products/habix-astamega.png` | HabiX AstaMega+ ซอง 14 แคปซูล 948×1115 |
+| `assets/products/habix-astamega.png` | HabiX AstaMega+ ซอง 14 แคปซูล 992×1159 |
 | `assets/products/habix-flavor.png` | HabiX Flavor+ ซองใหญ่ Variety Pack 1863×2080 |
 | `assets/products/habix-flavor-midori.png` | HabiX Flavor+ รส Midori ซองเดี่ยว 732×1666 |
 | `assets/products/habix-flavor-cocoa-noir.png` | HabiX Flavor+ รส Cocoa Noir ซองเดี่ยว 732×1666 |
 | `assets/products/habix-flavor-hakuto-peach.png` | HabiX Flavor+ รส Hakuto Peach ซองเดี่ยว 732×1666 |
-| `assets/products/routinex-box-closed.png` | กล่อง RoutineX ปิดฝา 924×918 |
-| `assets/products/routinex-box-open.png` | กล่อง RoutineX เปิดฝา เห็นซองเรียงในกล่อง 751×1042 |
+| `assets/products/routinex-box-closed.png` | กล่อง RoutineX ปิดฝา 960×954 |
+| `assets/products/routinex-box-open.png` | กล่อง RoutineX เปิดฝา เห็นซองเรียงในกล่อง 793×1084 |
 | `assets/products/routinex-daily-pack.png` | Daily Routine Pack กับซอง Protein HMB+ G.U.S.+ Core Duo 841×956 |
 
 ## อุปกรณ์ XIRCLE
@@ -64,7 +64,7 @@
 | `assets/devices/xircle-band-black-navy.png` | XIRCLE Band สายผ้าดำขอบน้ำเงิน (Black Navy) 583×768 |
 | `assets/devices/xircle-band-mesh-dark.png` | XIRCLE Band ภาพเดิม สายโลหะถักสีเข้ม 394×501 (เล็ก) |
 | `assets/devices/xircle-band-mesh-silver.png` | XIRCLE Band ภาพเดิม สายโลหะถักสีเงิน 361×465 (เล็ก) |
-| `assets/devices/xircle-scale.png` | เครื่องชั่ง XIRCLE Scale ตัวเครื่อง มองจากด้านบน 558×566 |
+| `assets/devices/xircle-scale.png` | เครื่องชั่ง XIRCLE Scale ตัวเครื่อง มองจากด้านบน 580×588 |
 | `assets/devices/xircle-scale-box.png` | กล่องเครื่องชั่ง XIRCLE Body Scale 914×863 |
 | `assets/devices/xircle-band-hero.webp` | ภาพโปรโมต XIRCLE Band บนพื้นครีม 2688×1520 (ภาพบรรยากาศ มีพื้นหลังตั้งใจ ไม่ใช่ภาพไดคัต) |
 

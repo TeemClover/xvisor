@@ -17,6 +17,7 @@ MANIFEST = json.loads((ROOT / "manifest.json").read_text(encoding="utf8"))
 SKILL_DIR = ROOT / MANIFEST["files"]["skillDir"]
 REF_ORDER = [
     "review-loop.md",
+    "agreement.md",
     "welcome.md",
     "journey.md",
     "clip-playbook.md",
@@ -49,7 +50,7 @@ REF_ORDER = [
     "version.md",
 ]
 # The small fallback file for phones: enough for a first clip or review, about a third of X-VISOR-START.md.
-QUICK_ORDER = ["review-loop.md", "welcome.md", "journey.md", "clip-playbook.md", "story-5f5p.md", "edit-and-review.md", "caption.md", "claims.md", "install-mobile.md", "faq.md", "version.md"]
+QUICK_ORDER = ["review-loop.md", "agreement.md", "welcome.md", "journey.md", "clip-playbook.md", "story-5f5p.md", "edit-and-review.md", "caption.md", "claims.md", "install-mobile.md", "faq.md", "version.md"]
 
 
 def RELEASE_LINE(m: dict) -> str:

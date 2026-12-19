@@ -37,6 +37,10 @@ for l in manifest["lessons"]:
             fail(f"lesson {l.get('id')} lacks {k}")
 if not manifest["prompts"]["start"].count(manifest["repo"]) == 1:
     fail("prompts.start must contain the repo URL exactly once")
+if manifest["prompts"].get("update") != manifest["prompts"]["start"]:
+    fail("prompts.update must be the same text as prompts.start: there is one start prompt for install, daily start and update")
+if f"รุ่น {manifest['version']} " not in manifest["prompts"]["start"]:
+    fail(f"prompts.start must name the current version as 'รุ่น {manifest['version']}' (update manifest.json and README.md together)")
 if manifest["prompts"]["linkOnly"] != manifest["repo"]:
     fail("prompts.linkOnly must be exactly the repo URL")
 

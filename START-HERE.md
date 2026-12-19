@@ -30,7 +30,7 @@
 - ใบโคลเวอร์ 🍀 ระดับ ทีมตัวแทน ภารกิจวันนี้ ตารางอันดับ: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/lucky-points.md
 - พี่ติดปัญหา (เปิดบนเว็บ แอปหรือโมเดลเก่า ระบบเครื่องเก่า ffmpeg): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/troubleshooting.md
 - พี่พิมพ์ "สอนต่อ" หรือ "สอนเพื่อน": https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/teach.md
-- พี่พิมพ์ "ติดตั้งบนมือถือ" หรือ "ติดตั้งลัคกี้" (ทำโปรเจกต์ในแอป AI บนมือถือ จับมือทำทีละขั้น): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/install-mobile.md
+- พี่พิมพ์ "ติดตั้งบนมือถือ" "ติดตั้งลัคกี้" "จับมือทำ" หรือ "ทำวิดีโอบนมือถือ" (ทำโปรเจกต์ในแอป AI บนมือถือ แล้วพา 6 ขั้นจนได้วิดีโอแรก): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/install-mobile.md
 - เตรียมเครื่อง ติดตั้งตัวถอดเสียง (เฉพาะเมื่อคุณรันคำสั่งบนเครื่องผู้ใช้ได้): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/setup-machine.md
 - สูตรตัดคลิป DK-103 รีวิวลูกค้า → คลิปสั้นสำหรับ X-VISOR (ตัดเป็นไฟล์จริง เมื่อคุณรันคำสั่งบนคอมพิวเตอร์ของผู้ใช้ได้ ทั้ง Mac และ Windows): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/cloverx-dk-103/SKILL.md
 - ตรวจคำเสี่ยง: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/claims.md

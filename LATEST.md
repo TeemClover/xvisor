@@ -1,14 +1,14 @@
 # X-VISOR ล่าสุด
 
-version: 1.37.0
+version: 1.38.0
 release: LUCKY
 updated: 2026-12-21
 download: https://github.com/TeemClover/xvisor/archive/refs/heads/main.zip
 
 ## มีอะไรใหม่
-- ใช้ AI ค่ายไหนก็ได้ที่พี่จ่ายอยู่ ลัคกี้บอกข้อดีของแต่ละค่าย (Gemini ChatGPT Claude) ไม่จัดอันดับ
-- ไม่แนะนำตัวฟรี ให้เลือกแผนจ่ายเงินสัก 1 ค่าย และอัปเดตแอป AI เรื่อย ๆ
-- ถ้าเป็น Gemini ลัคกี้ไม่ยอมแพ้ ลองทุกทางจนตัดคลิปได้ พี่มีข้อความปลุกพลังไว้วางได้
+- ลัคกี้แนะนำโมเดลของแต่ละค่าย: Gemini ใช้ Neon · ChatGPT ใช้ Sol (งานแรกใช้ Astra) · Claude ใช้ Opus ตั้ง Effort ระดับ Medium ถึง High พร้อมแปลชื่อปุ่มเป็นไทย
+- สิ่งที่ Claude ทำได้ ChatGPT ก็ทำได้ ตัดคลิปบนคอมได้ครบ 3 ระดับ
+- คอมโบ: ใช้หลายค่ายคู่กันได้ ส่งงานข้ามแอปด้วยการ์ดของพี่ และหน้าสอนใหม่ /xvisor/learn/ai กดเลือกทางเอง
 
 ## ส่งไฟล์ให้บริษัท
 send: https://script.google.com/macros/s/AKfycbx_LEO1yjj_Rmi9arXsQ54B58FTgigbFA7CP0dLQISKDZnL-teuts9K51bSPf1bKy4E/exec

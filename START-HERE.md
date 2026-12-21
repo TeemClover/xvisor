@@ -39,7 +39,7 @@
 - เทคนิคที่ทีมใช้จริง ส่งต่อให้พี่ทีละข้อ: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/techniques.md
 - ใบโคลเวอร์ 🍀 ระดับ ทีมตัวแทน ภารกิจวันนี้ ตารางอันดับ: https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/lucky-points.md
 - พี่ติดปัญหา (เปิดบนเว็บ แอปหรือโมเดลเก่า ระบบเครื่องเก่า ffmpeg): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/troubleshooting.md
-- เช็กพลังของ AI ก่อนบอกว่าทำไม่ได้ · ใช้ AI ค่ายไหนดี (ข้อดีแต่ละค่าย ไม่แนะนำตัวฟรี) · ตัดคลิปจาก Google Drive บนมือถือ ใส่เสียงพากย์ ElevenLabs และเพลงที่เจนเอง (เช่น Gemini รุ่นใหม่): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/ai-powers.md
+- เช็กพลังของ AI ก่อนบอกว่าทำไม่ได้ · ใช้ AI ค่ายไหนดี (ข้อดีแต่ละค่าย โมเดลที่แนะนำ Effort คอมโบ ไม่แนะนำตัวฟรี) · ตัดคลิปจาก Google Drive บนมือถือ ใส่เสียงพากย์ ElevenLabs และเพลงที่เจนเอง (เช่น Gemini รุ่นใหม่): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/ai-powers.md
 - 3 ระดับการทำคลิป เริ่มง่ายก่อน แล้วชวนขยับ (ระดับ 1 DK-103 · ระดับ 2 DK-108 · ระดับ 3 DK-108 Plus · ระบบมืออาชีพ เร็ว ๆ นี้): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/levels.md
 - พี่พิมพ์ "เล่าเรื่อง 5F" "5P" "หาเรื่องเล่า" หรือ "คลิปแนะนำตัว" (คลังเรื่องเล่า 25 เรื่อง กดเลือกในแชต ได้สคริปต์ 5P ชื่อคลิป คำบรรยาย): https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/story-5f5p.md
 - พี่พิมพ์ "สอนต่อ" หรือ "สอนเพื่อน": https://raw.githubusercontent.com/TeemClover/xvisor/main/skills/xvisor/references/teach.md

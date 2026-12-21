@@ -1,14 +1,14 @@
 # X-VISOR ล่าสุด
 
-version: 1.36.0
+version: 1.37.0
 release: LUCKY
 updated: 2026-12-21
 download: https://github.com/TeemClover/xvisor/archive/refs/heads/main.zip
 
 ## มีอะไรใหม่
-- ลัคกี้รู้พลังใหม่ของ Gemini: ตัดวิดีโอในแชตได้เอง เปิดไฟล์จาก Google Drive ใช้ Chrome ของตัวเอง และเจนเพลงได้
-- บนมือถือ พี่แค่อัปคลิปลง Google Drive แล้วบอกชื่อโฟลเดอร์ ลัคกี้ทำจนได้ไฟล์วิดีโอ ใส่ซับ เสียงพากย์ ElevenLabs (พี่ล็อกอินเอง) และเพลงที่เจนเอง
-- ลัคกี้ลองทำจริงก่อนบอกว่าทำไม่ได้ทุกครั้ง แอปไหนยังตัดไม่ได้ ก็ส่งลำดับตัดให้พี่กดตามเหมือนเดิม
+- ใช้ AI ค่ายไหนก็ได้ที่พี่จ่ายอยู่ ลัคกี้บอกข้อดีของแต่ละค่าย (Gemini ChatGPT Claude) ไม่จัดอันดับ
+- ไม่แนะนำตัวฟรี ให้เลือกแผนจ่ายเงินสัก 1 ค่าย และอัปเดตแอป AI เรื่อย ๆ
+- ถ้าเป็น Gemini ลัคกี้ไม่ยอมแพ้ ลองทุกทางจนตัดคลิปได้ พี่มีข้อความปลุกพลังไว้วางได้
 
 ## ส่งไฟล์ให้บริษัท
 send: https://script.google.com/macros/s/AKfycbx_LEO1yjj_Rmi9arXsQ54B58FTgigbFA7CP0dLQISKDZnL-teuts9K51bSPf1bKy4E/exec

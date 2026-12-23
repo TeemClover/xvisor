@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadLibrary } from '../lib/stylist.mjs';
+import { workKey, renderOf } from '../lib/workdir.mjs';
 import { loadMemory, saveMemory, markBad, markOk, memoryFile, memoryLines } from '../lib/bgmemory.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,12 +26,12 @@ if (a === 'report') {
   console.log(memoryFile());
 } else if (a === 'bad' || a === 'ok') {
   if (!b || !c || !d) { console.error(`ใช้: ./dk108plus bg ${a} <โปรเจกต์> <ตอน> <ชิ้น เช่น h3>  (ดูชื่อชิ้นด้วย ./dk108plus edit <โปรเจกต์> <ตอน> --timeline)`); process.exit(2); }
-  const safe = c.replace(/[^\w.-]+/g, '_');
   let seed = flag('seed') != null ? Number(flag('seed')) : null, last = null;
   const work = join(ROOT, 'work');
+  const key = workKey(work, c, resolve(b));
   for (const dir of existsSync(work) ? await readdir(work) : []) {
-    const m = new RegExp(`^${safe}-s(\\d+)$`).exec(dir), f = join(work, dir, 'render.json');
-    if (!m || !existsSync(f)) continue;
+    const m = renderOf(dir), f = join(work, dir, 'render.json');
+    if (!m || m.key !== key || !existsSync(f)) continue;
     const j = JSON.parse(await readFile(f, 'utf8'));
     if (seed == null && (!last || j.at > last.at)) last = j;
   }

@@ -1,8 +1,8 @@
 # X-VISOR ล่าสุด
 
-version: 1.38.0
+version: 1.39.0
 release: LUCKY
-updated: 2026-12-21
+updated: 2026-12-23
 download: https://github.com/TeemClover/xvisor/archive/refs/heads/main.zip
 
 ## มีอะไรใหม่

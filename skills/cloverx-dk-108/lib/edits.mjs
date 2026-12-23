@@ -174,7 +174,7 @@ export function applyEdits(plan0, edits, { lib, job }) {
 const strip = it => { const o = {}; for (const k of Object.keys(it).sort()) if (!k.startsWith('_') && k !== 'g' && k !== 'acc') o[k] = it[k]; return o; };
 export function segSigs(plan, seg = 30) {
   const fps = plan.fps ?? 30, n = Math.ceil(Math.round(plan.duration * fps) / seg);
-  const global = JSON.stringify([plan.width, plan.height, fps, plan.colors, plan.grain, plan.vignette, plan.scrim, plan.scrimSize, plan.drift, plan.punchIn, plan.cutStrength, plan.cutout, plan.video, plan.maskSmooth, plan.maskFeather]);
+  const global = JSON.stringify([plan.width, plan.height, fps, plan.colors, plan.grain, plan.vignette, plan.scrim, plan.scrimSize, plan.drift, plan.punchIn, plan.cutStrength, plan.cutout, plan.video, plan.maskSmooth, plan.maskFeather, plan.type]);   // type = every text size × scale: left out, a new scale kept the old picture
   const cuts = (plan.cuts || []).map(c => (typeof c === 'number' ? { t: c, fx: 'cut' } : c));
   const items = plan.items.map(it => ({ it, js: it.type === 'caption' ? null : JSON.stringify(strip(it)) }));
   const out = [];
@@ -182,6 +182,8 @@ export function segSigs(plan, seg = 30) {
     const a = (k * seg) / fps, b = ((k + 1) * seg) / fps, parts = [global];
     // the camera: how many cuts came before (every other shot is punched in), and the cuts near enough to move it here
     parts.push(cuts.filter(c => c.t <= a).length, JSON.stringify(cuts.filter(c => c.t > a - 1 && c.t < b + 0.5)));
+    parts.push(JSON.stringify((plan.backdrops || []).filter(d => d.t0 < b + 0.1 && d.t1 + 0.4 > a)));   // inserts behind the person
+    if (plan.loop && plan.loop.t0 < b) parts.push(JSON.stringify([plan.loop.t0, plan.loop.xf]));          // the loop ending
     parts.push(JSON.stringify((plan.calm || []).filter(([x, y]) => x < b + 0.1 && y > a - 0.1)), JSON.stringify((plan.fx || []).filter(f => f.t0 < b + 0.3 && f.t1 > a - 0.3).map(f => [f.id, f.t0, f.t1, f.params])));
     for (const { it, js } of items) {
       if (it.type === 'caption') {

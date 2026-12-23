@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { shiftParams } from './fx46-params.mjs';
+import { toWork, toJpeg, HD_TAGS, HD_ARGS, matrixOf } from './color.mjs';
 import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -31,10 +32,10 @@ export async function renderFx46(job, list, { ffmpeg, work, chrome, fps = 30, lo
     if (r.status) throw new Error(`${args[1] ?? bin}: ${String(r.stderr || r.stdout).slice(-800)}`);
     return String(r.stdout);
   };
-  const out = [];
+  const out = [], probe = ffmpeg.replace(/ffmpeg(\.exe)?$/i, 'ffprobe$1');
   for (const fx of list) {
     const a = Math.max(0, fx.t0 - 0.25), b = Math.min(job.duration, fx.t1 + 0.25);
-    const clip = join(work, 'fx46', 'clip-' + hash([job.video, a, b]));
+    const clip = join(work, 'fx46', 'clip-' + hash([job.video, a, b, 'hd1']));
     const P = shiftParams(fx.params, a);
     const dir = join(work, 'fx46', `${fx.engine}-${hash([clip, fx.engine, P])}`), seg = join(dir, 'seg.mp4'), frames = join(dir, 'frames');
     await mkdir(clip, { recursive: true }); await mkdir(dir, { recursive: true });
@@ -42,8 +43,8 @@ export async function renderFx46(job, list, { ffmpeg, work, chrome, fps = 30, lo
       const t = Date.now();
       // mini clip, laid out like the pack's prep.py: proxy.mp4, audio.wav (silent: only the effect's sounds come back), words.json, matte.mkv
       if (!existsSync(join(clip, 'proxy.mp4')))
-        run(ffmpeg, ['-v', 'error', '-y', '-ss', a.toFixed(3), '-t', (b - a).toFixed(3), '-i', job.video, '-vf', `scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,fps=${fps}`,
-          '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-g', '15', '-pix_fmt', 'yuv420p', '-an', join(clip, 'proxy.mp4')]);
+        run(ffmpeg, ['-v', 'error', '-y', '-ss', a.toFixed(3), '-t', (b - a).toFixed(3), '-i', job.video, '-vf', `${toWork(matrixOf(job.video, probe, !!job.bridge), '1080:1920:force_original_aspect_ratio=increase')},crop=1080:1920,fps=${fps},format=yuv420p,${HD_TAGS}`,
+          '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-g', '15', ...HD_ARGS, '-an', join(clip, 'proxy.mp4')]);
       if (!existsSync(join(clip, 'audio.wav'))) run(ffmpeg, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=mono', '-t', (b - a).toFixed(3), join(clip, 'audio.wav')]);
       const rows = [];
       for (const l of job.lines || []) l.words?.forEach((w, i) => { if (w.w.trim()) rows.push([w.t - a, (l.words[i + 1]?.t ?? l.t1) - a, w.w.trim()]); });
@@ -68,7 +69,7 @@ export async function renderFx46(job, list, { ffmpeg, work, chrome, fps = 30, lo
     }
     if (!existsSync(frames)) {
       await mkdir(frames, { recursive: true });
-      run(ffmpeg, ['-v', 'error', '-y', '-i', seg, '-vf', `fps=${fps},scale=${job.width}:${job.height}`, '-q:v', '2', join(frames, 'f%05d.jpg')]);
+      run(ffmpeg, ['-v', 'error', '-y', '-i', seg, '-vf', `fps=${fps},${toJpeg(matrixOf(seg, probe, true), `${job.width}:${job.height}`)}`, '-q:v', '2', join(frames, 'f%05d.jpg')]);
     }
     const files = (await readdir(frames)).filter(f => f.endsWith('.jpg')).sort();
     out.push({ id: fx.id, t0: fx.t0, n: files.length, frames, files, audio: seg });

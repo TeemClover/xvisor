@@ -38,6 +38,8 @@ if (process.argv[3] !== undefined) {
   await browser.close(); process.exit(0);
 }
 const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-',
+  // 22 ธ.ค. 69: HD colours (BT.709) with accurate rounding, so HabiX green on the clip is the same green as on the page
+  '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int+full_chroma_inp,format=yuva444p10le,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709',
   '-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le', '-vendor', 'apl0', path.join(dir, 'overlay.mov')], { stdio: ['pipe', 'inherit', 'inherit'] });
 for (let i = 0; i < N; i++) {
   await page.evaluate(t => window.render(t), i / FPS);

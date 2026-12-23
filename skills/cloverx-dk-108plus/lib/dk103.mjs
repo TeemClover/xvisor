@@ -9,6 +9,7 @@ import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, resolve, dirname } from 'node:path';
 import { homedir } from 'node:os';
+import { ACC, HD_TAGS, HD_ARGS, matrixOf } from './color.mjs';
 
 export function findKit() {
   // DK-103 next to this skill first (the X-VISOR kit keeps skills/cloverx-dk-103 and skills/cloverx-dk-108 side by side)
@@ -33,7 +34,9 @@ export function jobOf(tl, ep, dir) {
   const head = tl.head || [];
   // every person DK-103 names (tag=True on a piece): a clip of several people gets a name tag for each of them
   const tags = (tl.tags || (tl.tag ? [tl.tag] : [])).filter(t => t?.name).map(t => ({ name: t.name, role: [t.role, t.job].filter(Boolean).join(' · '), t0: t.t0, dur: t.dur }));
-  const insertEdges = (tl.inserts || []).flatMap(i => [i.t0, i.t0 + i.dur]);
+  // an insert DK-103 left for DK-108 Plus to show behind the person (fit "behind": not drawn into base.mov, so no cut there)
+  const isBehind = i => i.fit === 'behind' || i.fit === 'behind-card';
+  const insertEdges = (tl.inserts || []).filter(i => !isBehind(i)).flatMap(i => [i.t0, i.t0 + i.dur]);
   return {
     name: ep, project: dir, outDir: join(dir, 'exports', EDITION.out),
     width: 1080, height: 1920, fps: 30, duration: tl.total, brand: tl.brand || 'habix',
@@ -44,6 +47,7 @@ export function jobOf(tl, ep, dir) {
     cuts: [...(tl.cuts || []), ...insertEdges],
     lines: (tl.subs || []).map(s => ({ t0: s.t0, t1: s.t1, big: !!s.big, words: s.words.map(w => ({ w: w.w, t: w.t, k: !!w.k })) })),
     loop: !!tl.loop, body: tl.body ?? tl.total,
+    behind: (tl.inserts || []).filter(isBehind).map(i => ({ file: i.file, t: i.t0, dur: i.dur, ...(i.fit === 'behind-card' ? { as: 'card' } : {}), ...(i.ss ? { ss: i.ss } : {}) })),
     // areas DK-103 already uses (product cards, phone mock-ups): DK-108 Plus keeps its text out of them
     reserved: [
       ...(tl.cards || []).map(c => ({ t0: c.t0, t1: c.t0 + c.dur, zones: c.side === 'left' ? ['L1', 'L2'] : c.side === 'right' ? ['R1', 'R2'] : ['center', 'L2', 'R2'] })),
@@ -62,7 +66,7 @@ export function jobOf(tl, ep, dir) {
 // render DK-103's overlay with its headline, subtitles, name tag and top/bottom dark scrims hidden (15 Dec 2026: the scrims made every DK-108 Plus clip look dark), then lay it on base.mov
 // what DK-108 Plus hides in DK-103's overlay. Changing it changes HIDE_RECIPE, so every base_dk09.mov made the old way is made again
 export const HIDE = '#head,.sub,#tag,#kick,#scrimT,#scrimB';
-const HIDE_RECIPE = 'hide2:' + HIDE;
+const HIDE_RECIPE = 'hide3:' + HIDE;   // 3 = HD colours (lib/color.mjs)
 async function overlayWithoutText(b, tl, { ffmpeg, work }) {
   const kit = findKit();
   const out = join(b, 'base_dk09.mov'), recipeFile = join(b, 'base_dk09.json');
@@ -84,7 +88,10 @@ async function overlayWithoutText(b, tl, { ffmpeg, work }) {
   console.log('วาดการ์ดสินค้า/ฉากปิดของ DK-103 (ไม่มีตัวหนังสือ) ครั้งเดียวต่อตอน …');
   const r = spawnSync(process.execPath, [join(tmp, 'render.mjs'), b], { stdio: ['ignore', 'ignore', 'inherit'] });
   if (r.status) throw new Error('DK-103 overlay ไม่ผ่าน');
-  const c = spawnSync(ffmpeg, ['-v', 'error', '-y', '-i', join(b, 'base.mov'), '-i', join(b, 'overlay.mov'), '-filter_complex', '[0:v][1:v]overlay=0:0:format=auto', '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-f', 'mov', out + '.part'], { stdio: 'inherit' });
+  // both pictures to HD colours before they meet: a kit from before 22 ธ.ค. 2569 writes them untagged in the old SD matrix
+  const probe = ffmpeg.replace(/ffmpeg(\.exe)?$/i, 'ffprobe$1'), hd = f => `scale=in_color_matrix=${matrixOf(join(b, f), probe, true)}:in_range=tv:out_color_matrix=bt709:out_range=tv:${ACC}`;
+  const c = spawnSync(ffmpeg, ['-v', 'error', '-y', '-i', join(b, 'base.mov'), '-i', join(b, 'overlay.mov'), '-filter_complex', `[0:v]${hd('base.mov')},format=yuv444p[b];[1:v]${hd('overlay.mov')},format=yuva444p[o];[b][o]overlay=0:0:format=yuv444,format=yuv420p,${HD_TAGS}`,
+    '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', ...HD_ARGS, '-f', 'mov', out + '.part'], { stdio: 'inherit' });
   await rm(join(b, 'overlay.mov'), { force: true });   // ProRes 4444 is ~2 GB a clip: DK-103 deletes it too
   if (c.status) throw new Error('รวมภาพ DK-103 ไม่ผ่าน');
   await rename(out + '.part', out);   // only a finished file gets the real name (the cache trusts it)

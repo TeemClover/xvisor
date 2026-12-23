@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-04",
+ "updated": "2026-12-16",
  "categories": [
   {
    "id": "title",
@@ -361,6 +361,30 @@
     "การ์ดคำถาม",
     "คำถามเปิด",
     "question card"
+   ]
+  },
+  {
+   "id": "title-duo",
+   "cat": "title",
+   "name": "หัวคู่ไล่สี",
+   "desc": "บรรทัดเล็กขาว + คำหลักเอียงไล่สีตัวใหญ่ บนสุด ออกจากเบลอ",
+   "tags": [
+    "premium",
+    "calm"
+   ],
+   "when": [
+    "hook"
+   ],
+   "energy": 1,
+   "weight": 3,
+   "keywords": [
+    "หัวคู่",
+    "ไล่สี",
+    "เอียง",
+    "ครูนิดหน่อย"
+   ],
+   "onlyMood": [
+    "duo"
    ]
   },
   {
@@ -727,6 +751,64 @@
    "bg": "behind"
   },
   {
+   "id": "hero-duo",
+   "cat": "hero",
+   "name": "หัวคู่เหนือหัว",
+   "desc": "คำนำเล็ก + คำใหญ่เอียงไล่สี ลอยเหนือหัวคน ค้างทั้งช่วง ออกจากเบลอ ไม่เด้ง",
+   "tags": [
+    "premium",
+    "calm"
+   ],
+   "when": [
+    "emphasis",
+    "hook",
+    "number"
+   ],
+   "energy": 2,
+   "weight": 4,
+   "keywords": [
+    "หัวคู่",
+    "ไล่สี",
+    "เอียง",
+    "ค้าง",
+    "ครูนิดหน่อย"
+   ],
+   "onlyMood": [
+    "duo"
+   ]
+  },
+  {
+   "id": "hero-duo-behind",
+   "cat": "hero",
+   "name": "หัวคู่หลังคน",
+   "desc": "หัวคู่แบบเดียวกัน แต่คำใหญ่อยู่หลังหัวคน ใช้เมื่อหัวอยู่สูงจนไม่มีที่เหนือหัว",
+   "tags": [
+    "premium",
+    "calm"
+   ],
+   "when": [
+    "emphasis",
+    "hook",
+    "number"
+   ],
+   "energy": 2,
+   "weight": 3,
+   "needs": [
+    "cutout",
+    "head"
+   ],
+   "keywords": [
+    "หัวคู่",
+    "หลังคน",
+    "ไล่สี",
+    "ครูนิดหน่อย"
+   ],
+   "bg": "behind",
+   "onlyMood": [
+    "duo"
+   ]
+  },
+  {
    "id": "line-rise",
    "cat": "line",
    "name": "ลอยขึ้น",
@@ -1024,6 +1106,30 @@
    "weight": 2,
    "keywords": [
     "เรียบ"
+   ]
+  },
+  {
+   "id": "cap-luxe",
+   "cat": "caption",
+   "name": "ขาวเรียบ คำเด่นเอียงไล่สี",
+   "desc": "บรรทัดเดียวสีขาว คำเด่นเอียงไล่สีตัวโตกว่า โผล่ตอนพูดถึง เปลี่ยนบรรทัดด้วยเบลอ",
+   "tags": [
+    "premium",
+    "calm"
+   ],
+   "when": [
+    "speech"
+   ],
+   "energy": 1,
+   "weight": 3,
+   "keywords": [
+    "ไล่สี",
+    "เอียง",
+    "เรียบ",
+    "ครูนิดหน่อย"
+   ],
+   "onlyMood": [
+    "duo"
    ]
   },
   {
@@ -1382,6 +1488,50 @@
    ]
   },
   {
+   "id": "tag-dark",
+   "cat": "nametag",
+   "name": "การ์ดกระจกดำ",
+   "desc": "ชื่อบนการ์ดกระจกดำ มีเส้นสีแบรนด์ อาชีพเป็นสีแบรนด์",
+   "tags": [
+    "premium",
+    "calm"
+   ],
+   "when": [
+    "name"
+   ],
+   "energy": 1,
+   "weight": 3,
+   "keywords": [
+    "กระจกดำ",
+    "เส้นสี"
+   ],
+   "onlyMood": [
+    "duo"
+   ]
+  },
+  {
+   "id": "tag-pill",
+   "cat": "nametag",
+   "name": "เม็ดยาบรรทัดเดียว",
+   "desc": "ชื่อและอาชีพในบรรทัดเดียว บนเม็ดยากระจกดำ",
+   "tags": [
+    "premium",
+    "minimal"
+   ],
+   "when": [
+    "name"
+   ],
+   "energy": 1,
+   "weight": 2,
+   "keywords": [
+    "เม็ดยา",
+    "บรรทัดเดียว"
+   ],
+   "onlyMood": [
+    "duo"
+   ]
+  },
+  {
    "id": "cut-punch",
    "cat": "cut",
    "name": "ซูมกระแทก",
@@ -1558,6 +1708,28 @@
    "energy": 1,
    "weight": 1,
    "keywords": []
+  },
+  {
+   "id": "cut-mist",
+   "cat": "cut",
+   "name": "หมอกขาวนุ่ม",
+   "desc": "ช็อตละลายผ่านม่านขาวบาง ๆ ไม่ตัดชน ไม่วาบแรง",
+   "tags": [
+    "premium",
+    "calm"
+   ],
+   "when": [
+    "cut"
+   ],
+   "energy": 1,
+   "weight": 2,
+   "keywords": [
+    "ละลาย",
+    "นุ่ม"
+   ],
+   "onlyMood": [
+    "duo"
+   ]
   }
  ]
 }

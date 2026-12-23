@@ -47,3 +47,34 @@ def F(t): return f"{int(t // 60)}:{t % 60:05.2f}"
 # pixel-identical to CPU decode on the Intel Arc test). RV_HWDEC=off turns it off; RV_HWDEC=<method> picks another.
 _hw = os.environ.get("RV_HWDEC", "d3d11va" if os.name == "nt" else "off")
 HWDEC = [] if _hw == "off" else ["-hwaccel", _hw]
+
+# 22 ธ.ค. 69: one colour standard for every file the kit writes: HD video (BT.709, limited range) with its tags on.
+# Before this, base.mov and the finished clip were coded with the old SD matrix and no tags; an HD player guessed BT.709 and
+# HabiX green, orange sachets and skin came out up to 18 levels off. accurate_rnd removes the faint green cast of each conversion.
+ACC = "flags=bicubic+accurate_rnd+full_chroma_int+full_chroma_inp"
+HD_IN = f"scale=out_color_matrix=bt709:out_range=tv:{ACC},format=yuv444p"      # any picture -> HD colours, full chroma (filters go after this)
+HD_TAG = "format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709"
+TO_BGR = f"scale={ACC},format=bgr24"
+
+def probe(path):
+    """width, height (as shown, after rotation), frames per second, seconds, colour matrix of a video or picture"""
+    import subprocess
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_streams", "-show_format", "-of", "json", path], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    try:
+        d = json.loads(r.stdout); st = d["streams"][0]; w, h = int(st["width"]), int(st["height"])
+    except Exception: return None
+    rot = 0
+    for sd in st.get("side_data_list") or []:
+        if "rotation" in sd: rot = abs(int(sd["rotation"]))
+    rot = rot or abs(int((st.get("tags") or {}).get("rotate", 0) or 0))
+    if rot in (90, 270): w, h = h, w
+    def num(x):
+        try:
+            a, _, b = str(x).partition("/"); return float(a) / float(b or 1)
+        except Exception: return 0.0
+    return dict(w=w, h=h, fps=num(st.get("avg_frame_rate")) or num(st.get("r_frame_rate")), dur=num((d.get("format") or {}).get("duration")), matrix=st.get("color_space") or "")
+
+def matrix_in(info):
+    """an HD video without a colour tag is BT.709; without this ffmpeg reads it as SD and the colours shift"""
+    if info and info["matrix"] in ("", "unknown") and min(info["w"], info["h"]) >= 720: return ":in_color_matrix=bt709"
+    return ""

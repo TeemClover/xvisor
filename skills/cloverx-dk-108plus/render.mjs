@@ -12,30 +12,43 @@
 //   --preview                                540×960, about 3× faster (quality preview)
 //   --workers N                              parallel Chrome pages (default by RAM: 8 GB → 1, 16 GB → 2, more → 3)
 //   --from s --to s | --out path
+//   --behind 'file@t+dur[:card]'             an insert shown BEHIND the person from clip second t for dur seconds (repeatable;
+//                                            file = picture or clip, from the project folder). :card = a card floating behind the
+//                                            head instead of the whole background. Same as settings "behind" (docs/behind.md)
+//   --insert 'file[#ss]@t+dur'               the same list, as: 'cover' = an ordinary cutaway over the whole picture; it joins a cut
+//                                            exactly when asked to start or end right at one. #ss = start that far into the file
 //   --edits <file.json | 'dk09-edit {...}' | '{...}'>   small changes to this seed's design (docs/edit.md): only the seconds
 //                                            that changed are drawn again, the rest comes from the last render · --full redraws all
+//   --direct <file.json> | --no-direct       the clip's direction sheet (headlines, parts, product shots, label warning), by
+//                                            default <project>/dk09/<EP>.json when there is one (docs/direct.md, ./dk108plus direct)
 // A full render also drafts the clip's Editor Note for the review room: <output>.note.json (docs/note.md, ./dk108plus note)
 import { gradeFilter } from './lib/grade.mjs';
+import { toWork, toJpeg, toHd, HD_ARGS, matrixOf, matrixFrom } from './lib/color.mjs';
+import { windowOf, winAt, parseTail, panelsOf } from './lib/window.mjs';
+import { direct } from './lib/direct.mjs';
+import { avoidIn, avoidSay } from './lib/avoid.mjs';
 import { findChrome } from './lib/chrome.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, rm, writeFile, readdir } from 'node:fs/promises';
 import { existsSync, statSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { dirname, join, resolve, extname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { totalmem } from 'node:os';
-import { design, loadLibrary, rng } from './lib/stylist.mjs';
+import { createHash } from 'node:crypto';
+import { design, loadLibrary, rng, INK_W, INK_H } from './lib/stylist.mjs';
 import { merge, parseLine, parseSets, resolve as resolveSettings } from './lib/settings.mjs';
 import { fromDk103 } from './lib/dk103.mjs';
 import { findFx46, renderFx46 } from './lib/fx46.mjs';
 import { recordDk103, recordJob, writeReports, ledgerHome } from './lib/ledger.mjs';
-import { ROUTES, findAsset, sharedRoot } from './lib/assets.mjs';
+import { ROUTES, findAsset, sharedRoot, brandFont } from './lib/assets.mjs';
 import { applyEdits, parseEditLine, isEmpty, segPlan, timelineOf } from './lib/edits.mjs';
 import { draftFor, noteFileOf, saveDraft } from './lib/notefiles.mjs';
 import { gradeBg, bgReport, learnedLimits, whyText } from './lib/bgcheck.mjs';
 import { loadMemory, saveMemory, noteUses } from './lib/bgmemory.mjs';
 import { noteCount } from './lib/note.mjs';
+import { workKey, safeName } from './lib/workdir.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -68,11 +81,46 @@ if (has('dk103')) {
 job.fps ??= 30; job.width ??= 1080; job.height ??= 1920;
 job.fx46 = !!(job.video && findFx46());   // FX pack installed → whole-frame scenes can be used
 
-// settings: job.settings ← --settings (file or "dk108plus {...}") ← --set
-let user = job.settings || {};
+// the clip's direction sheet (lib/direct.mjs, docs/direct.md): <project>/dk09/<EP>.json, or --direct <file> · --no-direct leaves it out.
+// Its moments are the words that are said, so they are looked up in this cut; words that are not there stop the run
+let D = null;
+{
+  const f = opt('direct') ? [resolve(opt('direct')), join(jobDir, opt('direct')), join(jobDir, 'dk09', opt('direct'))].find(existsSync) ?? resolve(opt('direct')) : has('dk103') ? join(jobDir, 'dk09', `${job.name}.json`) : null;
+  if (f && !has('no-direct') && !job.items && (existsSync(f) || opt('direct'))) {
+    try { D = direct(JSON.parse(await readFile(f, 'utf8')), job.lines, job.duration); } catch (e) { console.error(`ใบกำกับ ${f} อ่านไม่ได้: ${e.message}`); process.exit(2); }
+    if (D.problems.length) { console.error(`ใบกำกับ ${basename(f)} มีจุดต้องแก้ ${D.problems.length} จุด\n  ` + D.problems.join('\n  ')); process.exit(2); }
+    job.headlines = [...(job.headlines || []), ...D.headlines]; job.chapters = [...(job.chapters || []), ...D.chapters]; job.labels = [...(job.labels || []), ...D.labels]; job.spots = [...(job.spots || []), ...D.spots]; job.days = [...(job.days || []), ...D.days]; job.behind = [...(job.behind || []), ...D.behind];
+    if (D.warning) job.warning = D.warning;
+    console.log(`ใบกำกับ ${basename(f)}: หัวคู่ ${D.headlines.length} · ช่วง ${D.chapters.length} · ภาพแทรก ${D.behind.length}${D.labels.length ? ` · คำชี้ ${D.labels.length}` : ''}${D.warning ? ' · คำเตือนบนฉลาก' : ''}`);
+  }
+}
+// the seconds that must not be seen (lib/avoid.mjs): said before anything is drawn, not after the whole clip is
+if (has('dk103')) {
+  const av = await avoidIn(jobDir, job.name, job.behind || []), at = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+  for (const p of av?.problems ?? []) console.log(`  ⚠ ${p}`);
+  for (const h of av?.hits ?? []) console.log(`  ⚠ ${at(h.t)}–${at(h.t1)} ${avoidSay(h)}`);
+}
+
+// settings: job.settings ← the direction sheet ← --settings (file or "dk108plus {...}") ← --set
+let user = D ? merge(job.settings || {}, D.settings) : job.settings || {};
 const sArg = opt('settings');
 if (sArg) user = merge(user, existsSync(sArg) ? (parseLine(await readFile(sArg, 'utf8')) ?? JSON.parse(await readFile(sArg, 'utf8'))) : parseLine(sArg) ?? JSON.parse(sArg));
 user = merge(user, parseSets(opts('set')));
+// --behind 'inserts/room.mp4@12.5+4' (or @12.5-16.5, m:ss allowed, :card / :full at the end) joins settings.behind
+{
+  const secs = v => String(v).split(':').reduce((a, x) => a * 60 + Number(x), 0);
+  const read = (spec, as0) => {
+    let more = {};
+    const tail = /\[([^\]]*)\]$/.exec(spec || '');   // [zoom=1.5,to=1.9/.5/.35,rate=.5]: the window and the speed of this insert (lib/window.mjs)
+    if (tail) { try { more = parseTail(tail[1]); } catch (e) { console.error(`--behind / --insert อ่านไม่ออก: ${spec}  ${e.message}`); process.exit(2); } spec = spec.slice(0, tail.index); }
+    const m = /^(.+?)(?:#(\d[\d.]*))?@(\d[\d.:]*)(?:([+-])(\d[\d.:]*))?(?::(card|full|cover))?$/.exec(spec || '');
+    if (!m) { console.error(`--behind / --insert อ่านไม่ออก: ${spec}  (ใช้แบบ 'ไฟล์@12.5+4' หรือ 'ไฟล์@12.5+4:card' หรือ 'ไฟล์#30@12.5+4')`); process.exit(2); }
+    const t = secs(m[3]), as = m[6] ?? as0;
+    return { file: m[1], t, ...(m[2] ? { ss: Number(m[2]) } : {}), ...(m[5] ? { dur: +(m[4] === '+' ? secs(m[5]) : secs(m[5]) - t).toFixed(3) } : {}), ...(as ? { as } : {}), ...more };
+  };
+  const more = [...opts('behind').map(s => read(s, null)), ...opts('insert').map(s => read(s, 'cover'))];
+  if (more.length) user = { ...user, behind: [...(user.behind || []), ...more] };
+}
 // edits to a finished design: from --edits, or the job's own "edits"; its "set" joins the settings (that part redesigns)
 let E = job.edits ?? null;
 const eArg = opt('edits');
@@ -98,7 +146,8 @@ if (!job.items && job.lines?.length) {
 const srcDur = +(job.duration - job.tail).toFixed(3);
 
 // ---------- 2. source frames (shared by every seed) ----------
-const srcKey = job.name.replace(/[^\w.-]+/g, '_');
+// the clip's own folder: another project with a clip of the same name has another one (lib/workdir.mjs)
+const srcKey = workKey(join(ROOT, 'work'), job.name, job.project ?? job.video ?? null, { claim: true });
 const frameDir = join(ROOT, 'work', srcKey, 'src');
 // the source video's identity: its path alone is not enough. DK-103 makes build/<EP>/base_dk09.mov again under the same
 // name (15 Dec 2026, K02: the base was fixed but the old dark frames came out again), so size and time go in every cache key
@@ -108,19 +157,27 @@ let srcStamp = null;
 let srcFrames = [];
 if (job.video) {
   await mkdir(frameDir, { recursive: true });
-  const stamp = srcStamp = JSON.stringify([videoId, job.videoStart ?? 0, srcDur, job.fps, job.width, job.height, grade]);
+  const stamp = srcStamp = JSON.stringify([videoId, 'hd1', job.videoStart ?? 0, srcDur, job.fps, job.width, job.height, grade]);
   const stampFile = join(frameDir, 'stamp.json');
   if (!(existsSync(stampFile) && (await readFile(stampFile, 'utf8')) === stamp)) {
     await rm(frameDir, { recursive: true, force: true }); await mkdir(frameDir, { recursive: true });
     const t = Date.now();
     run(FFMPEG, ['-v', 'error', ...(job.videoStart ? ['-ss', String(job.videoStart)] : []), '-t', String(srcDur), '-i', job.video,
-      '-vf', `fps=${job.fps},scale=${job.width}:${job.height}:force_original_aspect_ratio=increase,crop=${job.width}:${job.height}${grade ? ',' + grade : ''}`, '-q:v', '2', join(frameDir, 'f%05d.jpg')]);
+      '-vf', `fps=${job.fps},${toWork(matrixOf(job.video, FFPROBE_BIN, !!job.bridge), `${job.width}:${job.height}:force_original_aspect_ratio=increase`)},crop=${job.width}:${job.height}${grade ? ',' + grade : ''},${toJpeg()}`, '-q:v', '2', join(frameDir, 'f%05d.jpg')]);
     await writeFile(stampFile, stamp);
     console.log(`แยกเฟรมจากคลิป ${((Date.now() - t) / 1000).toFixed(0)} วิ`);
   }
   srcFrames = (await readdir(frameDir)).filter(f => f.endsWith('.jpg')).sort();
 }
 const frameUrl = f => (job.video ? `/work/${srcKey}/src/${srcFrames[Math.min(srcFrames.length - 1, f)]}` : null);
+// where the picture really ends (the loop ending joins the LAST frame to the first: a job's duration can run a few frames past it)
+if (job.video && srcFrames.length && !job.items) job.pictureEnd = +(srcFrames.length / job.fps + (job.tail ?? 0)).toFixed(3);
+
+// the typeface of this render: the company's own when this is the team's copy and the files are on the machine
+const FONT = brandFont();
+if (FONT.use) console.log(`ฟอนต์: ${FONT.family} (${FONT.dir})`);
+else if (FONT.why === 'missing') console.log(`⚠ ฟอนต์: ไม่พบ CompanyFont ในเครื่องนี้ (${FONT.missing.join(' ')}) คลิปนี้จะออกเป็น Kanit · งานบริษัทต้องใช้ CompanyFont: ./dk108plus font install <โฟลเดอร์ฟอนต์ DB ที่ซื้อ> แล้วสั่งใหม่`);
+else if (FONT.why === 'off') console.log('ฟอนต์: Kanit (ตั้ง DK_FONT=kanit ไว้)');
 
 // ---------- 3. a tiny server + Chrome ----------
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.ttf': 'font/ttf', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.tflite': 'application/octet-stream', '.json': 'application/json' };
@@ -140,13 +197,15 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const CHROME_ARGS = ['--allow-file-access-from-files', '--font-render-hinting=none', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'];
 const browsers = [];
 async function stage(plan, scale = 1) {
-  const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: CHROME_ARGS, protocolTimeout: 0 });
+  // a busy machine can take more than puppeteer's 30 s to open Chrome (22 ธ.ค. 2569): wait longer instead of losing the whole run
+  const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: CHROME_ARGS, protocolTimeout: 0, timeout: 180000 });
   browsers.push(browser);
   const page = await browser.newPage();
   page.close = () => browser.close();
   await page.setViewport({ width: plan.width, height: plan.height, deviceScaleFactor: scale });
   page.on('pageerror', e => console.error('page:', e.message));
   await page.goto(base + '/engine/page.html', { waitUntil: 'load' });
+  if (FONT.use) { await page.addStyleTag({ content: FONT.css }); await page.evaluate(f => { window.DK_FONT = f; }, FONT.family); }
   await page.evaluate(p => window.DK.load(p), plan);
   return page;
 }
@@ -155,7 +214,7 @@ const done = async code => { await Promise.all(browsers.map(b => b.close().catch
 // ---------- 4. where is the head? (once per clip, cached) ----------
 if (job.video && job.cutout && !job.heads && !job.items) {
   const hf = join(ROOT, 'work', srcKey, 'heads.json');
-  const stamp = JSON.stringify([videoId, job.duration, job.cuts, 'hold1']);
+  const stamp = JSON.stringify([videoId, job.duration, job.cuts, 'hold1', 'faces2']);
   const cached = existsSync(hf) ? JSON.parse(await readFile(hf, 'utf8')) : null;
   if (cached?.stamp === stamp) job.heads = cached.heads;
   else {
@@ -181,6 +240,92 @@ if (has('bg')) {
   await done(0);
 }
 
+// how bright a cutaway stays, cell by cell, at its darkest of five moments (setInk in lib/stylist.mjs reads it: dark letters on a
+// bright picture). A cell full of print or edges counts as darker than it is: there white letters with a dark edge stand out
+// better. Read from the frames already on disk, through the same window the engine draws; kept beside them.
+async function lumOf(dir, n, win, dur) {
+  const f = join(dir, 'lum2.txt'), Q = 4;   // Q × Q pixels a cell
+  if (existsSync(f)) return readFile(f, 'utf8');
+  const shown = Math.max(1, Math.min(n, Math.round(dur * job.fps))), cells = new Array(INK_W * INK_H).fill(255);
+  await Promise.all([0.04, 0.27, 0.5, 0.73, 0.96].map(async p => {
+    const i = Math.max(1, Math.min(n, 1 + Math.round(p * (shown - 1)))), v = win ? winAt(win, p) : null;
+    const crop = v ? `crop=iw*${v[2].toFixed(5)}:ih*${v[3].toFixed(5)}:iw*${v[0].toFixed(5)}:ih*${v[1].toFixed(5)},` : '';
+    const buf = await new Promise(ok => { const c = spawn(FFMPEG, ['-v', 'error', '-i', join(dir, `f${String(i).padStart(5, '0')}.jpg`), '-vf', `${crop}scale=${INK_W * Q}:${INK_H * Q}:flags=area,format=gray`, '-f', 'rawvideo', '-']), out = []; c.stdout.on('data', d => out.push(d)); c.on('close', () => ok(Buffer.concat(out))); c.on('error', () => ok(Buffer.alloc(0))); });
+    for (let k = 0; k < cells.length; k++) {
+      let s = 0, s2 = 0;
+      for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) { const p1 = buf[(Math.floor(k / INK_W) * Q + y) * INK_W * Q + (k % INK_W) * Q + x] ?? 0; s += p1; s2 += p1 * p1; }
+      const m = s / (Q * Q), sd = Math.sqrt(Math.max(0, s2 / (Q * Q) - m * m));
+      cells[k] = Math.min(cells[k], Math.max(0, m - 1.5 * sd));
+    }
+  }));
+  const map = cells.map(v => Math.min(9, Math.floor(v / 25.6))).join('');
+  await writeFile(f, map);
+  return map;
+}
+
+// Several shots in one cutaway ("panels": the three things in the pack, with and without): each is cropped to its own window, set in
+// its own part of the frame, and stacked into one run of frames. A panel with its own moment (t, seconds after the start)
+// is white until then: the parts come one by one as they are named.
+async function panelFrames(b) {
+  const dur = +(b.dur ?? 3.5), P = b.panels.map(p => ({ ...p, path: resolve(jobDir, String(p.file ?? '')) })), names = P.map(p => basename(String(p.file ?? ''))).join(' + ');
+  const gone = P.find(p => !p.file || !existsSync(p.path)); if (gone) { console.warn(`  ⚠ insert หลายช่อง: ไม่พบไฟล์ ${gone.file ?? '(ไม่ได้ใส่ file)'} ข้ามชิ้นนี้`); return null; }
+  const info = P.map(p => { const st = JSON.parse(spawnSync(FFPROBE_BIN, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,color_space:stream_side_data=rotation:stream_tags=rotate', '-of', 'json', p.path], { encoding: 'utf8' }).stdout || '{}').streams?.[0] ?? {}, rot = Math.abs(Number(st.side_data_list?.find(x => x.rotation != null)?.rotation ?? st.tags?.rotate ?? 0)), video = /\.(mp4|mov|m4v|webm|mkv)$/i.test(p.path);
+    return { size: rot === 90 || rot === 270 ? [st.height, st.width] : [st.width, st.height], mat: video ? matrixFrom(st) : '', video }; });
+  if (info.some(i => !(i.size[0] > 0 && i.size[1] > 0))) { console.warn(`  ⚠ insert หลายช่อง: อ่านขนาดภาพไม่ได้ (${names}) ข้ามชิ้นนี้`); return null; }
+  const G = panelsOf(P, info.map(i => i.size), job.width, job.height, { layout: b.layout, gap: b.gap }), cols = b.layout === 'cols';
+  for (const [i, g] of G.entries()) if (!g.sharp) console.warn(`  ⚠ insert หลายช่อง ช่องที่ ${i + 1} (${basename(P[i].path)}): ซูมเกินความละเอียดของไฟล์ ภาพจะเริ่มนุ่ม`);
+  const stamp = JSON.stringify([P.map(p => { const st = statSync(p.path); return [p.path, st.size, Math.round(st.mtimeMs), p.ss ?? 0, p.rate ?? 1, p.t ?? 0]; }), G, dur, job.fps, job.width, job.height, cols, 'pn1']);
+  const key = 'bd-' + createHash('md5').update(stamp).digest('hex').slice(0, 10), dir = join(ROOT, 'work', srcKey, key);
+  if (!(existsSync(join(dir, 'stamp.json')) && (await readFile(join(dir, 'stamp.json'), 'utf8')) === stamp)) {
+    await rm(dir, { recursive: true, force: true }); await mkdir(dir, { recursive: true });
+    const ins = P.flatMap((p, i) => (info[i].video ? ['-ss', String(p.ss ?? 0), '-t', String((dur + 0.4) * (Number(p.rate) || 1)), '-i', p.path] : ['-loop', '1', '-framerate', String(job.fps), '-t', String(dur + 0.4), '-i', p.path]));
+    const each = G.map((g, i) => { const rate = Number(P[i].rate) || 1; return `[${i}:v]${rate !== 1 ? `setpts=PTS/${rate},` : ''}fps=${job.fps},crop=${g.crop[2]}:${g.crop[3]}:${g.crop[0]}:${g.crop[1]},${toJpeg(info[i].mat, g.size.join(':'))}${P[i].t > 0.1 ? `,fade=t=in:st=${P[i].t}:d=0.24:color=white` : ''}${g.gap ? `,pad=${cols ? `iw+${g.gap}:ih` : `iw:ih+${g.gap}`}:0:0:white` : ''},setsar=1[p${i}]`; });
+    run(FFMPEG, ['-v', 'error', ...ins, '-filter_complex', `${each.join(';')};${G.map((_, i) => `[p${i}]`).join('')}${cols ? 'hstack' : 'vstack'}=inputs=${G.length}:shortest=1[v]`, '-map', '[v]', '-frames:v', String(Math.ceil((dur + 0.4) * job.fps)), '-q:v', '2', join(dir, 'f%05d.jpg')]);
+    await writeFile(join(dir, 'stamp.json'), stamp);
+  }
+  const n = (await readdir(dir)).filter(f => f.endsWith('.jpg')).length;
+  if (!n) { console.warn(`  ⚠ insert หลายช่อง: แยกภาพไม่ได้ (${names}) ข้ามชิ้นนี้`); return null; }
+  return { file: names, t: +b.t, dur, as: 'cover', ...(b.ink ? { ink: b.ink } : user.type?.ink !== 'light' ? { lum: await lumOf(dir, n, null, dur) } : {}), src: `/work/${srcKey}/${key}/`, n, fps: job.fps, ar: +(job.width / job.height).toFixed(4), push: Number.isFinite(b.push) ? b.push : 0.02, ...(Number.isFinite(b.fade) ? { fade: b.fade } : {}), ...(b.span ? { span: true } : {}), ...(b.quiet ? { quiet: true } : {}) };
+}
+
+// ---------- 4c. inserts shown behind the person: their frames, once (job.behind from DK-103, settings.behind / --behind) ----------
+if (job.video && !job.items) {
+  const want = [...(job.behind || []), ...(user.behind || [])], ready = [];
+  for (const b of want) {
+    if (b.src) { ready.push(b); continue; }   // made ready by the caller
+    if (b.panels?.length) { const p = await panelFrames(b); if (p) ready.push(p); continue; }
+    const file = resolve(jobDir, String(b.file ?? ''));
+    if (!b.file || !existsSync(file)) { console.warn(`  ⚠ insert หลังคน: ไม่พบไฟล์ ${b.file ?? '(ไม่ได้ใส่ file)'} ข้ามชิ้นนี้`); continue; }
+    const isVideo = /\.(mp4|mov|m4v|webm|mkv)$/i.test(file), as = b.as === 'card' ? 'card' : b.as === 'cover' ? 'cover' : 'full';
+    const rate = Number(b.rate) > 0 ? Number(b.rate) : 1;   // the clip was sped up (1.2): play the insert as fast, so a synced second angle stays in sync
+    const dur = +(b.dur ?? (b.t1 != null ? b.t1 - b.t : 3.5));
+    const pr = spawnSync(FFPROBE_BIN, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,color_space:stream_side_data=rotation:stream_tags=rotate', '-of', 'json', file], { encoding: 'utf8' });
+    let ar = 0.5625, win = null, mat = isVideo ? 'bt709' : '';
+    try {
+      const st = JSON.parse(pr.stdout).streams[0], rot = Math.abs(Number(st.side_data_list?.find(x => x.rotation != null)?.rotation ?? st.tags?.rotate ?? 0)), side = rot === 90 || rot === 270;
+      const [iw, ih] = side ? [st.height, st.width] : [st.width, st.height];
+      ar = iw / ih; mat = isVideo ? matrixFrom(st) : '';
+      if (as !== 'card') win = windowOf(b, iw, ih, job.width, job.height, !isVideo);
+      if (win && !win.sharp) console.warn(`  ⚠ insert ${basename(file)}: ซูมเกินความละเอียดของไฟล์ ภาพจะเริ่มนุ่ม (ไฟล์นี้ซูมได้ไม่เกิน ${Math.max(1, 1 / Math.max(job.width / iw, job.height / ih)).toFixed(2)})`);
+    } catch { /* keep 9:16 */ }
+    const st = statSync(file), cw = Math.round(((ar < 1 ? 0.42 : 0.66) * job.width * 1.12) / 2) * 2;
+    const stamp = JSON.stringify([file, st.size, Math.round(st.mtimeMs), b.ss ?? 0, dur, rate, job.fps, as, job.width, job.height, win, 'bd3']);
+    const key = 'bd-' + createHash('md5').update(stamp).digest('hex').slice(0, 10), dir = join(ROOT, 'work', srcKey, key);
+    if (!(existsSync(join(dir, 'stamp.json')) && (await readFile(join(dir, 'stamp.json'), 'utf8')) === stamp)) {
+      await rm(dir, { recursive: true, force: true }); await mkdir(dir, { recursive: true });
+      const fit = as === 'card' ? toJpeg(mat, `${cw}:-2`) : win ? `crop=${win.crop[2]}:${win.crop[3]}:${win.crop[0]}:${win.crop[1]},${toJpeg(mat, win.size.join(':'))}`
+        : `${toJpeg(mat, `${job.width}:${job.height}:force_original_aspect_ratio=increase`)},crop=${job.width}:${job.height}`;
+      if (isVideo) run(FFMPEG, ['-v', 'error', '-ss', String(b.ss ?? 0), '-t', String((dur + 0.4) * rate), '-i', file, '-vf', `${rate !== 1 ? `setpts=PTS/${rate},` : ''}fps=${job.fps},${fit}`, '-q:v', '2', join(dir, 'f%05d.jpg')]);
+      else run(FFMPEG, ['-v', 'error', '-i', file, '-vf', fit, '-frames:v', '1', '-q:v', '2', join(dir, 'f00001.jpg')]);
+      await writeFile(join(dir, 'stamp.json'), stamp);
+    }
+    const n = (await readdir(dir)).filter(f => f.endsWith('.jpg')).length;
+    if (!n) { console.warn(`  ⚠ insert หลังคน: แยกภาพจาก ${b.file} ไม่ได้ ข้ามชิ้นนี้`); continue; }
+    ready.push({ file: b.file, t: +b.t, dur, as, ...(b.ink ? { ink: b.ink } : {}), ...(as === 'cover' && !b.ink && user.type?.ink !== 'light' ? { lum: await lumOf(dir, n, win?.win, dur) } : {}), src: `/work/${srcKey}/${key}/`, n, fps: job.fps, ar: +ar.toFixed(4), ...(win ? { win: win.win } : {}), ...(Number.isFinite(b.push) ? { push: b.push } : {}), ...(Number.isFinite(b.fade) ? { fade: b.fade } : {}), ...(b.span ? { span: true } : {}), ...(b.quiet ? { quiet: true } : {}) });
+  }
+  job.behind = ready;
+}
+
 // what earlier clips taught about each look that plays with the background (lib/bgmemory.mjs)
 const bgMemory = await loadMemory();
 if (!job.items) job.bgLearned = learnedLimits(bgMemory);
@@ -197,6 +342,16 @@ for (const seed of seeds) {
     if (B.passed.length) console.log(`  ระบบเลี่ยงแบบเล่นกับพื้นหลัง ${B.passed.length} จุด (${[...new Set(B.passed.flatMap(p => p.why))].map(w => (w === 'unknown' ? 'ยังไม่ได้วัด' : whyText([w]))).join(' · ')})`);
     if (B.mode === 'off' && job.bg?.shots?.some(s => s.n)) console.log('  แบบเล่นกับพื้นหลังปิดอยู่ (ค่าเริ่ม) · ให้ระบบเช็คก่อนใช้: --set background=check');
   }
+  // inserts behind the person: where each went, and whether the cut-out is likely to hold on that shot
+  for (const u of plan.style?.behind || []) console.log(u.as === 'cover' ? `  ✓ insert เต็มจอ ${at(u.t)}–${at(u.t1)} (${(u.t1 - u.t).toFixed(2)} วิ) ${basename(String(u.file))}`
+    : `  ${u.state === 'ok' ? '✓' : '⚠'} insert หลังคน ${at(u.t)}–${at(u.t1)} ${u.as === 'card' ? '(การ์ดลอย) ' : ''}${basename(String(u.file))}: ${u.state === 'ok' ? 'ช็อตนี้นิ่งพอ' : u.state === 'risky' ? `ช็อตนี้ ${whyText(u.why)} ขอบตัวคนอาจไม่เนียน ดูช่วงนี้ซ้ำ` : 'ช็อตนี้ยังไม่ได้วัด ดูช่วงนี้ซ้ำ'}`);
+  if (plan.loop) { plan.loop.src = frameUrl(0); console.log(`  ตอนจบวน: ${plan.loop.xf} วิสุดท้ายละลายกลับเป็นเฟรมแรก${plan.items.some(it => it.g === 'loop') ? ' + หัวเรื่องกลับมา' : ''}`); }
+  for (const u of plan.style?.behindSkipped || []) console.warn(`  ⚠ insert หลังคนที่ ${at(u.t)} ไม่ได้ใส่: ช็อตที่มันอยู่สั้นเกินไป (ต้องอยู่ในช็อตเดียว อย่างน้อย 0.8 วิ)`);
+  for (const u of plan.style?.mixed || []) console.warn(`  ⚠ หัวคู่ "${u.word}" ที่ ${at(u.t)} อยู่คร่อมภาพมืดกับภาพสว่าง (ภาพสว่างเริ่ม ${at(u.at)}) อ่านยากครึ่งหนึ่ง: ให้จบก่อนภาพนั้น หรือเริ่มพร้อมภาพนั้น`);
+  for (const u of plan.style?.noRoom || []) console.warn(`  ⚠ หัวคู่ "${u.word}" ที่ ${at(u.t)} ${u.why === 'cut' ? '' : 'ไม่ได้ขึ้น: '}${u.why === 'cut' ? `จบเร็วขึ้นที่ ${at(u.t1)} เพราะช็อตถัดไปหน้าคนอยู่ตรงนั้น` : u.why === 'busy' ? 'มีอย่างอื่นอยู่ตรงนั้นแล้ว (เลื่อนเวลา หรือให้อันก่อนหน้าจบเร็วขึ้น)' : 'ไม่มีที่ว่างที่ไม่ทับหน้า (ถอยภาพช็อตนี้ให้กว้างขึ้น หรือวางบนช็อตสินค้า)'}`);
+  for (const u of (plan.style?.capFace || []).slice(0, 6)) console.warn(`  ⚠ ซับเหนือหัวทับหน้าคนที่ ${at(u.t)} "${u.text}" (ให้หน้าอยู่ต่ำลงในช็อตนี้ หรือตั้ง captions.y กลับลงล่าง)`);
+  for (const u of plan.style?.labels || []) if (u.why) console.warn(`  ⚠ คำชี้ "${u.text}" ที่ ${at(u.t)} ${u.why === 'frame' ? 'ล้นขอบจอ (ขยับ x หรือลด size)' : u.why === 'face' ? 'ทับหน้าคน (ขยับ x y)' : `ซ้อนกับ "${u.with}" (ขยับ x y หรือเวลา)`}`);
+  if (plan.style?.warning) console.log(`  ${plan.style.warning.face ? '⚠' : '✓'} คำเตือนบนฉลาก ${at(plan.style.warning.t)}–${at(plan.style.warning.t1)}${plan.style.warning.face ? ' ทับหน้าคน: ให้มีภาพสินค้าเต็มจออยู่ข้างใต้ตลอดช่วงนี้' : ''}`);
   const told = { fxFailed: [], editErrors: [] };   // what went wrong on the way: the Editor Note says it under "wrong"
   if (!job.items && !isEmpty(E)) {
     const r = applyEdits(plan, E, { lib, job });
@@ -225,7 +380,7 @@ for (const seed of seeds) {
   plan.video = !!job.video; plan.cutout = !!job.cutout;
   for (const it of plan.items || []) for (const k of ['image', 'src']) if (it[k] && !/^https?:|^\//.test(it[k])) it[k] = '/plan/' + it[k];
   const name = job.items ? job.name : `${job.name}-s${seed}`;
-  const work = join(ROOT, 'work', name.replace(/[^\w.-]+/g, '_'));
+  const work = join(ROOT, 'work', job.items ? safeName(name) : `${srcKey}-s${seed}`);
   await mkdir(work, { recursive: true });
   await writeFile(join(work, 'plan.json'), JSON.stringify(plan, null, 1));
   if (plan.style) await writeFile(join(work, 'timeline.json'), JSON.stringify(timelineOf(plan, lib), null, 1));
@@ -320,14 +475,14 @@ for (const seed of seeds) {
     sound(from / fps, (to - from) / fps, aOut);
     out = resolve(opt('out') || join(outDir, `${name}${preview ? '-preview' : ''}.mp4`));
     run(FFMPEG, ['-v', 'error', '-y', '-framerate', String(fps), '-start_number', String(from), '-i', join(frames, 'o%05d.jpg'), '-i', aOut, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '192k', '-shortest',
-      '-c:v', 'libx264', '-crf', preview ? '23' : '19', '-preset', preview ? 'veryfast' : 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
+      '-c:v', 'libx264', '-crf', preview ? '23' : '19', '-preset', preview ? 'veryfast' : 'medium', '-vf', toHd, ...HD_ARGS, '-movflags', '+faststart', out]);
   } else {
     // the real render is kept as one small video file per second (work/<name>/seg). An edit changes the design in a few
     // places; only the seconds whose picture changed are drawn and encoded again, the others are reused as they are.
     const SEG = fps, segDir = join(work, 'seg'), mf = join(work, 'render.json');
     await mkdir(segDir, { recursive: true });
     // a new source (same path, other file) or another grade changes every frame: nothing of the last render is kept
-    const stamp = JSON.stringify([videoId, srcStamp, job.videoStart ?? 0, total, fps, plan.width, plan.height, SEG, 'crf19']);
+    const stamp = JSON.stringify([videoId, srcStamp, job.videoStart ?? 0, total, fps, plan.width, plan.height, SEG, 'crf19', 'hd1', ...(FONT.use ? [FONT.family] : [])]);
     const prev = existsSync(mf) ? JSON.parse(await readFile(mf, 'utf8')) : null;
     const reuse = !has('full') && prev?.stamp === stamp;
     const sp = segPlan({ ...plan, duration: total / fps }, reuse ? prev.sigs : null, SEG);
@@ -341,7 +496,7 @@ for (const seed of seeds) {
       const secs = (Date.now() - started) / 1000;
       console.log(`\r  วาด ${n} เฟรม (${todo.length}/${sp.list.length} วินาทีของคลิป${reuse ? ' · ที่เหลือใช้ของรอบก่อน' : ''}) ใน ${secs.toFixed(0)} วิ (${(n / Math.max(0.1, secs)).toFixed(1)} เฟรม/วิ, ${nW} หน้าพร้อมกัน)`);
       for (const x of todo) run(FFMPEG, ['-v', 'error', '-y', '-framerate', String(fps), '-start_number', String(x.from), '-i', join(frames, 'o%05d.jpg'), '-frames:v', String(x.to - x.from),
-        '-c:v', 'libx264', '-crf', '19', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-bf', '0', '-g', String(SEG), '-keyint_min', String(SEG), '-sc_threshold', '0', '-x264-params', 'repeat-headers=1:open-gop=0', '-f', 'h264', fileOf(x)]);
+        '-vf', toHd, ...HD_ARGS, '-c:v', 'libx264', '-crf', '19', '-preset', 'medium', '-bf', '0', '-g', String(SEG), '-keyint_min', String(SEG), '-sc_threshold', '0', '-x264-params', 'repeat-headers=1:open-gop=0', '-f', 'h264', fileOf(x)]);
     } else console.log('  ภาพไม่เปลี่ยน: ใช้ของรอบก่อนทั้งหมด (ผสมเสียงและประกอบไฟล์ใหม่)');
     const joined = join(work, 'video.h264'), { createWriteStream } = await import('node:fs');
     await new Promise((res, rej) => { const w = createWriteStream(joined); w.on('error', rej); w.on('finish', res); (async () => { for (const x of sp.list) w.write(await readFile(fileOf(x))); w.end(); })().catch(rej); });
@@ -396,6 +551,8 @@ await done(0);
 function sheetTimes(plan) {
   const ts = new Set([1.2]);
   for (const h of plan.style?.heroes || []) ts.add(+(h.t + 0.55).toFixed(2));
+  for (const b of plan.backdrops || []) { ts.add(+(b.t0 + 0.12).toFixed(2)); ts.add(+((b.t0 + b.t1) / 2).toFixed(2)); }   // an insert behind the person: half-way in, and held
+  if (plan.loop) { ts.add(+(plan.loop.t0 + plan.loop.xf / 2).toFixed(2)); ts.add(+(plan.duration - 0.04).toFixed(2)); }     // the loop ending: half-way, and the last frame
   const list = [...ts].filter(t => t < plan.duration).sort((a, b) => a - b);
   while (list.length > 12) list.splice(Math.floor(list.length / 2), 1);
   return list;

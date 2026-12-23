@@ -4,7 +4,8 @@
  "variety": 0.6,
  "seed": null,
  "safe": {
-  "bottom": 0.78
+  "bottom": 0.78,
+  "top": null
  },
  "variants": 1,
  "title": {
@@ -15,16 +16,28 @@
  "captions": {
   "on": true,
   "style": "auto",
-  "size": 50,
+  "size": 54,
   "y": 0.755,
   "maxChars": 18,
-  "yield": false
+  "yield": true,
+  "reflow": false
  },
  "hero": {
   "on": true,
   "behind": true,
   "kicker": true,
-  "topics": false
+  "topics": false,
+  "hold": null,
+  "holdMax": 9,
+  "countWords": false,
+  "kickerTitle": false,
+  "fill": false
+ },
+ "headlines": [],
+ "chapters": [],
+ "labels": [],
+ "chapter": {
+  "tag": true
  },
  "lines": "auto",
  "numbers": true,
@@ -35,7 +48,8 @@
   "on": true,
   "fx": "auto",
   "punchIn": "auto",
-  "strength": 1
+  "strength": 1,
+  "at": null
  },
  "fx": {
   "on": true,
@@ -71,6 +85,18 @@
  "ending": {
   "logo": false,
   "secs": 0.8,
-  "src": "cloverx-logo.svg"
+  "src": "cloverx-logo.svg",
+  "loop": false,
+  "loopSecs": 0.5
+ },
+ "pick": {},
+ "behind": [],
+ "warning": false,
+ "gradient": null,
+ "type": {
+  "scale": 1.15,
+  "medium": true,
+  "lift": true,
+  "ink": "auto"
  }
 }

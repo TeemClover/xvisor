@@ -387,7 +387,7 @@ export async function fixesFor(project) {
     .sort((a, b) => [...b.wrong].length - [...a.wrong].length);
   return { spots: spots.sort((a, b) => a.t - b.t), always, check: check.sort((a, b) => a.t - b.t) };
 }
-export { tapeMap, tapeLines };
+export { tapeMap, tapeLines, angleMap };
 
 // every episode DK-103 has built in a project (and DK-108 Plus outputs found for it)
 export async function scanDk103(project) {

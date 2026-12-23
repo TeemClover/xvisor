@@ -2,6 +2,7 @@
  "products": [
   {
    "id": "gus",
+   "color": "#9fd02a",
    "names": [
     "G.U.S.+",
     "GUS",
@@ -14,6 +15,7 @@
   },
   {
    "id": "protein",
+   "color": "#a9b6c6",
    "names": [
     "Protein HMB+",
     "Protein",
@@ -32,6 +34,7 @@
   },
   {
    "id": "coreduo",
+   "color": "#f0821e",
    "names": [
     "Core Duo",
     "คอร์ดูโอ้",
@@ -58,6 +61,7 @@
   },
   {
    "id": "cocoa",
+   "color": "#6b3a2a",
    "names": [
     "Cocoa Noir",
     "โกโก้"
@@ -72,6 +76,7 @@
   },
   {
    "id": "peach",
+   "color": "#f0746a",
    "names": [
     "Hakuto Peach",
     "พีช"
@@ -86,6 +91,7 @@
   },
   {
    "id": "midori",
+   "color": "#4f9a3a",
    "names": [
     "Midori",
     "มิโดริ"
@@ -96,6 +102,7 @@
   },
   {
    "id": "routinex",
+   "color": "#1f3b8f",
    "names": [
     "RoutineX",
     "Daily Routine Pack",

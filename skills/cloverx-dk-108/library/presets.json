@@ -169,6 +169,67 @@
     "premium": 2,
     "news": 1
    }
+  },
+  {
+   "id": "duo",
+   "name": "หัวคู่",
+   "icon": "✨",
+   "desc": "หัวคู่บนสุด คำเอียงไล่สีแบรนด์ค้างทั้งช่วง ซับขาวตัดบรรทัดตามวลี คำเด่นเอียงไล่สี ป้ายชื่อกระจกดำ ตัดนุ่ม ทุกอย่างออกจากเบลอ ไม่มีอะไรเด้ง (สีทอง: palette gold · เปิดเช็คพื้นหลัง = หัวคู่ไปอยู่หลังหัวคนได้ · ใส่ insert หลังคนได้)",
+   "set": {
+    "density": 0.55,
+    "variety": 0.3,
+    "title": {
+     "secs": 3.2
+    },
+    "captions": {
+     "style": "luxe",
+     "size": 76,
+     "maxChars": 20,
+     "keyFont": "same",
+     "reflow": true
+    },
+    "hero": {
+     "kicker": true,
+     "hold": "shot",
+     "holdMax": 9,
+     "countWords": true,
+     "topics": true,
+     "kickerTitle": true
+    },
+    "numbers": false,
+    "accents": false,
+    "pick": {
+     "title": [
+      "title-duo"
+     ],
+     "hero": [
+      "hero-duo",
+      "hero-duo-behind"
+     ],
+     "nametag": [
+      "tag-dark"
+     ],
+     "product": [
+      "prod-float",
+      "prod-row"
+     ]
+    },
+    "cuts": {
+     "strength": 1,
+     "punchIn": false,
+     "fx": [
+      "cut-mist"
+     ]
+    },
+    "fx": {
+     "on": false
+    },
+    "gradient": "brand"
+   },
+   "tagBoost": {
+    "premium": 3,
+    "calm": 1
+   }
   }
  ],
  "brands": {
@@ -186,7 +247,11 @@
      "#9be15d",
      "#43b649"
     ]
-   ]
+   ],
+   "gradient": [
+    "#c4f27e",
+    "#43b649"
+   ], "ink": ["#14224f", "#2f9b3d", "#176b2c"]
   },
   "routinex": {
    "name": "RoutineX",
@@ -202,7 +267,11 @@
      "#43b649",
      "#ff8a3d"
     ]
-   ]
+   ],
+   "gradient": [
+    "#c4f27e",
+    "#43b649"
+   ], "ink": ["#14224f", "#2f9b3d", "#176b2c"]
   },
   "xircle": {
    "name": "Xircle",
@@ -218,7 +287,11 @@
      "#4388fd",
      "#ffffff"
     ]
-   ]
+   ],
+   "gradient": [
+    "#a9d8ff",
+    "#4388fd"
+   ], "ink": ["#0e2148", "#2f74e6", "#1547a8"]
   },
   "cloverx": {
    "name": "CloverX",
@@ -230,7 +303,11 @@
      "#3fd37a",
      "#4388fd"
     ]
-   ]
+   ],
+   "gradient": [
+    "#a9d8ff",
+    "#4388fd"
+   ], "ink": ["#0e2148", "#2f74e6", "#1547a8"]
   },
   "lucky": {
    "name": "LUCKY",
@@ -246,6 +323,10 @@
      "#3fd37a",
      "#ffd166"
     ]
+   ],
+   "gradient": [
+    "#ffe08a",
+    "#3fd37a"
    ]
   },
   "john": {
@@ -254,7 +335,21 @@
     [
      "#ff3b30"
     ]
+   ],
+   "gradient": [
+    "#ff9d8f",
+    "#ff3b30"
    ]
   }
+ },
+ "palettes": {
+  "gold": [
+   "#f5dfae",
+   "#b98548"
+  ],
+  "silver": [
+   "#ffffff",
+   "#b9c2cc"
+  ]
  }
 }

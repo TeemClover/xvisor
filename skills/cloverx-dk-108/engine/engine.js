@@ -1,6 +1,8 @@
 // DK-108 engine: draws one frame at time t from a plan. Deterministic (no CSS transitions, no clocks):
 // the same plan and t always give the same picture, so headless Chrome can capture frame by frame.
-// Layers, back to front: bg (colour fields) · base (video frame) · behind (text the person stands in front of)
+// Layers, back to front: bg (colour fields) · base (video frame) · backdrop (an insert shown behind the person, or
+// over the whole picture: plan.backdrops) · behind (text the person stands in front of) · person · loop (the clip's
+// first frame melting in at the very end: plan.loop)
 // · person (the person cut out of the frame with MediaPipe) · front (text over everything) · fx (grain, vignette).
 
 const $ = id => document.getElementById(id);
@@ -45,11 +47,15 @@ function loadImage(url) {
 function life(it, t) {
   const t0 = it.t0 ?? 0, t1 = it.t1 ?? P.duration + 1;
   const inDur = it.inDur ?? 0.35, outDur = it.outDur ?? (it.out === 'blur' ? 0.4 : 0.22);
+  // times are kept to 3 decimals: a cut written as 16.567 is a hair after its own frame (497 = 16.56667). So both ends are met with a
+  // third of a frame to spare. It comes in with its picture, and out 'cut' = it leaves with it: the frame that falls on t1 already shows the
+  // next one (23 ธ.ค. 2569: for one frame a light's dark sheet, a drawing of 28 packs and a list lay over the speaker's face at seven cuts)
+  const near = 0.3 / (P.fps || 30);
   return {
-    visible: t >= t0 && t < t1 + outDur,
-    pin: clamp((t - t0) / inDur),
+    visible: t >= t0 - near && t < (it.out === 'cut' ? t1 - near : t1 + outDur),
+    pin: inDur <= 0.01 ? Number(t >= t0 - near) : clamp((t - t0) / inDur),   // no way in at all: there from its very first frame (the opening headline, and with it the clip's first picture)
     pout: it.t1 == null ? 0 : clamp((t - t1) / outDur),
-    local: t - t0,
+    local: Math.max(0, t - t0),
   };
 }
 
@@ -67,10 +73,19 @@ const words = s => [...new Intl.Segmenter('th', { granularity: 'word' }).segment
   if (last && p.trim() && last.trim() && !TH.test(p) && !TH.test(last)) out[out.length - 1] = last + p; else out.push(p);
   return out;
 }, []);
-// Thai is always set in Kanit (no loops): a looped Thai serif reads badly on a phone and sinks into the picture (Teem
+// Thai is always set in Kanit (no loops): a looped Thai serif reads badly on a phone and sinks into the picture (ทีม
 // 14 ธ.ค. 2569). The serif stays for Latin-only text ("Core Duo", "G.U.S.+").
+// The company's own typeface: when the page is told one (the name in window.DK_FONT, set by the renderer after
+// it has added the @font-face rules; lib/assets.mjs brandFont) every text is set in it, the serif included: the
+// company's work uses one typeface (ทีม 17 ธ.ค. 2569). Its faces are size-adjusted to stand where Kanit stands,
+// so no look changes its layout. No quotes in the list: it also goes inside style="…" attributes.
 const THAI = /[\u0E00-\u0E7F]/;
-function fontOf(it) { return it.font === 'serif' && !THAI.test(it.text ?? '') ? 'Trirong, "Noto Serif Thai", serif' : 'Kanit, sans-serif'; }
+const FAM = () => (window.DK_FONT ? `${window.DK_FONT}, ` : '') + 'Kanit, sans-serif';
+// type (settings "type"): scale = every text size × this (ทีม 18 ธ.ค. 2569: ตัวใหญ่ขึ้นหน่อยทุกคลิป) · medium = every
+// text in the company face's Medium (its Med file covers weights 100–700, lib/assets.mjs), only with the house font
+let TS = 1;
+const SZ = v => v * TS;
+function fontOf(it) { return it.font === 'serif' && !window.DK_FONT && !THAI.test(it.text ?? '') ? 'Trirong, "Noto Serif Thai", serif' : FAM(); }
 
 // Reveal from below while keeping the paint area above the line box open for Thai marks.
 function revealWord(span, progress, scale = 1) {
@@ -79,22 +94,59 @@ function revealWord(span, progress, scale = 1) {
   span.style.transform = `translateY(${shift}%) scale(${scale})`;
 }
 
+// the shadow of gradient text. shade 'soft' = a dark glow that hugs the letters, so a light gold word still reads on a
+// bright wall without a dark band over the picture (mood "duo")
+const gradShadow = it => (it.shade === 'soft' ? 'drop-shadow(0 0 26px rgba(0,0,0,.5)) drop-shadow(0 4px 9px rgba(0,0,0,.42))' : 'drop-shadow(0 6px 22px rgba(0,0,0,.28))');
+const SKEW = -9;   // italic: Kanit ships upright only, so slanted text is skewed
+
+// ---------- letters over a bright picture ----------
+// White letters on a white pack cannot be read with the soft shadow that is right in a dark room. Each text in front looks at
+// the picture right under it (the very pixels of this frame: clip, insert, loop) and gets as much more shadow as it needs:
+// nothing on a dark picture, a close dark edge with a wide soft glow on a white one, never a band over the picture. It
+// comes from the frame alone, so a second drawn again later looks the same. Off: settings type.lift = false (22 ธ.ค. 2569)
+let lightProbe = null;
+function lightUnder(node) {   // 0 = dark … 1 = bright all over
+  if (P?.type?.lift === false || !P?.video) return 0;
+  const s = $('stage').getBoundingClientRect(), r = node.getBoundingClientRect(), k = W / (s.width || W);
+  const x = (r.left - s.left) * k, y = (r.top - s.top) * k, w = r.width * k, h = r.height * k;
+  if (!(w > 8 && h > 8)) return 0;
+  lightProbe ??= Object.assign(document.createElement('canvas'), { width: 64, height: 16 });
+  const g = lightProbe.getContext('2d', { willReadFrequently: true });
+  try {
+    for (const id of ['base', 'backdrop', 'person', 'loop']) { const c = $(id); if (c?.width && !(id === 'person' && Number(c.style.opacity || 1) < 0.5)) g.drawImage(c, x, y, w, h, 0, 0, 64, 16); }
+    const d = g.getImageData(0, 0, 64, 16).data; let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2] > 150) n++;
+    return clamp((n / 1024 - 0.1) / 0.4);
+  } catch { return 0; }   // a video from another site in the web preview cannot be read
+}
+const a3 = v => +v.toFixed(3);
+const liftText = k => (k > 0.02 ? `, 0 0 3px rgba(0,0,0,${a3(0.62 * k)}), 0 1px 9px rgba(0,0,0,${a3(0.5 * k)}), 0 0 32px rgba(0,0,0,${a3(0.55 * k)})` : '');
+const liftDrop = k => (k > 0.02 ? ` drop-shadow(0 0 2.5px rgba(0,0,0,${a3(0.6 * k)})) drop-shadow(0 0 15px rgba(0,0,0,${a3(0.42 * k)}))` : '');
+
+// Dark ink (it.ink, ln.ink = 'dark', decided by the designer: setInk in lib/stylist.mjs): on a bright product shot the letters are
+// the brand's dark colour and the key phrase its deep one, with a breath of light around them instead of a shadow.
+const HALO = '0 0 2px rgba(255,255,255,.4), 0 0 20px rgba(255,255,255,.42)';
+const HALO_DROP = 'drop-shadow(0 0 1.5px rgba(255,255,255,.45)) drop-shadow(0 0 12px rgba(255,255,255,.4))';
+const inked = it => it.ink === 'dark' && !it.box && !it.glow && !it.stroke;
+const DARKER = { ink: 'dark', accent: 'deep', accent2: 'deep2' };
+const tone = (it, c) => (inked(it) ? DARKER[c] ?? c : c);
+
 function makeText(it) {
   const el = document.createElement('div');
   el.className = 'it';
   el.style.fontFamily = fontOf(it);
-  el.style.fontSize = (it.size ?? 90) + 'px';
+  el.style.fontSize = SZ(it.size ?? 90) + 'px';
   el.style.fontWeight = it.weight ?? 800;
-  el.style.color = col(it.color ?? 'ink');
+  el.style.color = col(tone(it, it.color ?? 'ink'));
   el.style.letterSpacing = (it.tracking ?? -0.02) + 'em';
   el.style.lineHeight = it.lineHeight ?? 1.12;
-  if (it.shadow !== false && !it.box) el.style.textShadow = it.shadow || '0 4px 22px rgba(0,0,0,.42)';
+  if (it.shadow !== false && !it.box) el.style.textShadow = inked(it) ? HALO : it.shadow || '0 4px 22px rgba(0,0,0,.42)';
   if (it.stroke) { el.style.color = 'transparent'; el.style.webkitTextStroke = `${it.stroke}px ${col(it.strokeColor ?? it.color ?? 'ink')}`; el.style.textShadow = 'none'; }
   if (it.glow) { const c = col(it.glow === true ? (it.color ?? 'accent') : it.glow); el.style.textShadow = `0 0 .08em #fff, 0 0 .25em ${c}, 0 0 .6em ${c}, 0 0 1.2em ${c}`; }
   if (it.fill === 'gradient') {
     // gradient text: a span inside takes the clip so the outer element can still carry transforms
     el.style.textShadow = 'none';
-    el.style.filter = 'drop-shadow(0 6px 22px rgba(0,0,0,.28))';
+    el.style.filter = inked(it) ? HALO_DROP : gradShadow(it);
   }
   if (it.opacity != null) el.dataset.op = it.opacity;
   if (it.box) {
@@ -123,9 +175,11 @@ function makeText(it) {
     });
   } else el.textContent = it.text;
   if (it.fill === 'gradient') {
-    const g = `linear-gradient(${it.gradAngle ?? 100}deg, ${col(it.color ?? 'accent')}, ${col(it.color2 ?? 'accent2')})`;
+    const g = `linear-gradient(${it.gradAngle ?? 100}deg, ${col(tone(it, it.color ?? 'accent'))}, ${col(tone(it, it.color2 ?? 'accent2'))})`;
     const targets = it._chars || [el];
     for (const s of targets) { s.style.backgroundImage = g; s.style.webkitBackgroundClip = 'text'; s.style.backgroundClip = 'text'; s.style.color = 'transparent'; }
+    // the gradient is only painted inside the element's box: open the box for tone marks above, tails below and the slant
+    if (it.italic && !it._chars) { el.style.padding = '.34em .16em .22em'; el.dataset.pad = '1'; }
   }
   if (it.cursor) { const c = document.createElement('span'); c.className = 'ch'; c.textContent = '▍'; c.style.color = col('accent'); c.style.marginLeft = '.05em'; el.appendChild(c); it._cursor = c; }
   place(el, it);
@@ -136,13 +190,25 @@ function makeText(it) {
 
 const BUILD = {
   text: makeText,
+  // the "you are here" pill of a clip told in numbered parts: a dot in the part's own colour, then "2/3 Core Duo" in dark ink on white
+  chip(it) {
+    const el = document.createElement('div'), pill = document.createElement('div'), dot = document.createElement('span');
+    el.className = 'it';
+    el.style.fontFamily = fontOf(it); el.style.fontSize = SZ(it.size ?? 32) + 'px'; el.style.fontWeight = it.weight ?? 600;
+    pill.style.cssText = `display:flex;align-items:center;gap:.44em;line-height:1.12;white-space:pre;color:${col('dark')};background:rgba(255,255,255,.94);border-radius:2em;padding:.36em .84em .4em .64em;box-shadow:0 6px 24px rgba(8,14,30,.18)`;
+    dot.style.cssText = `flex:none;width:.52em;height:.52em;border-radius:50%;background:${col(it.dot ?? 'accent2')}`;
+    pill.append(dot, document.createTextNode(it.text)); el.appendChild(pill);
+    place(el, it);
+    el.style.transformOrigin = it.anchor === 'left' ? '0% 50%' : it.anchor === 'right' ? '100% 50%' : '50% 50%';
+    return el;
+  },
   count(it) { const el = makeText({ ...it, text: String(it.to) }); return el; },
   note(it) {
     const el = document.createElement('div');
     el.className = 'it';
     el.style.whiteSpace = 'normal';
     el.style.width = (it.width ?? 0.7) * W + 'px';
-    el.style.fontSize = (it.size ?? 26) + 'px';
+    el.style.fontSize = SZ(it.size ?? 26) + 'px';
     el.style.fontWeight = it.weight ?? 400;
     el.style.lineHeight = 1.4;
     el.style.color = col(it.color ?? 'ink');
@@ -158,7 +224,7 @@ const BUILD = {
     el.style.display = 'flex';
     el.style.alignItems = 'flex-start';
     el.style.gap = '0.32em';
-    el.style.fontSize = (it.size ?? 64) + 'px';
+    el.style.fontSize = SZ(it.size ?? 64) + 'px';
     const lead = `<span style="font-weight:700;color:${col('ink')};margin-right:.3em">${it.lead ?? ''}</span>`;
     const key = `<span style="display:inline-flex;flex-direction:column;align-items:flex-start;line-height:.95">
       <span style="font-weight:900;color:${col('accent')};transform:skewX(-10deg);display:inline-block">${it.key ?? ''}</span>
@@ -170,18 +236,50 @@ const BUILD = {
   },
   ring(it) {
     // text running round a circle (e.g. round the head); repeats the text to fill the circumference
-    const r = it.r ?? 220, size = it.size ?? 54;
+    const r = it.r ?? 220, size = SZ(it.size ?? 54);
     const el = document.createElement('div');
     el.className = 'it';
     const id = 'ring' + Math.random().toString(36).slice(2);
     const circ = 2 * Math.PI * r;
     el.innerHTML = `<svg width="${2 * r}" height="${2 * r}" viewBox="${-r} ${-r} ${2 * r} ${2 * r}">
       <defs><path id="${id}" d="M 0 ${-r} A ${r} ${r} 0 1 1 -0.01 ${-r}"/></defs>
-      <g class="rot"><text font-family="Kanit" font-weight="${it.weight ?? 900}" font-size="${size}" fill="${col(it.color ?? 'accent')}" letter-spacing="2">
+      <g class="rot"><text font-family="${FAM()}" font-weight="${it.weight ?? 900}" font-size="${size}" fill="${col(it.color ?? 'accent')}" letter-spacing="2">
       <textPath href="#${id}" textLength="${circ - 4}" lengthAdjust="spacing">${it.text}</textPath></text></g></svg>`;
     el.style.left = ((it.x ?? 0.5) * W - r) + 'px';
     el.style.top = ((it.y ?? 0.3) * H - r) + 'px';
     it._g = el.querySelector('.rot');
+    return el;
+  },
+  // one small white pack for every day (stylist dayPacks); the packs of a set with stick: true have a stick in the brand colour coming out
+  days(it) {
+    const el = document.createElement('div'), cols = it.cols, rows = Math.ceil(it.n / cols), step = (it.w * W) / cols, pw = Math.round(step * 0.72), ph = Math.round(pw * 1.2), high = Math.round(ph * 1.5), rad = Math.round(pw * 0.1);
+    el.className = 'it';
+    el.style.left = it.x * W - (it.w * W) / 2 + 'px'; el.style.top = it.y * H - (rows * high) / 2 + 'px'; el.style.width = it.w * W + 'px'; el.style.height = rows * high + 'px';
+    const seen = it.sets.map(() => 0); it._cells = [];
+    for (let i = 0; i < it.n; i++) {
+      const s = it.sets.findIndex(s => i + 1 >= s.from && (i + 1 - s.from) % s.every === 0), cell = document.createElement('div'), ghost = document.createElement('div'), pack = document.createElement('div'), body = document.createElement('div');
+      cell.style.cssText = `position:absolute;width:${pw}px;height:${ph}px;left:${Math.round((i % cols + 0.5) * step - pw / 2)}px;top:${Math.floor(i / cols) * high + (high - ph)}px`;
+      ghost.style.cssText = `position:absolute;inset:0;border-radius:${rad}px;border:2px solid rgba(120,134,164,.42);box-sizing:border-box`;
+      pack.style.cssText = 'position:absolute;inset:0';
+      // the pack: white paper with a pressed seam at the top
+      body.style.cssText = `position:absolute;inset:0;border-radius:${rad}px;background:linear-gradient(180deg,#e7ecf4 0,#e7ecf4 ${Math.round(ph * 0.11)}px,#fff ${Math.round(ph * 0.11)}px,#f6f8fc 100%);box-shadow:0 ${Math.round(ph * 0.05)}px ${Math.round(ph * 0.17)}px rgba(18,32,74,.22),inset 0 0 0 1px rgba(18,32,74,.10)`;
+      let stick = null;
+      if (it.sets[s]?.stick) { stick = document.createElement('div'); stick.style.cssText = `position:absolute;left:${Math.round(pw * 0.31)}px;top:0;width:${Math.round(pw * 0.38)}px;height:${Math.round(ph * 0.8)}px;border-radius:${Math.round(pw * 0.05)}px;background:linear-gradient(180deg,${col('accent')},${col('accent2')});box-shadow:0 2px 8px rgba(18,32,74,.2)`; pack.append(stick); }
+      pack.append(body); cell.append(ghost, pack); el.append(cell);
+      if (stick) { const mark = document.createElement('div'); mark.style.cssText = `position:absolute;left:${Math.round(pw * 0.22)}px;right:${Math.round(pw * 0.22)}px;bottom:${Math.round(ph * 0.16)}px;height:${Math.round(ph * 0.07)}px;border-radius:9px;background:${col('accent2')}`; body.append(mark); }
+      it._cells.push({ ghost, pack, stick, s, k: s >= 0 ? seen[s]++ : 0, ph });
+    }
+    return el;
+  },
+  spot(it) {   // the picture goes dim except for one lit box (stylist spotLights)
+    const el = document.createElement('div');
+    el.className = 'it';
+    el.style.borderRadius = (it.r ?? 14) + 'px';
+    // one line of a label: a crisp box. A whole row of things (over an eighth of the height): the light has a soft edge, drawn as a
+    // dark sheet over the frame that opens where the light is (UPDATE.spot)
+    it._wide = Math.max(...it.keys.map(k => k.h)) > 0.125;
+    if (it._wide) { el.style.borderRadius = '0'; el.style.left = el.style.top = '0'; el.style.width = W + 'px'; el.style.height = H + 'px'; el.style.background = `rgba(7,11,28,${it.dim ?? 0.66})`; }
+    else el.style.boxShadow = `0 0 0 ${W + H}px rgba(7,11,28,${it.dim ?? 0.66})`;
     return el;
   },
   bar(it) {
@@ -219,7 +317,7 @@ const BUILD = {
         if (joins || (u && !last.w.trim() && u.length > 1 && w.k)) u.push(w); else units.push([w]);
       }
       // split long lines into chunks of ≤ max characters, one line on screen at a time
-      const chunks = [], oneSpan = it.style === 'highlight' || it.style === 'word';
+      const chunks = [], oneSpan = it.style === 'highlight' || it.style === 'word' || it.style === 'luxe';
       let cur = [], curLen = 0;
       for (const u of units) {
         const text = u.map(x => x.w).join('');
@@ -231,25 +329,32 @@ const BUILD = {
       if (cur.length) chunks.push(cur);
       chunks.forEach((ch, ci) => {
         const t0 = ci === 0 ? ln.t0 : ch[0].t, t1 = ci === chunks.length - 1 ? ln.t1 : chunks[ci + 1][0].t;
-        const line = document.createElement('div');
+        const line = document.createElement('div'), dk = ln.ink === 'dark' && it.style !== 'box' && it.style !== 'glass';
         line.style.cssText = 'position:absolute;left:0;top:0;white-space:pre;display:none';
+        if (ln.y != null) line.style.top = (ln.y - (it.y ?? 0.5)) * H + 'px';   // a line that stands somewhere else (away from the label warning)
+        if (dk) { line.style.color = col('dark'); line.style.textShadow = HALO; }
         const spans = ch.map(w => {
           const wrap = document.createElement('span'); wrap.className = 'ch';
           if ((it.style ?? 'premium') === 'premium') wrap.style.verticalAlign = 'top';
           const s2 = document.createElement('span'); s2.className = 'ch'; s2.textContent = w.w;
           const isKey = !!(w.k && w.w.trim());
-          if (isKey) { s2.style.color = col('accent'); if (it.keyFont !== 'same' && it.style !== 'highlight' && !THAI.test(w.w)) { s2.style.fontFamily = 'Trirong, serif'; s2.style.fontWeight = 800; } }
+          if (isKey && it.style === 'luxe') {
+            // the key phrase: brand gradient, slanted, bigger. The box is opened so Thai marks and the slant stay inside the paint area
+            Object.assign(s2.style, { backgroundImage: `linear-gradient(100deg, ${col(dk ? 'deep' : 'accent')}, ${col(dk ? 'deep2' : 'accent2')})`, webkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', fontWeight: 700,
+              fontSize: (it.keyScale ?? 1.22) + 'em', padding: '.34em .14em .22em', margin: '-.34em -.02em -.22em', textShadow: 'none', transform: `skewX(${SKEW}deg)` });
+            wrap.style.verticalAlign = 'baseline';
+          } else if (isKey) { s2.style.color = col(dk ? 'deep' : 'accent'); if (it.keyFont !== 'same' && it.style !== 'highlight' && !window.DK_FONT && !THAI.test(w.w)) { s2.style.fontFamily = 'Trirong, serif'; s2.style.fontWeight = 800; } }
           wrap.appendChild(s2); line.appendChild(wrap);
           return { s: s2, at: Math.max(t0, w.t), key: isKey };
         });
         el.appendChild(line);
-        it._lines.push({ el: line, t0, t1, spans });
+        it._lines.push({ el: line, t0, t1, spans, dk, cutIn: ci === 0 && !!ln.cutIn, cutOut: ci === chunks.length - 1 && !!ln.cutOut });
       });
     }
-    el.style.fontSize = (it.size ?? 54) * (it.style === 'word' ? 1.7 : 1) + 'px';
-    el.style.fontWeight = it.weight ?? (it.style === 'word' ? 900 : 700);
+    el.style.fontSize = SZ(it.size ?? 54) * (it.style === 'word' ? 1.7 : 1) + 'px';
+    el.style.fontWeight = it.weight ?? (it.style === 'word' ? 900 : it.style === 'luxe' ? 500 : 700);
     el.style.color = col(it.color ?? 'ink');
-    el.style.textShadow = '0 3px 14px rgba(0,0,0,.45)';
+    el.style.textShadow = it.style === 'luxe' ? '0 2px 5px rgba(0,0,0,.5), 0 4px 20px rgba(0,0,0,.42)' : '0 3px 14px rgba(0,0,0,.45)';
     return el;
   },
   image(it) {
@@ -274,7 +379,7 @@ const BUILD = {
     if (it.label && it.card) {
       const l = document.createElement('div');
       l.textContent = it.label;
-      l.style.cssText = `font:800 ${it.labelSize ?? 44}px Kanit;color:${col('ink')};text-align:center;margin-top:14px;letter-spacing:-.01em`;
+      l.style.cssText = `font:800 ${it.labelSize ?? 44}px ${FAM()};color:${col('ink')};text-align:center;margin-top:14px;letter-spacing:-.01em`;
       el.appendChild(l);
     }
     place(el, it);
@@ -317,12 +422,19 @@ const BUILD = {
     const el = document.createElement('div');
     el.className = 'it';
     const look = it.look ?? 'line';
-    const name = `<div class="nt-name" style="font:800 ${it.size ?? 58}px Kanit;letter-spacing:-.01em;line-height:1.1">${it.name ?? ''}</div>`;
-    const role = it.role ? `<div class="nt-role" style="font:500 ${(it.size ?? 58) * 0.52}px Kanit;opacity:.9;margin-top:.2em;line-height:1.2">${it.role}</div>` : '';
+    const name = `<div class="nt-name" style="font:800 ${SZ(it.size ?? 58)}px ${FAM()};letter-spacing:-.01em;line-height:1.1">${it.name ?? ''}</div>`;
+    const role = it.role ? `<div class="nt-role" style="font:500 ${SZ(it.size ?? 58) * 0.52}px ${FAM()};opacity:.9;margin-top:.2em;line-height:1.2">${it.role}</div>` : '';
     el.style.textAlign = 'left';
     el.style.color = col('ink');
     if (look === 'line') { el.innerHTML = `<div style="border-left:8px solid ${col('accent')};padding:.1em 0 .1em 26px">${name}${role}</div>`; el.style.textShadow = '0 3px 16px rgba(0,0,0,.45)'; }
     if (look === 'glass') el.innerHTML = `<div style="padding:22px 34px 24px;border-radius:28px;background:rgba(255,255,255,.14);backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.3)">${name}${role}</div>`;
+    // dark glass (mood "duo"): a card with a brand-colour rule and the role in the brand tint · pill = one line, name then role
+    const tint = `linear-gradient(180deg, ${col('accent')}, ${col('accent2')})`, sz = SZ(it.size ?? 58);
+    if (look === 'dark') el.innerHTML = `<div style="display:inline-flex;align-items:stretch;gap:${sz * 0.26}px;padding:${sz * 0.22}px ${sz * 0.42}px ${sz * 0.26}px ${sz * 0.3}px;border-radius:${sz * 0.34}px;background:rgba(20,17,13,.52);backdrop-filter:blur(18px) saturate(1.2);border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 40px rgba(0,0,0,.22)">
+      <div style="width:${Math.max(5, sz * 0.1)}px;border-radius:9px;background:${tint}"></div>
+      <div><div class="nt-name" style="font:700 ${sz * 0.82}px ${FAM()};letter-spacing:-.01em;line-height:1.12">${it.name ?? ''}</div>${it.role ? `<div class="nt-role" style="font:500 ${sz * 0.46}px ${FAM()};color:${col('accent')};margin-top:.16em;line-height:1.2">${it.role}</div>` : ''}</div></div>`;
+    if (look === 'pill') el.innerHTML = `<div style="display:inline-flex;align-items:baseline;gap:${sz * 0.22}px;padding:${sz * 0.16}px ${sz * 0.46}px ${sz * 0.2}px;border-radius:99px;background:rgba(20,17,13,.5);backdrop-filter:blur(16px);border:1px solid ${col('accent')}66">
+      <span style="font:700 ${sz * 0.5}px ${FAM()};color:${col('accent')}">•</span><span class="nt-name" style="font:700 ${sz * 0.6}px ${FAM()};letter-spacing:-.01em">${it.name ?? ''}</span>${it.role ? `<span class="nt-role" style="font:500 ${sz * 0.46}px ${FAM()};color:${col('accent')}">${it.role}</span>` : ''}</div>`;
     if (look === 'chip') el.innerHTML = `<div style="display:inline-block;background:${col('accent')};color:${isLight(col('accent')) ? '#141414' : '#fff'};padding:.08em .45em .14em;border-radius:.25em">${name}</div>${role ? `<div style="text-shadow:0 3px 14px rgba(0,0,0,.5);margin-top:10px">${role}</div>` : ''}`;
     place(el, it);
     return el;
@@ -375,7 +487,7 @@ const BUILD = {
         const mg = mc.getContext('2d'), mid = mg.createImageData(mw, mh);
         let center = 0;
         for (let y = Math.floor(mh * 0.4); y < mh * 0.6; y++) for (let x = Math.floor(mw * 0.4); x < mw * 0.6; x++) center += f[y * mw + x];
-        const inv = center / (mw * mh * 0.04) < 0.5;
+        const inv = MASK_IS_BACKGROUND;
         for (let i = 0; i < f.length; i++) mid.data[i * 4 + 3] = (inv ? 1 - f[i] : f[i]) * 255;
         mg.putImageData(mid, 0, 0);
         const k = document.createElement('canvas'); k.width = cw; k.height = ch;
@@ -412,6 +524,7 @@ const UPDATE = {
     else if (a === 'blur') { tr += ` scale(${lerp(1.25, 1, E.out(p))})`; op = E.out(p); blur = lerp(24, 0, E.out(p)); }
     else if (a === 'flip') { tr = `perspective(1200px) ${tr} rotateX(${lerp(-95, 0, E.back(p))}deg)`; op = clamp(p * 3); }
     else if (a === 'fade') { op = E.out(p); }
+    else if (a === 'soft') { tr += ` scale(${lerp(1.05, 1, E.out(p))})`; op = E.out(p); blur = lerp(16, 0, E.out(p)); }   // out of a blur, no bounce (mood "duo")
     else if (a === 'mask' || a === 'words') {
       const stag = it.stagger ?? 0.07;
       it._chars.forEach((s2, i) => {
@@ -446,9 +559,13 @@ const UPDATE = {
       else if (o === 'cut') op = 0;
       else op *= 1 - L.pout;
     }
+    if (it.italic) tr += ` skewX(${SKEW}deg)`;
     el.style.transform = tr;
     el.style.opacity = op * (it.opacity ?? 1);
-    const base = it.fill === 'gradient' ? 'drop-shadow(0 6px 22px rgba(0,0,0,.28))' : '';
+    const plain = (it.type === 'text' || it.type === 'count' || it.type === 'title') && it.layer !== 'behind' && !it.box && !it.glow && !it.stroke && it.shadow !== false;
+    const dk = inked(it), k = plain && !dk ? lightUnder(el) : 0;
+    if (plain && !dk && it.fill !== 'gradient') el.style.textShadow = (it.shadow || '0 4px 22px rgba(0,0,0,.42)') + liftText(k);
+    const base = it.fill !== 'gradient' ? '' : dk ? HALO_DROP : gradShadow(it) + liftDrop(k);
     el.style.filter = blur ? `blur(${blur}px) ${base}` : base;
   },
   shape(el, it, t) {
@@ -463,7 +580,7 @@ const UPDATE = {
     else if (it.kind === 'halo') { tr += ` scale(${lerp(0.5, 1, E.out(p)) * (1 + Math.sin(L.local * 2.4) * 0.04)})`; el.style.opacity = 0.55 * E.out(p) * fade; }
     el.style.transform = tr;
   },
-  nametag(el, it, t) { UPDATE.text(el, { ...it, anim: it.anim ?? (it.look === 'chip' ? 'slide' : 'rise'), from: 'left' }, t); },
+  nametag(el, it, t) { UPDATE.text(el, { ...it, anim: it.anim ?? (it.look === 'chip' ? 'slide' : it.look === 'dark' || it.look === 'pill' ? 'soft' : 'rise'), from: 'left' }, t); },
   count(el, it, t) {
     const L = life(it, t);
     const p = clamp(L.local / (it.countDur ?? 0.6));
@@ -477,27 +594,55 @@ const UPDATE = {
     el.style.transform = `translate(${anchorShift(it)},-50%)`;
     el.style.opacity = 0.9 * E.out(L.pin) * (1 - L.pout);
   },
+  chip(el, it, t) { UPDATE.text(el, { ...it, anim: it.anim ?? 'soft' }, t); },
   title(el, it, t) { UPDATE.text(el, { ...it, anim: it.anim ?? 'slide' }, t); },
   image(el, it, t) { UPDATE.text(el, { ...it, anim: it.anim ?? 'pop' }, t); },
   caption(el, it, t) {
     if (it.mute?.some(([a, b]) => t >= a && t < b)) { el.style.display = 'none'; return; }   // a whole-frame scene is on
-    const st = it.style ?? 'premium', gap = 0.06;
+    const st = it.style ?? 'premium', gap = 0.06, FR = 0.3 / (P.fps || 30);   // FR: a third of a frame, for a time that was rounded
     let any = false;
     it._lines.forEach((ln, li) => {
       // only one line at a time: the blur-out is cut short when the next line follows straight away
       const next = it._lines[li + 1], room = next ? next.t0 - ln.t1 : 9;
-      const outDur = st === 'premium' ? clamp(room, 0, 0.35) : 0;
-      const on = t >= ln.t0 - 0.02 && t < ln.t1 + (st === 'premium' ? outDur : gap) && !(next && t >= next.t0 - 0.02);
+      const outDur = st === 'premium' && !ln.cutOut ? clamp(room, 0, 0.35) : 0;
+      if (st === 'luxe') {
+        // one white line; the next line fades in on the same spot while this one blurs away (they overlap for 0.12 s).
+        // The whole line is laid out from the start, so nothing shifts when the key phrase comes in as it is said.
+        // Where the picture changes in one frame (cutIn / cutOut, set by linesAtChanges) the lines swap in that same frame.
+        const hard = ln.cutOut || next?.cutIn, XF = hard ? 0 : 0.12, cut = next ? next.t0 - (next.cutIn ? FR : 0.02) : Infinity, end = Math.min(ln.cutOut ? ln.t1 - FR : ln.t1 + 0.22, cut + XF);
+        const on = t >= ln.t0 - (ln.cutIn ? FR : 0.02) && t < end;
+        ln.el.style.display = on ? '' : 'none';
+        if (!on) return;
+        any = true;
+        const pin = ln.cutIn ? 1 : E.out(clamp((t - ln.t0 + 0.02) / 0.14)), pout = XF && t >= cut ? clamp((t - cut) / XF) : clamp((t - ln.t1) / 0.22);
+        ln.el.style.transform = 'translate(-50%,-50%)';
+        const lit = ln.dk ? 0 : lightUnder(ln.el);
+        if (!ln.dk) ln.el.style.textShadow = lit > 0.02 ? '0 2px 5px rgba(0,0,0,.5), 0 4px 20px rgba(0,0,0,.42)' + liftText(lit) : '';
+        ln.el.style.opacity = pin * (1 - pout);
+        ln.el.style.filter = pout > 0 ? `blur(${(pout * 10).toFixed(1)}px)` : pin < 1 ? `blur(${((1 - pin) * 5).toFixed(1)}px)` : '';
+        // plain words before the key phrase are there from the start; the key phrase comes in when it is said, and the
+        // plain words after it come with it (a line never shows with a hole in its middle)
+        let gate = null;
+        ln.spans.forEach((w, i) => {
+          if (w.key) gate = i === 0 && ln.cutIn ? -9 : w.at;   // a line that opens on its key phrase comes in whole with the picture
+          const q = gate == null ? 1 : E.out(clamp((t - gate + 0.04) / 0.13));
+          w.s.style.opacity = q;
+          if (w.key) w.s.style.filter = `${q < 1 ? `blur(${((1 - q) * 6).toFixed(1)}px) ` : ''}${ln.dk ? HALO_DROP : `drop-shadow(0 2px 5px rgba(0,0,0,.5)) drop-shadow(0 4px 16px rgba(0,0,0,.35))${liftDrop(lit)}`}`;
+        });
+        return;
+      }
+      const on = t >= ln.t0 - (ln.cutIn ? FR : 0.02) && t < (ln.cutOut ? ln.t1 - FR : ln.t1 + (st === 'premium' ? outDur : gap)) && !(next && t >= next.t0 - (next.cutIn ? FR : 0.02));
       ln.el.style.display = on ? '' : 'none';
       if (!on) return;
       any = true;
       ln.el.style.transform = 'translate(-50%,-50%)';
+      if (st !== 'box' && st !== 'glass' && !ln.dk) { const lit = lightUnder(ln.el); ln.el.style.textShadow = lit > 0.02 ? '0 3px 14px rgba(0,0,0,.45)' + liftText(lit) : ''; }
       const pout = outDur > 0 ? clamp((t - ln.t1) / outDur) : 0;
       ln.el.style.filter = pout > 0 ? `blur(${pout * 14}px)` : '';
       ln.el.style.opacity = 1 - pout;
       if (st === 'box') { ln.el.style.background = 'rgba(10,12,16,.42)'; ln.el.style.backdropFilter = 'blur(14px)'; ln.el.style.padding = '.18em .5em .24em'; ln.el.style.borderRadius = '.4em'; }
       if (st === 'glass') { ln.el.style.background = 'rgba(255,255,255,.16)'; ln.el.style.backdropFilter = 'blur(16px) saturate(1.3)'; ln.el.style.border = '1px solid rgba(255,255,255,.3)'; ln.el.style.padding = '.16em .55em .22em'; ln.el.style.borderRadius = '1em'; }
-      if (st === 'minimal' || st === 'glass') { const q = clamp((t - ln.t0 + 0.02) / 0.22); ln.el.style.opacity = E.out(q) * (1 - pout); ln.el.style.transform = `translate(-50%,-50%) translateY(${lerp(10, 0, E.out(q))}px)`; }
+      if (st === 'minimal' || st === 'glass') { const q = ln.cutIn ? 1 : clamp((t - ln.t0 + 0.02) / 0.22); ln.el.style.opacity = E.out(q) * (1 - pout); ln.el.style.transform = `translate(-50%,-50%) translateY(${lerp(10, 0, E.out(q))}px)`; }
       ln.spans.forEach((w, i) => {
         const since = t - (st === 'karaoke' ? w.at : ln.t0 + i * 0.045);
         const spoken = t >= w.at;
@@ -547,6 +692,35 @@ const UPDATE = {
     el.style.opacity = E.out(L.pin) * (1 - L.pout);
     el.style.transform = `scale(${lerp(0.85, 1, E.out(L.pin))})`;
     it._g.setAttribute('transform', `rotate(${(it.start ?? 0) + (it.spin ?? 25) * L.local})`);
+  },
+  days(el, it, t) {
+    const L = life(it, t);
+    el.style.display = L.visible ? '' : 'none';
+    if (!L.visible) return;
+    el.style.opacity = 1 - L.pout;
+    for (const c of it._cells) {
+      const s = it.sets[c.s], from = s ? s.t + c.k * 0.034 : Infinity, q = clamp((t - from) / 0.3);
+      c.ghost.style.opacity = (1 - q) * E.out(clamp((t - it.t0) / 0.2));
+      c.pack.style.display = q > 0 ? '' : 'none';
+      if (q <= 0) continue;
+      c.pack.style.opacity = clamp(q * 3); c.pack.style.transform = `scale(${lerp(0.55, 1, E.back(q))})`;
+      if (c.stick) c.stick.style.transform = `translateY(${lerp(0.12, -0.4, E.back(clamp((t - from - 0.12) / 0.34))) * c.ph}px)`;
+    }
+  },
+  spot(el, it, t) {
+    const L = life(it, t), k = it.keys;
+    el.style.display = L.visible ? '' : 'none';
+    if (!L.visible) return;
+    let i = 0; while (i < k.length - 1 && k[i + 1].t <= t) i++;
+    const b = k[i], a = k[i - 1] ?? b, p = E.inOut(clamp((t - b.t) / 0.32)), v = n => lerp(a[n], b[n], p);
+    if (it._wide) {
+      const s = 0.045 * H, side = (c, half) => `transparent ${c - half + s}px, transparent ${c + half - s}px, #000 ${c + half + s}px)`, open = (dir, c, half) => `linear-gradient(${dir}, #000 ${c - half - s}px, ${side(c, half)}`;
+      el.style.maskImage = `${open('to right', v('x') * W, (v('w') * W) / 2)}, ${open('to bottom', v('y') * H, (v('h') * H) / 2)}`; el.style.maskComposite = 'add';
+    } else {
+      el.style.width = v('w') * W + 'px'; el.style.height = v('h') * H + 'px';
+      el.style.left = (v('x') - v('w') / 2) * W + 'px'; el.style.top = (v('y') - v('h') / 2) * H + 'px';
+    }
+    el.style.opacity = E.out(L.pin) * (1 - L.pout);
   },
   bar(el, it, t) {
     const L = life(it, t);
@@ -606,17 +780,23 @@ function hash(n) { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.f
 function camera(t) {
   if (P.calm?.some(([a, b]) => t >= a - 0.05 && t < b + 0.05)) return { sc: 1, tx: 0, ty: 0, rot: 0, blur: 0, flash: 0, glitch: 0, mono: 0, dark: 0 };
   const cuts = (P.cuts || []).map(c => (typeof c === 'number' ? { t: c, fx: 'cut' } : c)).sort((a, b) => a.t - b.t);
+  // a third of a frame to spare for a cut's rounded time: without it the first frame of a new shot still had the old shot's zoom (up to 7%
+  // closer) and jumped back on the next one, at every cut whose time was rounded up (23 ธ.ค. 2569)
+  const near = 0.3 / (P.fps || 30);
   let seg = 0, last = null, next = null;
-  for (const c of cuts) { if (c.t <= t) { seg++; last = c; } else if (!next) next = c; }
+  for (const c of cuts) { if (c.t <= t + near) { seg++; last = c; } else if (!next) next = c; }
   const segStart = last ? last.t : 0;
-  let sc = 1 + (P.drift ?? 0.012) * Math.min(t - segStart, 6), tx = 0, ty = 0, rot = 0, blur = 0, flash = 0, glitch = 0;
+  let sc = 1 + (P.drift ?? 0.012) * clamp(t - segStart, 0, 6), tx = 0, ty = 0, rot = 0, blur = 0, flash = 0, glitch = 0;
   if (P.punchIn && seg % 2 === 1) sc *= 1.09;
-  const dt = last ? t - last.t : 99, pre = next ? next.t - t : 99;
+  const dt = last ? Math.max(0, t - last.t) : 99, pre = next ? next.t - t : 99;
   const fxIn = last?.fx, fxOut = next?.fx;
   if (fxIn === 'punch' && dt < 0.35) { const k = 1 - E.out(dt / 0.35); sc *= 1 + 0.16 * k; blur = 3 * k; }
   if (fxIn === 'whip' && dt < 0.3) { const k = 1 - E.outExpo(dt / 0.3); tx = (last.dir ?? 1) * -0.35 * W * k; blur = 26 * k; }
   if (fxOut === 'whip' && pre < 0.15) { const k = 1 - pre / 0.15; tx = (next.dir ?? 1) * 0.35 * W * k * k; blur = 26 * k; }
   if (fxIn === 'flash' && dt < 0.22) flash = 0.85 * (1 - dt / 0.22);
+  // mist: the shots melt through a pale veil (no hard cut, no bright flash)
+  if (fxIn === 'mist' && dt < 0.32) { const k = 1 - E.out(dt / 0.32); flash = 0.5 * k; blur = 7 * k; }
+  if (fxOut === 'mist' && pre < 0.1) { const k = 1 - pre / 0.1; flash = 0.5 * k * k; blur = 7 * k * k; }
   if (fxIn === 'shake' && dt < 0.4) { const k = 1 - dt / 0.4, f = Math.floor(t * P.fps); tx = (hash(f) - 0.5) * 40 * k; ty = (hash(f + 7) - 0.5) * 40 * k; rot = (hash(f + 3) - 0.5) * 2 * k; }
   if (fxIn === 'zoom' && dt < 0.3) { const k = 1 - E.out(dt / 0.3); sc *= 1 + 0.45 * k; blur = 14 * k; }
   if (fxOut === 'zoom' && pre < 0.2) { const k = 1 - pre / 0.2; sc *= 1 + 0.35 * k * k; blur = 12 * k; }
@@ -645,7 +825,7 @@ function applyCamera(t) {
   if (c.mono) f += ` grayscale(${c.mono}) contrast(${1 + 0.15 * c.mono})`;
   if (c.veil) f += ` brightness(${1 + 0.1 * c.veil}) saturate(${1 + 0.15 * c.veil}) drop-shadow(${-6 * c.veil}px 0 0 rgba(255,0,60,.4)) drop-shadow(${6 * c.veil}px 0 0 rgba(0,220,255,.4))`;
   if (P.previewFilter) f = `${P.previewFilter} ${f}`;   // picture adjustments in the web preview (the renderer bakes them into the frames)
-  for (const id of ['base', 'person']) { const el = $(id); el.style.transform = tr; el.style.filter = f; }
+  for (const id of ['base', 'backdrop', 'person']) { const el = $(id); if (!el) continue; el.style.transform = tr; el.style.filter = f; }
   return c;
 }
 
@@ -700,6 +880,102 @@ function drawFx(t) {
   }
 }
 
+// plan.backdrops [{t0, t1, src, n, fps, as, box}]: an insert shown BEHIND the person (the person layer is drawn over it).
+//   as 'full'  the insert takes the place of the whole background, melting in and out (0.25 s); a slow push-in
+//   as 'card'  a rounded card floating behind the head (box = {x, y, w, h} centre and size, 0–1)
+//   as 'cover' the insert takes the whole picture, the person too (an ordinary cutaway). inDur / outDur 0 = it starts or
+//              ends on a cut of the clip, frame-exact, with no dissolve
+//   win        a window into the shot (zoom, centre, where it glides to): lib/window.mjs makes it, winAt places it
+// src is a folder of frames f00001.jpg … (n of them, made by render.mjs); a still picture has n = 1.
+const ease01 = p => p * p * (3 - 2 * p);
+const winAt = (w, p) => {
+  const e = w.ease === 'out' ? 1 - Math.pow(1 - p, 3) : w.ease === 'inout' ? p * p * (3 - 2 * p) : p;
+  const z = w.v0[0] * Math.pow(w.v1[0] / w.v0[0], e), ww = w.base[0] / z, wh = w.base[1] / z;
+  const x = Math.min(Math.max(w.v0[1] + (w.v1[1] - w.v0[1]) * e - ww / 2, 0), 1 - ww), y = Math.min(Math.max(w.v0[2] + (w.v1[2] - w.v0[2]) * e - wh / 2, 0), 1 - wh);
+  return [(x - w.box[0]) / w.box[2], (y - w.box[1]) / w.box[3], ww / w.box[2], wh / w.box[3]];
+};
+// A straight edge is compared with a third of a frame to spare: times are kept to 3 decimals, and 3.567 is a hair after
+// frame 107 (3.56667). Without it the picture under a cutaway flashed for one frame at its start (22 ธ.ค. 2569).
+const dropAlpha = (b, t) => {
+  const i = b.inDur ?? 0.25, o = b.outDur ?? 0.25, near = 0.3 / (P.fps || 30);
+  const p = i > 0 ? clamp((t - b.t0) / i) : Number(t >= b.t0 - near), q = o > 0 ? clamp((t - b.t1) / o) : Number(t >= b.t1 - near);
+  return ease01(p) * (1 - ease01(q));
+};
+const backdropOn = t => (P.backdrops || []).some(b => b.as !== 'card' && b.as !== 'cover' && t >= b.t0 && t < b.t1 + (b.outDur ?? 0.25));
+async function drawBackdrops(t) {
+  const c = $('backdrop'); if (!c) return;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  let cover = 0;
+  for (const b of P.backdrops || []) {
+    if (t < b.t0 - 0.02 || t >= b.t1 + (b.outDur ?? 0.25)) continue;
+    const a = dropAlpha(b, t);
+    if (a <= 0) continue;
+    if (b.as === 'cover') cover = Math.max(cover, a);
+    const k = Math.max(0, Math.min((b.n ?? 1) - 1, Math.round((t - b.t0) * (b.fps ?? P.fps))));
+    const url = `${b.src}f${String(k + 1).padStart(5, '0')}.jpg`;
+    let img; try { img = await loadImage(url); } catch { continue; }
+    if ((b.n ?? 1) > 1) imgCache.delete(url);
+    const grow = 1 + (b.push ?? 0.035) * clamp((t - b.t0) / Math.max(0.5, b.t1 - b.t0));
+    g.save();
+    g.globalAlpha = a;
+    if (b.as === 'card' && b.box) {
+      const w = b.box.w * W, h = b.box.h * H, x = b.box.x * W - w / 2, y = b.box.y * H - h / 2 + (1 - a) * 26, r = b.box.r ?? 34;
+      g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 44; g.shadowOffsetY = 16;
+      g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = '#111'; g.fill();
+      g.shadowColor = 'transparent';
+      g.save(); g.beginPath(); g.roundRect(x, y, w, h, r); g.clip();
+      const s = Math.max(w / img.width, h / img.height) * grow;
+      g.drawImage(img, x + (w - img.width * s) / 2, y + (h - img.height * s) / 2, img.width * s, img.height * s);
+      g.restore();
+      g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.34)'; g.beginPath(); g.roundRect(x + 1, y + 1, w - 2, h - 2, r - 1); g.stroke();
+    } else {
+      if (b.win) {
+        const [x, y, w, h] = winAt(b.win, clamp((t - b.t0) / Math.max(0.1, b.t1 - b.t0)));
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(img, x * img.width, y * img.height, w * img.width, h * img.height, 0, 0, W, H);
+      } else {
+        const s = Math.max(W / img.width, H / img.height) * grow;
+        g.drawImage(img, (W - img.width * s) / 2, (H - img.height * s) / 2, img.width * s, img.height * s);
+      }
+      // The cut-out is only the person. Where it ends above the bottom of the frame (a table in front, a hand, the edge
+      // of the matte) a new background all the way down would leave a floating body: the backdrop melts back into the
+      // clip's own picture just above that line, so the person still stands in what was in front of them.
+      const low = b.as === 'cover' ? null : b.low ?? personLow;
+      if (low != null && low < 0.975) {
+        const y1 = (low - 0.006) * H, y0 = y1 - 0.1 * H, gr = g.createLinearGradient(0, y0, 0, y1);
+        gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)');
+        g.globalAlpha = 1; g.globalCompositeOperation = 'destination-out';
+        g.fillStyle = gr; g.fillRect(0, y0, W, y1 - y0);
+        g.fillStyle = '#000'; g.fillRect(0, y1, W, H - y1);
+        g.globalCompositeOperation = 'source-over';
+      }
+    }
+    g.restore();
+  }
+  // a cover insert hides the person layer with it (the person fades out as the insert fades in)
+  const pe = $('person'); if (pe) pe.style.opacity = cover > 0 ? String(+(1 - cover).toFixed(3)) : '';
+}
+// plan.loop {t0, xf, src}: over the last xf seconds the clip's own first frame melts in over the picture, so when the
+// platform plays the clip again the join cannot be seen (text in front is drawn by the plan itself: the title comes back)
+async function drawLoop(t) {
+  const c = $('loop'); if (!c) return;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  const L = P.loop;
+  if (!L?.src || t < L.t0) return;
+  let img; try { img = await loadImage(L.src); } catch { return; }
+  g.globalAlpha = ease01(clamp((t - L.t0) / (L.xf || 0.5)));
+  g.drawImage(img, 0, 0, W, H);
+  g.globalAlpha = 1;
+}
+
+// The selfie segmenter's one mask ("selfie") is the PERSON's probability: 1 on the person, 0 elsewhere, 0 everywhere when
+// nobody is in the frame (measured 16 Dec 2026 on frames with and without a person). The engine used to guess the
+// direction from the first frame it saw ("the middle of the frame should be the person"): a clip that opens on a
+// picture insert, or a shot with the person off to one side, flipped it, and from then on the background was drawn as
+// the person (text "behind" showed only inside the silhouette). The direction is a fact of the model, not of the frame.
+const MASK_IS_BACKGROUND = false;
 async function initSegmenter() {
   const { FilesetResolver, ImageSegmenter } = await import('/node_modules/@mediapipe/tasks-vision/vision_bundle.mjs');
   const files = await FilesetResolver.forVisionTasks('/node_modules/@mediapipe/tasks-vision/wasm');
@@ -711,7 +987,8 @@ async function initSegmenter() {
 
 // person cut-out: confidence mask → smoothed alpha → frame masked into the person layer
 const maskCanvas = document.createElement('canvas');
-function cutout(img) {
+let personLow = null;   // 0–1: where the cut-out person ends at the bottom of the frame (smoothed over frames)
+function cutout(img, tight = false) {
   const res = seg.segment(img);
   const m = res.confidenceMasks[0];
   const mw = m.width, mh = m.height, f = m.getAsFloat32Array();
@@ -722,7 +999,8 @@ function cutout(img) {
       const v = f[y * mw + x];
       if (Math.abs(x - mw / 2) < mw * 0.12 && Math.abs(y - mh * 0.45) < mh * 0.12) mid += v; else if (x < 3 || x > mw - 4) edge += v;
     }
-    invertMask = mid / (mw * mh * 0.0576) < edge / (6 * mh);
+    void mid; void edge;
+    invertMask = MASK_IS_BACKGROUND;
     prevMask = new Float32Array(f.length);
     for (let i = 0; i < f.length; i++) prevMask[i] = invertMask ? 1 - f[i] : f[i];
   }
@@ -732,11 +1010,17 @@ function cutout(img) {
   for (let i = 0; i < f.length; i++) {
     const v = invertMask ? 1 - f[i] : f[i];
     prevMask[i] = prevMask[i] * k + v * (1 - k);
-    const a = clamp((prevMask[i] - 0.35) / 0.3);
+    // over its own frame a loose edge is invisible; over another picture (a full backdrop) the old background would
+    // show as a rim round the person, so the edge is pulled in
+    const a = tight ? clamp((prevMask[i] - 0.5) / 0.26) : clamp((prevMask[i] - 0.35) / 0.3);
     id.data[i * 4 + 3] = a * a * (3 - 2 * a) * 255;
   }
   g.putImageData(id, 0, 0);
   m.close?.();
+  // the lowest row the person still fills: under it something stands in front of the body (a table, the frame edge)
+  let low = mh - 1;
+  for (; low > mh * 0.5; low--) { let n = 0; for (let x = 0; x < mw; x++) if (prevMask[low * mw + x] > 0.5) n++; if (n > mw * 0.06) break; }
+  personLow = personLow == null ? (low + 1) / mh : personLow * 0.7 + ((low + 1) / mh) * 0.3;
   const pc = $('person'), pg = pc.getContext('2d');
   pg.globalCompositeOperation = 'source-over';
   pg.clearRect(0, 0, W, H);
@@ -748,18 +1032,50 @@ function cutout(img) {
   pg.globalCompositeOperation = 'source-over';
 }
 
+// Every head in the person mask, not only the main one: a text must not cover anyone's face (ทีม 18 ธ.ค. 2569: "ตอน
+// ขึ้นเลขอายุ ไม่ควรบังหน้า"). Column by column, the first person pixel from the top makes a skyline; each dip in it
+// (lowest point, then the columns that stay within a head's top band) is a head. The face box runs from the top of
+// the head down 1.35 head-widths (forehead to chin), widened 12% each side. Up to 4 heads, small bumps are left out.
+// Returns [[x0, y0, x1, y1], …] normalised.
+function facesOf(v, mw, mh) {
+  const sky = new Int32Array(mw).fill(-1), floor = Math.floor(mh * 0.8);
+  for (let x = 0; x < mw; x++) for (let y = 0; y < floor; y++) if (v(y * mw + x)) { sky[x] = y; break; }
+  const used = new Uint8Array(mw), out = [], band = Math.round(mh * 0.055);
+  for (let k = 0; k < 4; k++) {
+    let best = -1;
+    for (let x = 0; x < mw; x++) if (!used[x] && sky[x] >= 0 && (best < 0 || sky[x] < sky[best])) best = x;
+    if (best < 0) break;
+    const top = sky[best]; let a = best, b = best;
+    while (a > 0 && !used[a - 1] && sky[a - 1] >= 0 && sky[a - 1] <= top + band) a--;
+    while (b < mw - 1 && !used[b + 1] && sky[b + 1] >= 0 && sky[b + 1] <= top + band) b++;
+    const w = b - a + 1;
+    for (let x = Math.max(0, a - Math.round(w * 0.3)); x <= Math.min(mw - 1, b + Math.round(w * 0.3)); x++) used[x] = 1;
+    if (w < mw * 0.05) continue;   // a hand or a strand of hair, not a head
+    // a narrower bump that only starts below the chin of the first head is a shoulder, an elbow or a hand holding something up
+    // (22 ธ.ค. 2569: a headline on the chest was left out because both hands had been counted as faces)
+    if (out[0] && top / mh > out[0][3] - 0.01 && (w * 1.24) / mw < 0.75 * (out[0][2] - out[0][0])) continue;
+    const pad = w * 0.12;
+    out.push([+((a - pad) / mw).toFixed(3), +(top / mh).toFixed(3), +((b + 1 + pad) / mw).toFixed(3), +(Math.min(mh, top + w * 1.35) / mh).toFixed(3)]);
+  }
+  return out;
+}
+
 window.DK = {
   async load(plan) {
     P = plan;
     P.colors = { ink: '#ffffff', accent: '#ff3b30', dot: '#ff2d87', paper: '#ffffff', ...(P.colors || {}) };
     W = P.width; H = P.height;
     const st = $('stage');
-    st.style.width = W + 'px'; st.style.height = H + 'px';
+    st.style.width = W + 'px'; st.style.height = H + 'px'; st.style.fontFamily = FAM();
+    TS = P.type?.scale ?? 1;
+    let med = $('dk-medium');
+    if (P.type?.medium && window.DK_FONT) { if (!med) { med = document.createElement('style'); med.id = 'dk-medium'; document.head.appendChild(med); } med.textContent = '#stage *{font-weight:500 !important}'; }
+    else if (med) med.remove();
     // resizing a canvas wipes it: only when the size really changes (the web preview reloads plans in place)
-    for (const id of ['base', 'person', 'fx', 'grain']) if ($(id).width !== W || $(id).height !== H) { $(id).width = W; $(id).height = H; }
+    for (const id of ['base', 'backdrop', 'person', 'loop', 'fx', 'grain']) if ($(id) && ($(id).width !== W || $(id).height !== H)) { $(id).width = W; $(id).height = H; }
     buildBg();
     for (const id of ['behind', 'front']) $(id).innerHTML = '';
-    if (P.cutout || (P.items || []).some(it => it.cutout)) await initSegmenter();
+    if (P.cutout || (P.backdrops || []).length || (P.items || []).some(it => it.cutout)) await initSegmenter();
     items = (P.items || []).map(it => {
       const el = BUILD[it.type](it);
       $(it.layer === 'behind' ? 'behind' : 'front').appendChild(el);
@@ -788,8 +1104,10 @@ window.DK = {
         g.addColorStop(0, `rgba(0,0,0,${amt})`); g.addColorStop(1, 'rgba(0,0,0,0)');
         bg.fillStyle = g; bg.fillRect(0, edge === 'top' ? 0 : H - h, W, h);
       }
-      if (seg && P.cutout) cutout(img);
+      if (seg && (P.cutout || backdropOn(t))) cutout(img, backdropOn(t));
     }
+    await drawBackdrops(t);
+    await drawLoop(t);
     const cam = P.video ? applyCamera(t) : { flash: 0 };
     updateBg(t);
     for (const { el, it } of items) UPDATE[it.type](el, it, t);
@@ -804,7 +1122,8 @@ window.DK = {
     const img = await loadImage(url); imgCache.delete(url);
     const m = seg.segment(img).confidenceMasks[0], mw = m.width, mh = m.height, f = m.getAsFloat32Array();
     let mid = 0; for (let y = Math.floor(mh * 0.35); y < mh * 0.65; y++) for (let x = Math.floor(mw * 0.4); x < mw * 0.6; x++) mid += f[y * mw + x];
-    const inv = mid / (mw * mh * 0.06) < 0.5;
+    void mid;
+    const inv = MASK_IS_BACKGROUND;
     const c = document.createElement('canvas'); c.width = mw; c.height = mh;
     const g = c.getContext('2d'), id = g.createImageData(mw, mh);
     for (let i = 0; i < f.length; i++) { const a = clamp(((inv ? 1 - f[i] : f[i]) - 0.3) / 0.4), v = a * a * (3 - 2 * a) * 255; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; }
@@ -836,7 +1155,8 @@ window.DK = {
         const img2 = await loadImage(url2); imgCache.delete(url2);
         const m2 = seg.segment(img2).confidenceMasks[0], f2 = m2.getAsFloat32Array();
         let midA = 0; for (let y = Math.floor(mh * 0.35); y < mh * 0.65; y++) for (let x = Math.floor(mw * 0.4); x < mw * 0.6; x++) midA += f[y * mw + x];
-        const invA = midA / (mw * mh * 0.06) < 0.5;
+        void midA;
+        const invA = MASK_IS_BACKGROUND;
         const ya = grey(img, mw, mh), yb = grey(img2, mw, mh);
         let inter = 0, uni = 0, per = 0, unsure = 0, diff = 0, bgN = 0;
         const rows = Math.floor(mh * 0.76);   // below that: subtitles, cards and the platforms' own buttons
@@ -853,14 +1173,15 @@ window.DK = {
       }
       // orientation: person = the side that owns the middle of the frame
       let mid = 0; for (let y = Math.floor(mh * 0.35); y < mh * 0.65; y++) for (let x = Math.floor(mw * 0.4); x < mw * 0.6; x++) mid += f[y * mw + x];
-      const inv = mid / (mw * mh * 0.06) < 0.5;
+      void mid;
+      const inv = MASK_IS_BACKGROUND;
       const v = i => (inv ? 1 - f[i] : f[i]) > 0.5;
       let top = -1;
       for (let y = 0; y < mh && top < 0; y++) { let n = 0; for (let x = 0; x < mw; x++) if (v(y * mw + x)) n++; if (n > mw * 0.04) top = y; }
       if (top < 0) { out.push({ t, x: null, ...(hold ?? {}) }); m.close?.(); continue; }
       const band = Math.round(mh * 0.11); let sx = 0, n = 0, minx = mw, maxx = 0;
       for (let y = top; y < Math.min(mh, top + band); y++) for (let x = 0; x < mw; x++) if (v(y * mw + x)) { sx += x; n++; minx = Math.min(minx, x); maxx = Math.max(maxx, x); }
-      out.push({ t, x: +(sx / n / mw).toFixed(3), y: +((top + band * 0.75) / mh).toFixed(3), top: +(top / mh).toFixed(3), w: +((maxx - minx) / mw).toFixed(3), ...(hold ?? {}) });
+      out.push({ t, x: +(sx / n / mw).toFixed(3), y: +((top + band * 0.75) / mh).toFixed(3), top: +(top / mh).toFixed(3), w: +((maxx - minx) / mw).toFixed(3), faces: facesOf(v, mw, mh), ...(hold ?? {}) });
       m.close?.();
     }
     return out;
@@ -900,6 +1221,7 @@ window.DK.play = async function (plan, opts = {}) {
     }
     if (base && !video) $('base').getContext('2d').drawImage(base, 0, 0, W, H);
     if (person && !video) { const g = $('person').getContext('2d'); g.clearRect(0, 0, W, H); g.drawImage(person, 0, 0, W, H); }
+    await drawBackdrops(t);
     const cam = applyCamera(t);
     updateBg(t);
     for (const { el, it } of items) UPDATE[it.type](el, it, t);

@@ -35,17 +35,22 @@ FIX = []      # (regex, replacement) applied to the whole transcript before auto
 # คำเตือนอาหารเสริมตามบัญชี 4 ของประกาศ อย. หลักเกณฑ์การโฆษณาอาหาร พ.ศ. 2569: ขึ้นจอไม่น้อยกว่า 5 วินาที ตัวอักษรสูงไม่น้อยกว่า 1/25 ของภาพ
 FDA_WARN = ["เด็กและสตรีมีครรภ์", "ไม่ควรรับประทาน", "ไม่มีผลในการป้องกัน", "หรือรักษาโรค", "อ่านคำเตือนในฉลาก", "ก่อนบริโภค"]
 
-def P(a, b, who="B", subs=None, x=None, z=None, q=False, tight=True, slam=False, chips=(), cards=(), sfx=(), flash=(), tag=None, snap=True, ins=(), apps=(), cont=False):
+def P(a, b, who="B", subs=None, x=None, z=None, q=False, tight=True, slam=False, chips=(), cards=(), sfx=(), flash=(), tag=None, snap=True, ins=(), apps=(), cont=False,
+      fx=None, fy=None, push=0, ease=None):
     """one piece of the source tape.
     who  = a key of PEOPLE (the reviewer on screen), or (key, x); x = where the face is, 0 left .. 1 right
     tag  = True -> name tag from PEOPLE, or (name, role), or None
     snap = move the in/out points onto the start/end of speech (within 0.35 s); False for shots under ~1.5 s
     cont = True when the next shot finishes this sentence (a risky word was cut out between them); skips the sentence-end warning
-    ins  = inserts of round 2: dict(file=..., at=seconds from the piece start or "m:ss.s", dur=2.2, fit="cover" (default, full screen) | "panel")"""
+    ins  = inserts of round 2: dict(file=..., at=seconds from the piece start or "m:ss.s", dur=2.2, fit="cover" (default, full screen) | "panel")
+           camera and colour of one insert (22 ธ.ค. 69): ss=start second · rate=0.5 slow motion · zoom=1.6, fx=.5, fy=.6 the part of the picture to show ·
+           to=(zoom, fx, fy) where the frame glides to · ease="out"|"inout" · grade="eq=…" · sfx=False silent, or ("name", dB)
+    fx fy = the point of the tape picture this shot is framed on (0-1): the hands, the open box. Without them: the face
+    push = 0.06 -> the frame ends 6% closer than it began, one slow steady move · ease = seconds the framing flows from the last shot (0 = straight cut)"""
     key = who
     if isinstance(who, (tuple, list)): key, x = who[0], who[1]
     return dict(a=T(a), b=T(b), z=z, who=key, x=x, subs=subs, q=q, tight=tight, slam=slam, chips=chips, cards=cards, sfx=sfx, flash=flash,
-                tag=tag, snap=snap, ins=list(ins), apps=list(apps), cont=cont)
+                tag=tag, snap=snap, ins=list(ins), apps=list(apps), cont=cont, fx=fx, fy=fy, push=push, ease=ease)
 
 def END(title, sub, search, img="hmb.png", logo="habix-white.png", over="", disc=DISC, **k):
     """end card: title (2 lines, \\n), line under it, the words typed into the search bar, product picture"""

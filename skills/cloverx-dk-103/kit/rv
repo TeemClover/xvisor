@@ -22,8 +22,11 @@ SHEETFONT=""; [ -f "C:/Windows/Fonts/tahoma.ttf" ] && SHEETFONT="fontfile='C:/Wi
 clips() { if [ "$1" = "ALL" ] || [ -z "$1" ]; then PY clips.py; else echo "$@"; fi; }
 compose() {  # base picture + text layer + mix -> exports/<clip>.mp4
   mkdir -p "$P/exports"
+  # 22 ธ.ค. 69: every clip leaves as standard HD colour (BT.709 with its tags). A base.mov cut before today has no tag and the old SD matrix: read it that way
+  local m=bt601 q="flags=bicubic+accurate_rnd+full_chroma_int+full_chroma_inp"
+  case "$(ffprobe -v error -select_streams v:0 -show_entries stream=color_space -of csv=p=0 "$P/build/$1/base.mov")" in bt709*) m=bt709;; esac
   ffmpeg -v error -y -i "$P/build/$1/base.mov" -i "$P/build/$1/overlay.mov" -i "$P/build/$1/mix.wav" \
-    -filter_complex "[0:v][1:v]overlay=format=auto,format=yuv420p[v]" -map "[v]" -map 2:a \
+    -filter_complex "[0:v]scale=in_color_matrix=$m:in_range=tv:out_color_matrix=bt709:out_range=tv:$q,format=yuv444p[b];[1:v]scale=in_color_matrix=bt709:in_range=tv:out_color_matrix=bt709:out_range=tv:$q,format=yuva444p[o];[b][o]overlay=format=yuv444,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709[v]" -map "[v]" -map 2:a \
     -c:v libx264 -crf 18 -preset medium -profile:v high -r 30 -c:a aac -b:a 192k -ar 48000 -movflags +faststart -shortest "$P/exports/$1.mp4"
   rm -f "$P/build/$1/overlay.mov"
 }
@@ -48,7 +51,7 @@ case "$cmd" in
     [ -f "$1" ] || { echo "ใช้: rv init <ไฟล์วิดีโอต้นทาง>"; exit 1; }
     [ -f "$P/project.json" ] && { echo "มี project.json อยู่แล้ว"; exit 1; }
     src="$1"; case "$src" in "$P"/*) src="${src#$P/}";; esac
-    printf '{\n  "source": "%s",\n  "speed": 1.12\n}\n' "$src" > "$P/project.json"
+    printf '{\n  "source": "%s",\n  "speed": 1.12,\n  "voice_ride": 0.6\n}\n' "$src" > "$P/project.json"
     [ -f "$P/edl.py" ] || cp "$KIT/template/edl.py" "$P/edl.py"
     mkdir -p "$P/work" "$P/exports" "$P/music" "$P/assets"
     echo "สร้างโปรเจ็กต์แล้ว: project.json, edl.py  ขั้นต่อไป: rv prep" ;;

@@ -13,6 +13,7 @@ import { spawnSync } from 'node:child_process';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEditLine } from '../lib/edits.mjs';
+import { workKey, renderOf } from '../lib/workdir.mjs';
 import { basename } from 'node:path';
 import { loadMemory, saveMemory, markBad } from '../lib/bgmemory.mjs';
 
@@ -21,13 +22,13 @@ const [project, ep, ...rest] = process.argv.slice(2);
 if (!project || !ep || ep.startsWith('--')) { console.error('ใช้: ./dk108plus edit <โปรเจกต์> <ตอน> --timeline | --drop h3 | --look h2=hero-sticker | --text h1="คำ" | --move h4=17.2 | --cut 6.6=cut-whip | --trim 0.4,33 | --edits <ไฟล์> | --reset'); process.exit(2); }
 const vals = k => rest.flatMap((a, i) => (a === '--' + k ? [rest[i + 1]] : []));
 const has = k => rest.includes('--' + k);
-const safe = ep.replace(/[^\w.-]+/g, '_');
 // the last full render of this episode (its seed and the settings it was made with)
 let seed = vals('seed')[0] != null ? Number(vals('seed')[0]) : null, manifest = null;
 const work = join(ROOT, 'work');
+const key = workKey(work, ep, resolve(project));
 for (const d of existsSync(work) ? await readdir(work) : []) {
-  const m = new RegExp(`^${safe}-s(\\d+)$`).exec(d), f = join(work, d, 'render.json');
-  if (!m || !existsSync(f) || (seed != null && Number(m[1]) !== seed)) continue;
+  const m = renderOf(d), f = join(work, d, 'render.json');
+  if (!m || m.key !== key || !existsSync(f) || (seed != null && m.seed !== seed)) continue;
   const j = JSON.parse(await readFile(f, 'utf8'));
   if (!manifest || j.at > manifest.at) manifest = j;
 }
@@ -70,7 +71,7 @@ if (has('full')) args.push('--full');
 const r = spawnSync(process.execPath, args, { stdio: has('timeline') ? ['ignore', 'pipe', 'inherit'] : 'inherit', encoding: 'utf8' });
 if (r.status) process.exit(r.status);
 if (has('timeline') || has('dry')) {
-  const tf = join(work, `${safe}-s${seed}`, 'timeline.json'), T = JSON.parse(await readFile(tf, 'utf8'));
+  const tf = join(work, `${key}-s${seed}`, 'timeline.json'), T = JSON.parse(await readFile(tf, 'utf8'));
   if (has('timeline')) {
     console.log(`${ep} seed ${seed} · ${T.duration} วิ · โทน ${T.mood} · ซับ ${T.captions?.style ?? '-'} · หัวเรื่อง ${T.title?.look ?? '-'}${T.trim ? ` · ตัดเหลือ ${T.trim.join('–')} วิ` : ''}`);
     for (const p of T.pins) console.log(`  ${p.g.padEnd(4)} ${String(p.t).padStart(6)}–${String(p.t1 ?? '').padEnd(6)} ${p.kind.padEnd(8)} ${p.look.padEnd(16)} ${p.word}${p.accent ? '  + ' + p.accent : ''}`);

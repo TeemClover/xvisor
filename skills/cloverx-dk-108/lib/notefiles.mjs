@@ -57,24 +57,29 @@ export async function riskFor({ project, ep, job, renderedAt = null }) {
   return { risk: scanRisk(job, rules), from: `กติกาคำเสี่ยงของ DK-103 ตรวจโดย DK-108${project ? ' (ผล rv risk ไม่มีหรือเก่ากว่าการตัดรอบนี้)' : ''}`, skipped: rules.skipped ?? 0 };
 }
 
+// Run a few lines of Python against the project's edl.py the way DK-103 does (its kit's lib on the path, the project
+// as RV_PROJECT) and read the JSON it prints. null when there is no kit, no edl.py, or no Python that can run it.
+export function edlRun(project, code) {
+  const dir = resolve(project), kit = findKit();
+  if (!kit || !existsSync(join(dir, 'edl.py'))) return null;
+  // DK-103 runs its Python through uv, so uv is on every machine that cut the clip; a bare `python3` may be missing there
+  // (on Windows it can be the Store shortcut), so it is only the fallback. DK09_PYTHON names one outright.
+  const uv = [process.env.UV, 'uv', join(homedir(), '.local', 'bin', 'uv')].filter(Boolean).find(u => spawnSync(u, ['--version'], { encoding: 'utf8', timeout: 10000 }).status === 0);
+  const pythons = [process.env.DK09_PYTHON && [process.env.DK09_PYTHON], uv && [uv, 'run', '--quiet', '--python', '3.12', 'python'], ['python3'], ['python']].filter(Boolean);
+  for (const [bin, ...pre] of pythons) {
+    const r = spawnSync(bin, [...pre, '-c', code, join(kit, 'lib'), dir], { encoding: 'utf8', timeout: 60000, cwd: dir, maxBuffer: 1 << 26, env: { ...process.env, RV_PROJECT: dir, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' } });
+    if (r.status === 0) { try { return JSON.parse(r.stdout.trim().split('\n').at(-1)); } catch { /* edl.py printed something else: try the next Python */ } }
+  }
+  return null;
+}
+
 // check= and risk= of every clip in the project's edl.py (the notes the maker wrote while cutting), read once per project
 const META = new Map();
 export function edlMeta(project) {
   const dir = resolve(project);
   if (META.has(dir)) return META.get(dir);
-  let out = null;
-  const kit = findKit();
-  if (kit && existsSync(join(dir, 'edl.py'))) {
-    const code = 'import sys, json\nsys.path[:0] = [sys.argv[1], sys.argv[2]]\nimport edl\nprint(json.dumps({c["name"]: dict(title=c.get("title") or "", level=c.get("level") or "", risk=c.get("risk") or "", check=c.get("check") or "", pieces=[dict(cont=bool(p.get("cont"))) for p in c["pieces"]]) for c in edl.CLIPS}, ensure_ascii=False))';
-    // DK-103 runs its Python through uv, so uv is on every machine that cut the clip; a bare `python3` may be missing there
-    // (on Windows it can be the Store shortcut), so it is only the fallback. DK09_PYTHON names one outright.
-    const uv = [process.env.UV, 'uv', join(homedir(), '.local', 'bin', 'uv')].filter(Boolean).find(u => spawnSync(u, ['--version'], { encoding: 'utf8', timeout: 10000 }).status === 0);
-    const pythons = [process.env.DK09_PYTHON && [process.env.DK09_PYTHON], uv && [uv, 'run', '--quiet', '--python', '3.12', 'python'], ['python3'], ['python']].filter(Boolean);
-    for (const [bin, ...pre] of pythons) {
-      const r = spawnSync(bin, [...pre, '-c', code, join(kit, 'lib'), dir], { encoding: 'utf8', timeout: 60000, cwd: dir, env: { ...process.env, RV_PROJECT: dir, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' } });
-      if (r.status === 0) { try { out = JSON.parse(r.stdout.trim().split('\n').at(-1)); break; } catch { /* edl.py printed something else: try the next Python */ } }
-    }
-  }
+  const code = 'import sys, json\nsys.path[:0] = [sys.argv[1], sys.argv[2]]\nimport edl\nprint(json.dumps({c["name"]: dict(title=c.get("title") or "", level=c.get("level") or "", risk=c.get("risk") or "", check=c.get("check") or "", pieces=[dict(cont=bool(p.get("cont"))) for p in c["pieces"]]) for c in edl.CLIPS}, ensure_ascii=False))';
+  const out = edlRun(dir, code);
   META.set(dir, out);
   return out;
 }

@@ -7,6 +7,7 @@ import { resolve } from './settings.mjs';
 import { findMoments, pickHeroes, normalise, emW } from './director.mjs';
 import { FX46, FX46_FITS, fitWindow } from './fx46-params.mjs';
 import { BG_LIMITS, holds } from './bgcheck.mjs';
+import { reflow } from './reflow.mjs';
 
 export function rng(seed) {
   let a = seed >>> 0;
@@ -49,9 +50,16 @@ function makeChooser(lib, S, R, B = {}) {
   };
   const choose = function (cat, ctx = {}) {
     let pool = lib.looks.filter(l => l.cat === cat && !block.has(l.id) && !(ctx.exclude || []).includes(l.id));
+    // onlyMood: a look made for one mood is not in any other mood's draw unless it is locked in or asked for by name.
+    // (A new look in everybody's draw would also change what an old seed gives: an edit of an older clip must not.)
+    pool = pool.filter(l => !l.onlyMood || l.onlyMood.includes(S.mood) || allow.has(l.id) || (ctx.named || []).includes(l.id));
     const only = pool.filter(l => allow.has(l.id));
     if (only.length) pool = only;
     else pool = pool.filter(l => !l.off);   // switched off by the team's curation ("คัดคลัง"); a lock in this job still brings it back
+    // pick: a mood that is one look, not a mix (mood "duo"), names the looks it is made of per category. Unlike a lock,
+    // the background check still applies to them.
+    const want = S.pick?.[cat];
+    if (!only.length && want?.length) pool = pool.filter(l => want.includes(l.id));   // none of them fits here → nothing (never another look)
     pool = pool.filter(l => (!l.needs?.includes('cutout') || ctx.cutout) && (!l.needs?.includes('head') || ctx.head));
     pool = pool.filter(l => l.when.some(w => GENERIC.includes(w)) || l.when.some(w => (ctx.when || []).includes(w)));
     if (ctx.filter) pool = pool.filter(ctx.filter);
@@ -179,6 +187,55 @@ const HERO = {
       { type: 'text', text: c.word, x: x0 + 0.025, anchor: 'left', y: yb, size, fitW: w - 0.04, weight: 900, color: c.light(bc) ? '#141414' : 'ink', anim: 'rise', t0: c.t0, t1: c.t1, out: c.outFx, shadow: false }] }; },
 };
 
+// The headline pair (mood "duo", from the reference refs/ai-edit-reel-1216): a small white line, and under it the key
+// phrase huge, slanted, in the brand gradient. It comes out of a blur and stays for the whole thought (t1 is stretched by
+// hero.hold), up at the top of the frame.
+//   front    above the head with clear air between: nothing to cut out, works on any footage
+//   behind   the head reaches into the band: the word goes behind the person (a look that plays with the background)
+function duo(c, layer) {
+  const text = c.word;
+  let size = Math.min(220, Math.round(bigSize(text) * 0.82), Math.floor((0.88 * c.W) / emW(text)));
+  if (size < 92) return null;
+  let x = 0.5, y, low = false;
+  const kGap = sz => (0.5 * sz + 36) / c.H;   // the small line sits this far above the middle of the big one
+  // the camera pushes in slowly inside a shot (plan.drift): the head rises on screen while the words stay where they
+  // are. In front the pair must still clear the head when the hold ends (topMax); behind, it is placed on the head as
+  // it is when the word comes in (topNow).
+  if (layer === 'front') {
+    // the small line starts under the bar the apps put on top of the picture (safe.top; what is written for a clip keeps to 0.1)
+    const least = Math.max(0.052, (c.safeTop ?? c.S?.safe?.top ?? 0) + (0.5 * 46 * (c.S?.type?.scale ?? 1)) / c.H);
+    const topY = sz => Math.min(Math.max(0.168, least + kGap(sz)), (c.topMax ?? c.head.top) - (0.4 * sz) / c.H - 0.014);
+    y = Number.isFinite(c.at) ? c.at : topY(size);   // a height of its own (a picture without a face: the empty band of a label)
+    // a written headline would rather be a little smaller than not there (never under 92 px)
+    if (c.written && c.at !== 'low' && !Number.isFinite(c.at)) while (y - kGap(size) < least && size > 100) { size -= 4; y = topY(size); }
+    if (Number.isFinite(c.at)) { if (y - kGap(size) < 0.03 || y + (0.6 * size) / c.H > 0.8) return null; }
+    else if (c.at === 'low' || (c.written && y - kGap(size) < least)) {
+      // no room above the head: the pair goes low, right above the captions, where it covers the chest and never the face
+      if (c.at === 'top') return null;
+      size = Math.min(Math.round(bigSize(text) * 0.7), 170, Math.floor((0.86 * c.W) / emW(text)));
+      if (size < 80) return null;
+      y = (c.floor ?? 0.72) - (0.62 * size * (c.S?.type?.scale ?? 1)) / c.H - 0.006;
+      low = true;
+    } else if (y - kGap(size) < least) return null;   // the head is too high: no room above it
+  } else {
+    // behind the person only when it reads as well as in front: standing on the head (the hair covers the letters' feet),
+    // or, when there is no room above the head at all, clear of the head on both sides
+    c = { ...c, head: { ...c.head, top: c.topNow ?? c.head.top } };
+    const b = behind(c, size);
+    if (!b || (!b.stand && duo(c, 'front'))) return null;
+    // standing on the head, a little higher than the other behind looks: slanted letters lose more when their feet are covered
+    size = b.size; y = Math.max(b.stand ? b.y - (0.09 * size) / c.H : b.y, 0.056 + kGap(size)); x = inFrame(c.head.x, text, size, c.W, 0.92);
+  }
+  y = +y.toFixed(4);
+  const t1 = c.tHold ?? c.t1, base = { layer: layer === 'behind' ? 'behind' : undefined, anim: 'soft', inDur: 0.3, t1, out: 'blur' };
+  const items = [{ ...base, type: 'text', text, x, y, size, fitW: 0.9, weight: 700, italic: true, fill: 'gradient', color: 'accent', color2: 'accent2', shade: 'soft', tracking: -0.01, t0: c.t0 }];   // 700, not the 900 of the other big-word looks: fat letters read badly (ทีม 16 ธ.ค. 2569)
+  if (c.kicker) items.unshift({ ...base, type: 'text', text: c.kicker, x, y: +(y - kGap(size)).toFixed(4), size: 46, fitW: 0.86, weight: 500, color: 'ink', shadow: '0 2px 5px rgba(0,0,0,.5), 0 4px 20px rgba(0,0,0,.42)', t0: c.t0 });   // with the word, never ahead of it (the word often lands right on a cut)
+  for (const it of items) if (!it.layer) delete it.layer;
+  return { zones: layer === 'behind' ? ['head', 'top'] : low ? ['center', 'L2', 'R2'] : ['top'], at: { x, y, size, layer }, items, noKicker: true, t1, ...(low ? { low } : {}) };
+}
+HERO['hero-duo'] = c => duo(c, 'front');
+HERO['hero-duo-behind'] = c => duo(c, 'behind');
+
 const NUMBER = {
   'num-side': c => { const g = geo(c.head), s = c.side, n = c.count; return { zones: [slot(s, 1), slot(s, 2)], at: { x: sideX(s), y: g.y1 + 0.06, size: 210, layer: 'front', anchor: s }, items: [
     { type: 'count', from: 0, to: n.to, countDur: n.to > 20 ? 0.7 : 0.35, x: sideX(s), anchor: s, y: g.y1 + 0.06, size: 210, fitW: 0.5, weight: 900, color: 'accent', t0: c.t0, t1: c.t1, out: c.outFx },
@@ -279,6 +336,22 @@ TITLE['title-card'] = (c, T) => {
     return { ...base, color: k === 0 && n > 1 ? 'accent' : k === n - 1 && n === 3 ? 'ask' : 'ink' };
   });
 };
+// the headline pair as the clip's title (mood "duo"): lead small and white, key huge, slanted, in the brand gradient.
+// It sits above the head; when the head is high the pair gets smaller rather than covering the face.
+TITLE['title-duo'] = (c, T) => {
+  let size = Math.min(200, Math.round(bigSize(T.key) * 0.78), Math.floor((0.88 * c.W) / emW(T.key)));
+  // three parts (lead / key / sub, a question title: "นวัตกรรมอาหารเสริม / ต้องเป็นสารใหม่ / จริงหรือ?"): the sub is a second small line under the big one
+  const lead = T.lead || (T.sub && !T.lead ? T.sub : ''), under = T.lead && T.sub ? T.sub : '';
+  const kGap = sz => (0.5 * sz + 36) / c.H, uGap = sz => (0.5 * sz + 40) / c.H, foot = sz => (under ? uGap(sz) + 30 / c.H : (0.4 * sz) / c.H);
+  const top = sz => Math.min(under ? 0.15 : 0.168, c.head.top - foot(sz) - 0.014), need = sz => 0.05 + (lead ? kGap(sz) : (0.42 * sz) / c.H);
+  while (size > 96 && top(size) < need(size)) size -= 8;
+  const y = +Math.max(top(size), need(size)).toFixed(4);
+  const base = { type: 'text', x: 0.5, anim: 'soft', inDur: 0.32, t1: c.t1, out: 'blur' }, small = { size: 46, fitW: 0.86, weight: 500, color: 'ink', shadow: '0 2px 5px rgba(0,0,0,.5), 0 4px 20px rgba(0,0,0,.42)' };
+  return [
+    ...(lead ? [{ ...base, ...small, text: lead, y: +(y - kGap(size)).toFixed(4), t0: 0.08 }] : []),
+    { ...base, text: T.key, y, size, fitW: 0.9, weight: 700, italic: true, fill: 'gradient', color: 'accent', color2: 'accent2', shade: 'soft', tracking: -0.01, t0: 0.18 },
+    ...(under ? [{ ...base, ...small, size: 52, text: under, y: +(y + uGap(size)).toFixed(4), t0: 0.34 }] : [])];
+};
 const TITLE_ZONES = { 'title-behind': ['head', 'top'], 'title-card': ['top', 'head', 'face', 'center', 'L1', 'R1', 'L2', 'R2'] };
 
 // colours by what the word does (settings.roles, mood "interview"): key words in the key colour (= accent), questions in
@@ -323,10 +396,20 @@ export function buildSfx(plan) {
   const o = plan.sfxOpts;
   if (!o?.on) return [];
   const v = o.volume ?? 0, sfx = [];
+  // a clip written with a direction sheet has thirty of these: each kind of thing has its own quiet sound, so the ear is told
+  // what is happening instead of hearing one swish thirty times (23 ธ.ค. 2569): a new part = a whoosh · a number = a pop ·
+  // a line of a list, a group of packs = a softer pop · the light = a tick · any other headline = the swish
+  const part = t => (o.parts || []).some(p => Math.abs(p - t) < 0.3);
   for (const it of plan.items) {
+    if (it.g === 'loop') continue;   // the opening headline comes back without a sound: the clip starts again with its own
+    if (it.type === 'days') { for (const s of it.sets) sfx.push(['pro_pop_in_round', +s.t.toFixed(3), -23 + v]); continue; }
+    if (it.type === 'spot') { for (const k of it.keys) sfx.push(['pro_hover_tick_glass', +k.t.toFixed(3), -22 + v]); continue; }
+    if (it.type === 'text' && /^n\d/.test(it.g ?? '')) { sfx.push(['pro_pop_in_round', +it.t0.toFixed(3), -23 + v]); continue; }
+    if (it.type === 'text' && (it.size ?? 0) >= 100 && it.anim === 'soft' && o.written && part(it.t0)) { sfx.push(['whoosh_fast_whip', +Math.max(0, it.t0 - 0.12).toFixed(3), -21 + v]); continue; }
+    if (it.type === 'text' && (it.size ?? 0) >= 100 && it.anim === 'soft' && o.written && /\d/.test(String(it.text)) && !/[A-Za-z]-\d/.test(String(it.text))) { sfx.push(['pro_pop_in_round', +it.t0.toFixed(3), -21 + v]); continue; }
     if (it.type === 'count') sfx.push(['pro_hover_tick_glass', +(it.t0 + (it.countDur ?? 0.5)).toFixed(3), -19 + v]);
     else if (it.type === 'image') sfx.push(['pro_pop_in_round', +it.t0.toFixed(3), -22 + v]);
-    else if (it.type === 'text' && (it.size ?? 0) >= 100 && it.text !== '●' && it.text !== '?') sfx.push(['pro_pop_in_round', +it.t0.toFixed(3), -21 + v]);
+    else if (it.type === 'text' && (it.size ?? 0) >= 100 && it.text !== '●' && it.text !== '?') sfx.push(it.anim === 'soft' ? ['swish_zing', +Math.max(0, it.t0 - 0.04).toFixed(3), -23 + v] : ['pro_pop_in_round', +it.t0.toFixed(3), -21 + v]);
   }
   if (!o.bridge) {
     for (const c of plan.cuts || []) {
@@ -340,6 +423,11 @@ export function buildSfx(plan) {
   return sfx.filter((x, i) => i === 0 || x[1] - sfx[i - 1][1] > 0.12);   // no two sounds closer than 0.12 s
 }
 
+const SLIVER = 0.34;      // less of a shot than this (10 frames) between a cut and an insert, or between two inserts, reads as a mistake
+const QUICK_OUT = 0.24;   // a written headline leaves in this many seconds when the picture changes under it
+export const WARN_LINES = ['เด็กและสตรีมีครรภ์', 'ไม่ควรรับประทาน', 'ไม่มีผลในการป้องกัน', 'หรือรักษาโรค', 'อ่านคำเตือนในฉลาก', 'ก่อนบริโภค'];
+export const WARN_PX = 100;   // on screen: the company typeface at 100 px = 78 px from the tail of a letter to its tone mark, 1/25 of 1920 is 77
+
 // ---------- main ----------
 // input: { width, height, fps, duration, brand, lines, title:{lead,key,sub}, nameTag:{name,role,t0,dur}, cuts:[t], heads:[{t,x,y,top,w}],
 //          cutout, bridge, force:[{t, word, t1?, look?}], images:[{t, product|src, label?}] }
@@ -351,11 +439,17 @@ export function design(input, lib, user = {}, seed = 1) {
   // goes below SAFE; the speech captions sit just above it (where DK-103 puts its subtitles) and every other piece stays
   // above the captions (FLOOR). keepSafe() at the end moves up anything a recipe still placed lower.
   const SAFE = Math.min(0.8, S.safe?.bottom ?? 0.78);
-  const capHalf = ((S.captions.size ?? 50) * 0.78) / H;
+  const capHalf = ((S.captions.size ?? 50) * (S.type?.scale ?? 1) * 0.78) / H;   // captions grow with type.scale
   const capY = +Math.min(S.captions.y ?? 0.755, SAFE - capHalf).toFixed(4);
-  const FLOOR = S.captions.on ? capY - capHalf - 0.012 : SAFE;
+  // captions.y in the upper part of the frame (22 ธ.ค. 2569): the captions and the headlines share one place, the free wall above
+  // the head. For a speaker who holds the products in front of the chest (or wears a busy pattern): nothing is ever written over
+  // hands, packs or dress. Then no other piece has to stay above the captions, and while a headline stands there they are silent.
+  const capTop = !!S.captions.on && capY < 0.5;
+  const FLOOR = S.captions.on && !capTop ? capY - capHalf - 0.012 : SAFE;
   const brand = lib.presets.brands[S.brand] ?? lib.presets.brands.habix;
-  const pal = S.palette ?? (S.roles ? [S.roles.key, S.roles.box] : R.pick(brand.palettes));
+  // gradient 'brand' (mood "duo"): the brand's own light-to-deep pair · a palette can be given by name ("gold")
+  const pal0 = S.palette ?? (S.gradient === 'brand' && brand.gradient ? brand.gradient : S.roles ? [S.roles.key, S.roles.box] : R.pick(brand.palettes));
+  const pal = pal0.length === 1 && lib.presets.palettes?.[pal0[0]] ? lib.presets.palettes[pal0[0]] : pal0;
   const passed = [];
   const choose = makeChooser(lib, S, R, { bg: input.bg, learned: input.bgLearned, passed });
   const light = name => isLightColor(name, { accent: pal[0], accent2: pal[1] ?? pal[0] });
@@ -369,14 +463,78 @@ export function design(input, lib, user = {}, seed = 1) {
   const pickSide = head => { if (head && head.x < 0.42) return 'right'; if (head && head.x > 0.58) return 'left'; lastSide = R.chance(0.7) ? other(lastSide) : lastSide; return lastSide; };
   const imgSrc = p => p.src ?? (p.image ? (input.assetBase ?? '/assets/products/') + p.image : null);
 
+  const ALL_ZONES = ['top', 'head', 'face', 'ring', 'center', 'L1', 'L2', 'R1', 'R2'];
   for (const r of input.reserved || []) Z.take(r.zones, r.t0 - 0.1, r.t1 + 0.2);
+
+  // 0. inserts shown behind the person (input.behind, made ready by render.mjs: frames, picture ratio). 'full' takes the
+  // place of the background, 'card' floats behind the head. Each stays inside the shot it starts in and keeps the top of
+  // the frame to itself (a headline over a new background reads as two things at once). Somebody asked for these by
+  // name, so they always go in; how well the cut-out will hold on that shot is measured and said (state, why).
+  // A cover insert may run on over the cuts of the speaker under it (span: the voice goes on, the jump is hidden), and it
+  // comes in on a straight cut or melts in (fade, seconds; 0.25 unless said).
+  const drops = [];
+  for (const b of input.behind || []) {
+    if (!b?.src || !Number.isFinite(b.t)) continue;
+    const k = Math.max(0, shots.findIndex((c, i) => b.t >= c && b.t < shots[i + 1]));
+    const as = b.as === 'card' ? 'card' : b.as === 'cover' ? 'cover' : 'full', want1 = b.t1 ?? b.t + (b.dur ?? 3.5);
+    // a cover insert (the whole picture, an ordinary cutaway) that is asked to start or end within a few frames of a cut
+    // joins that cut exactly, with no dissolve: a sliver of the speaker between two inserts reads as a mistake
+    const span = as === 'cover' && !!b.span, fade = as === 'cover' && Number.isFinite(b.fade) ? Math.max(0, b.fade) : 0.25;
+    const next = span ? shots.find(c => c > b.t + 0.3 && c >= want1 - 0.2) ?? dur : shots[k + 1];   // the cut it may end on: with span, the one nearest to where it was asked to end
+    const snapIn = as === 'cover' && b.t - shots[k] <= SLIVER && (shots[k] > 0 || (span && !fade)), snapOut = as === 'cover' && next - want1 <= 0.4 && next <= dur;
+    const onFrame = x => (as === 'cover' ? Math.round(x * (input.fps ?? 30)) / (input.fps ?? 30) : x);   // a cutaway starts and ends on a frame, so what changes with it can change in the same one
+    const t0 = +(snapIn ? shots[k] : onFrame(Math.max(b.t, shots[k] + 0.08, 0.1))).toFixed(3), t1 = +(snapOut ? next : onFrame(Math.min(want1, next - 0.3, dur - 0.3))).toFixed(3);
+    if (t1 - t0 < (as === 'cover' ? 0.1 : 0.8)) { (log.behindSkipped ??= []).push({ t: b.t, why: 'short' }); continue; }   // a cover insert may be a few frames (it can patch a stray shot); behind the person nothing under 0.8 s reads
+    const head = headAt(t0 + 0.2) ?? DEF_HEAD, g = `b${drops.length}`;
+    const d = { g, as, t0, t1, src: b.src, n: b.n ?? 1, fps: b.fps ?? input.fps ?? 30, ...(b.file ? { file: b.file } : {}), ...(b.win && as !== 'card' ? { win: b.win } : {}), ...(Number.isFinite(b.push) ? { push: b.push } : {}), ...(as === 'cover' && b.ink ? { ink: b.ink } : {}), ...(as === 'cover' && b.lum ? { lum: b.lum } : {}), ...(as === 'cover' && b.quiet ? { quiet: true } : {}),
+      ...(as === 'cover' ? { inDur: snapIn ? 0 : fade, outDur: snapOut ? 0 : fade, ...(t1 - t0 < 1.2 && !Number.isFinite(b.push) ? { push: 0 } : {}) } : {}) };
+    if (as === 'card') {
+      // behind the head, a little to the side the head is not on, its lower third hidden by the head and shoulder
+      const ar = b.ar ?? 0.5625, w = ar < 1 ? 0.42 : 0.66, h = (w * W) / ar / H;
+      d.box = { x: +clamp(head.x < 0.47 ? head.x + 0.2 : head.x > 0.53 ? head.x - 0.2 : 0.5, w / 2 + 0.04, 1 - w / 2 - 0.04).toFixed(3), y: +Math.max(h / 2 + 0.05, head.top + 0.02 - h * 0.18).toFixed(3), w, h: +h.toFixed(4) };
+    }
+    // nothing is cut out for a cover insert, so there is nothing to measure, and the headline may stay over it
+    const hold = as === 'cover' ? { state: 'ok', why: [] } : holds(input.bg, t0, 'scene', BG_LIMITS.scene);
+    drops.push(d);
+    if (as !== 'cover') Z.take(['top', 'head'], t0 - 0.25, t1 + 0.3);
+    (log.behind ??= []).push({ t: t0, t1, g, as, file: b.file ?? b.src, state: hold.state, why: hold.why });
+  }
+
+  // two cutaways with a sliver of the speaker between them, or one laid over the end of another: the first runs up to the second
+  const covers = drops.filter(d => d.as === 'cover').sort((a, b) => a.t0 - b.t0);
+  covers.forEach((d, i) => { const nx = covers[i + 1]; if (nx && nx.t0 - d.t0 > 0.1 && nx.t0 - d.t1 <= SLIVER && nx.t0 !== d.t1) { d.t1 = nx.t0; if (!nx.inDur) d.outDur = 0; } });
+
+  // where the picture changes on screen: the cuts of the clip that no cutaway hides, and both ends of every cutaway
+  const openCuts = cuts.filter(t => !covers.some(d => t > d.t0 + 0.02 && t < d.t1 - 0.02));
+  const changes = [...openCuts, ...covers.flatMap(d => [d.t0, d.t1])].sort((a, b) => a - b);
+
+  // 0b. the label warning of a food supplement, inside the clip (settings.warning or the direction sheet): a clip that ends by
+  // going round has no end card to carry it. At least 5 s, letters at least 1/25 of the picture's height with their marks
+  // (WARN_PX on screen, whatever type.scale says). It has the frame to itself, only the captions run on under it, and it
+  // wants a picture without a face: a product shot (style.warning.face says when it lands on somebody).
+  const w0 = input.warning ?? S.warning; let capAway = null;
+  if (w0) {
+    const w = w0 === true ? {} : w0, secs = Math.max(5, w.secs ?? 5), size = +(WARN_PX / (S.type?.scale ?? 1)).toFixed(2), lines6 = w.lines?.length ? w.lines : WARN_LINES;
+    const last = dur - secs - (S.ending?.loop ? 1.7 : S.ending?.logo ? 1.3 : 0.3), t0 = +clamp(w.t ?? last, 0, Math.max(0, last)).toFixed(3), t1 = +(t0 + secs).toFixed(3);
+    const pitch = (WARN_PX * 1.03) / H, tall = (pitch * (lines6.length - 1)) / 2, half = (WARN_PX * 0.5) / H;
+    // it and the captions keep clear of each other (23 ธ.ค. 2569): close together, in the same ink and the same middle, they read on
+    // as one sentence ("1 กล่องไม่ได้หมายความว่า / เด็กและสตรีมีครรภ์ไม่ควรรับประทาน"). Captions low: the block stays well above them.
+    // Captions above the head: while it is on screen they stand low instead
+    const lowY = capTop ? +Math.min(0.755, SAFE - capHalf).toFixed(4) : capY, free = 0.06, y0 = Math.min(w.y ?? 0.4, S.captions.on ? lowY - capHalf - free - half - tall : 1) - tall;
+    capAway = capTop && y0 - half - (capY + capHalf) < free ? { t0, t1, y: lowY } : null;
+    lines6.forEach((text, k) => items.push({ type: 'text', g: 'warn', text, x: w.x ?? 0.5, y: +(y0 + pitch * k).toFixed(4), size, weight: 500, color: 'ink', tracking: 0, anim: 'soft', inDur: 0.3, out: 'fade', shadow: '0 2px 5px rgba(0,0,0,.5), 0 4px 22px rgba(0,0,0,.5)', t0, t1 }));
+    Z.take(ALL_ZONES, t0 - 0.3, t1 + 0.3);
+    log.warning = { t: t0, t1, px: WARN_PX, lines: lines6.length, ...(capAway ? { capY: capAway.y } : {}) };
+  }
 
   // 1. what is said → moments
   const kw = lib.keywords;
   const { lines, moments } = findMoments(input.lines || [], kw, { brand: S.brand, topics: !!S.hero.topics });
 
-  // 2. title (start only)
-  const titleEnd = S.title.on && input.title?.key ? Math.min(S.title.secs ?? 3, dur * 0.4) : 0;
+  // 2. title (start only). A headline written for the opening is the title of this clip: the usual title stays away
+  const opening = [...(input.headlines || []), ...(S.headlines || [])].filter(h => h?.big && Number.isFinite(h.t)).sort((a, b) => a.t - b.t)[0];
+  const opens = !!opening && opening.t < Math.min(S.title.secs ?? 3, dur * 0.4);
+  const titleEnd = S.title.on && input.title?.key && !opens ? Math.min(S.title.secs ?? 3, dur * 0.4) : 0;
   if (titleEnd) {
     const T = Object.fromEntries(['lead', 'key', 'sub'].map(k => [k, String(input.title[k] ?? '').replace(/\*/g, '').trim()]));   // DK-103 marks its gold words with *…*
     const h0 = headAt(0.5);
@@ -395,8 +553,9 @@ export function design(input, lib, user = {}, seed = 1) {
   // 3. name tags: one per person (nameTags, e.g. a clip of several reviewers) or the one nameTag; one look for the whole
   // clip so the people read as a set. Each tag ends before the next one starts. Groups: tag, tag2, tag3 …
   // the question card has the frame to itself: a name tag that would start under it waits until it is gone
-  const cardEnd = log.title === 'title-card' ? titleEnd + 0.15 : 0;
-  const tags = tagsOf(cardEnd ? { ...input, nameTags: (input.nameTags?.length ? input.nameTags : input.nameTag ? [input.nameTag] : []).map(t => ((t.t0 ?? 0) < cardEnd ? { ...t, t0: cardEnd } : t)) } : input, dur);
+  // (nor does it come in beside a headline written for the opening: one thing at a time)
+  const cardEnd = log.title === 'title-card' ? titleEnd + 0.15 : 0, tagFrom = cardEnd || (opens ? +(opening.t1 ?? opening.t + 3).toFixed(3) + 0.35 : 0);
+  const tags = tagsOf(tagFrom ? { ...input, nameTags: (input.nameTags?.length ? input.nameTags : input.nameTag ? [input.nameTag] : []).map(t => ((t.t0 ?? 0) < tagFrom ? { ...t, t0: tagFrom } : t)) } : input, dur);
   if (S.nameTag && tags.length) {
     const look = choose('nametag', { when: ['name'] });
     if (look) {
@@ -413,7 +572,6 @@ export function design(input, lib, user = {}, seed = 1) {
   // 3b. whole-frame scenes from CloverX FX 46 pack (slow to render, so 1–2 a clip). Only effects DK-108 can
   // fill on its own (auto), only inside one continuous shot with the person in it; DK-108 keeps every zone free there.
   const fxList = [];
-  const ALL_ZONES = ['top', 'head', 'face', 'ring', 'center', 'L1', 'L2', 'R1', 'R2'];
   // hand-picked scenes (any of the 46, params from `apply.py <id> --example`, times in clip seconds): settings fx.force or job.fxForce
   for (const f of [...(input.fxForce || []), ...(S.fx?.force || [])]) {
     const look = lib.looks.find(l => l.id === f.id || l.engine === f.id);
@@ -463,19 +621,105 @@ export function design(input, lib, user = {}, seed = 1) {
     } else log.ending = `no room: ${(dur - lastWord).toFixed(2)} s after the last word`;
   }
 
+  // 3d. loop ending (ending.loop): the clip ends the way it began. Over the last loopSecs the first frame melts in
+  // (plan.loop, drawn by the engine), the title comes back just before, and at second 0 the title is already there,
+  // so the join between the end and the next play cannot be seen. The question the title asks is on screen as the
+  // clip starts answering it again. No logo card with it.
+  let loopAt = null, topEnd = null, loopBack = null;
+  if (S.ending?.loop && endAt == null && dur > 6) {
+    // the picture may end a few frames before the job's duration (a base clip whose sound runs longer): the join is
+    // where the last FRAME is, so everything here counts back from input.pictureEnd when the renderer gives it
+    const end = Math.min(dur, input.pictureEnd ?? dur);
+    // loopSecs 0: a straight cut back to the first shot (the last shot has the first one's framing: a jump cut like the others
+    // in the clip, where a melt would show two faces at once). The title still comes back before it
+    // (0.55 s: long enough to be all there on the last frame, short enough not to push out the caption of her last words)
+    const xf = S.ending.loopSecs === 0 ? 0 : clamp(S.ending.loopSecs ?? 0.5, 0.2, 1.2), back = +(end - (xf ? Math.max(0.8, xf + 0.25) : 0.55)).toFixed(3);
+    loopAt = xf ? +(end - xf).toFixed(3) : null;
+    const titles = items.filter(it => it.g === 'title' && log.title !== 'title-card');
+    if (titles.length) {
+      for (const [k, it] of titles.entries()) {
+        items.push({ ...it, g: 'loop', t0: +(back + 0.08 * k).toFixed(3), t1: +(dur + 0.5).toFixed(3), inDur: 0.3, out: undefined });
+        it.t0 = 0; it.inDur = 0.001;   // there from the very first frame, as it is on the last one
+      }
+    }
+    if (titles.length || opens) {
+      topEnd = +(back - 0.15).toFixed(3); loopBack = back;
+      Z.take(['top', 'head'], topEnd, dur + 1);
+    }
+    log.ending = 'loop';
+  }
+
   // 4. big words: numbers count up when on; the rest picked by density
   const avoid = titleEnd ? [[0, Math.max(0, titleEnd - 0.6)]] : [];
-  const forced = (input.force || []).map(f => ({ ...f, wordT: f.t, kinds: f.kinds || ['emphasis'], heroT1: f.t1 ?? f.t + 2, line: f.word }));
-  let heroes = S.hero.on ? pickHeroes(moments.filter(m => (S.numbers || !m.count) && (S.only !== 'number' || m.count)), dur, S.density, R, { avoid }) : [];
-  if (forced.length) heroes = [...heroes.filter(h => !forced.some(f => Math.abs(f.wordT - h.wordT) < 1)), ...forced].sort((a, b) => a.wordT - b.wordT);
+  // headlines (22 ธ.ค. 2569): the big words written for this clip by the person who cuts it, [{t, t1?, big, small?, look?}].
+  // With them on, the system adds no big word of its own (hero.fill = true brings those back in the gaps): a clip that
+  // explains something reads better with six headlines that tell the story than with thirty words picked from the speech.
+  // chapters [{t, n, of, name, small?}]: the parts of the clip ("ชิ้นที่ 1 จาก 3" / Protein HMB). A part opens with its own
+  // headline unless one is written there, and its name is the small line of every headline in it that has none.
+  const parts = [...(input.chapters || []), ...(S.chapters || [])].filter(c => c?.name && Number.isFinite(c.t)).sort((a, b) => a.t - b.t);
+  const partAt = t => parts.filter(c => c.t <= t + 0.05).at(-1);
+  const written = [...(input.headlines || []), ...(S.headlines || [])].filter(h => h?.big && Number.isFinite(h.t) && h.t < dur - 0.4).map(h => ({ ...h }));
+  const tagOn = (S.chapter?.tag ?? true) && parts.some(c => c.n);   // the pill in the corner says which part this is
+  for (const c of parts) if (!written.some(h => Math.abs(h.t - c.t) < 1.2)) written.push({ t: c.t, big: c.name, small: c.small ?? (c.n ? `${c.unit ?? 'ชิ้นที่'} ${c.n}${c.of ? ` จาก ${c.of}` : ''}` : undefined) });
+  written.sort((a, b) => a.t - b.t);
+  const nearest = (t, lo, hi) => changes.filter(x => x >= t - lo && x <= t + hi).sort((a, b) => Math.abs(a - t) - Math.abs(b - t))[0];
+  // a headline belongs to its picture: within a quarter of a second of a change it comes in with the new picture …
+  for (const h of written) { const x = h.t > 0.05 ? nearest(h.t, 0.25, 0.25) : null; if (x != null) h.t = x; }
+  for (const [k, h] of written.entries()) {
+    const c = partAt(h.t), next = written[k + 1]?.t ?? Infinity;
+    h.end = +Math.min(h.t1 ?? h.t + (S.hero.holdMax ?? 9), next - 0.42, dur).toFixed(3);   // 0.42: gone (blurred out) before the next one comes in
+    // … and it is gone when the picture changes, instead of melting away over the next one
+    const x = nearest(h.end, 0.3, 0.5);
+    if (x != null && x - QUICK_OUT - h.t >= 0.6) { h.end = +(x - QUICK_OUT).toFixed(3); h.quick = true; }
+    h.kicker = h.small ?? (c && c.name !== h.big && !(c.t1 && h.t > c.t1) ? (c.n ? `${c.n}${c.of ? `/${c.of}` : ''} · ${c.name}` : c.name) : null);
+    h.own = h.small != null;
+  }
+  if (parts.length) log.chapters = parts.map(c => ({ t: c.t, n: c.n ?? null, of: c.of ?? null, name: c.name }));
+  const forced = [...(input.force || []).map(f => ({ ...f, wordT: f.t, kinds: f.kinds || ['emphasis'], heroT1: f.t1 ?? f.t + 2, line: f.word })),
+    ...written.map(h => ({ word: String(h.big), wordT: h.t, kinds: ['emphasis'], heroT1: h.end, line: String(h.big), kicker: h.kicker, own: h.own, look: h.look, at: h.at, quick: h.quick, written: true }))];
+  // hero.countWords: with the counting numbers off, a number still goes big as a word ("70 คลิป" in the headline pair)
+  let heroes = S.hero.on && (!written.length || S.hero.fill) ? pickHeroes(moments.filter(m => (S.numbers || !m.count || (S.hero.countWords && m.word)) && (S.only !== 'number' || m.count)), dur, S.density, R, { avoid }) : [];
+  if (forced.length) heroes = [...heroes.filter(h => !forced.some(f => Math.abs(f.wordT - h.wordT) < 1 || (f.written && h.wordT > f.wordT - 1.2 && h.wordT < f.heroT1 + 0.4))), ...forced].sort((a, b) => a.wordT - b.wordT);
   let nHero = 0, nProd = 0;
-  for (const m of heroes) {
-    const t0 = m.wordT, t1 = m.heroT1, head = headAt(t0 + 0.1);
+  const placed = [];   // the big words that went in: { g, zones, t0, t1, hold, note }
+  // hero.kickerTitle: a big word with nothing before it in its sentence takes the clip's own headline as its small line
+  // (the way a show keeps its name over every chapter)
+  const runner = (() => { const t = x => String(input.title?.[x] ?? '').replace(/\*/g, '').trim(); const ok = x => glyphs(x) >= 3 && glyphs(x) <= 22, r = [t('lead'), t('key')].filter(Boolean).join(' '); return ok(r) ? r : ok(t('lead')) ? t('lead') : ok(t('key')) ? t('key') : null; })();
+  const covered = t => drops.some(d => d.as === 'cover' && t >= d.t0 + (d.inDur ?? 0) * 0.6 && t <= d.t1 - (d.outDur ?? 0) * 0.6);
+  const topOver = (a, b) => {
+    let top = 0.4;
+    for (let t = a; t <= b + 1e-6; t += 0.1) {
+      if (covered(t)) continue;
+      const h = headAt(t), k = Math.max(0, shots.findIndex((c, i) => t >= c && t < shots[i + 1]));
+      if (h?.known) top = Math.min(top, 0.5 - (0.5 - h.top) * (1 + 0.012 * clamp(t - shots[k], 0, 6)));
+    }
+    return top;
+  };
+  for (const [hi, m] of heroes.entries()) {
+    const t0 = m.wordT, head = headAt(t0 + 0.1);
+    let t1 = m.heroT1;
+    if (topEnd != null && t0 < topEnd - 1) t1 = Math.min(t1, +(topEnd - 0.4).toFixed(3));   // gone before the title comes back for the loop
+    // hero.hold 'shot': a look that asks for it (the headline pair) stays until the shot ends, the next big word comes, a
+    // backdrop takes the top, or holdMax seconds have passed
+    let tHold = null;
+    if (m.written) {
+      const nextDrop = Math.min(Infinity, ...drops.filter(d => d.as !== 'cover' && d.t0 > t0).map(d => d.t0 - 0.3));   // a cutaway may pass under it; a new background may not
+      tHold = +Math.max(t0 + 0.8, Math.min(m.heroT1, nextDrop, endAt ?? Infinity, topEnd != null ? topEnd - 0.4 : Infinity, dur - 0.05)).toFixed(3);
+      t1 = tHold;
+    } else if (S.hero.hold === 'shot') {
+      const k = Math.max(0, shots.findIndex((c, i) => t0 >= c && t0 < shots[i + 1]));
+      const nextDrop = Math.min(Infinity, ...drops.filter(d => d.t0 > t0).map(d => d.t0 - 0.3));
+      tHold = +Math.max(t1, Math.min(shots[k + 1] - 0.12, (heroes[hi + 1]?.wordT ?? Infinity) - 0.4, nextDrop, t0 + (S.hero.holdMax ?? 9), endAt ?? Infinity, topEnd != null ? topEnd - 0.4 : Infinity, dur - 0.25)).toFixed(3);
+    }
+    // where the head top is on screen once the camera's slow push-in is counted (it scales about the middle of the frame)
+    const k0 = Math.max(0, shots.findIndex((c2, i) => t0 >= c2 && t0 < shots[i + 1])), topAt = t => { const top = (head ?? DEF_HEAD).top; return +(0.5 - (0.5 - top) * (1 + 0.012 * clamp(t - shots[k0], 0, 6))).toFixed(4); };
     const hk = !!head?.known;
     const energy = m.kinds.includes('hook') ? 3 : m.kinds.includes('ending') ? 1 : 2;
-    const c = { word: m.word, t0, t1, head: head ?? DEF_HEAD, R, S, W, H, outFx: outFx(), kicker: S.hero.kicker ? m.kicker : null, count: m.count, products: [], light, neg: m.neg, negObj: m.negObj };
-    let got = null, look = null;
-    const tried = [];
+    // … the highest head it ever meets on its way (a shot with nobody in it, or a cutaway over the person, leaves the top free)
+    const topAll = m.written ? topOver(t0, tHold) : null;
+    const c = { word: m.word, t0, t1, tHold, ...(m.written ? { written: true, at: m.at, safeTop: S.safe?.top ?? 0.1, floor: FLOOR } : {}), topNow: topAt(t0), topMax: topAll != null ? +topAll.toFixed(4) : topAt(tHold ?? t1), head: topAll != null ? { ...(head ?? DEF_HEAD), top: topAll } : head ?? DEF_HEAD, R, S, W, H, outFx: outFx(), kicker: S.hero.kicker ? (m.kicker ?? (S.hero.kickerTitle && runner && runner !== m.word && !m.word.includes(runner) ? runner : null)) : null, count: m.count, products: [], light, neg: m.neg, negObj: m.negObj };
+    let got = null, look = null, busy = false;
+    const tried = [], tail = m.quick ? QUICK_OUT - 0.06 : 0.35;   // how long its place stays taken after it
     for (let k = 0; k < 6 && !got; k++) {
       c.side = pickSide(head);
       if (m.count && S.numbers && !m.look) {
@@ -488,15 +732,21 @@ export function design(input, lib, user = {}, seed = 1) {
       }
       if (!look) break;
       if (!got) { tried.push(look.id); choose.release(look.id); if (m.look) break; continue; }
-      if (got && !Z.ok(got.zones, t0 - 0.05, t1 + 0.35)) { tried.push(look.id); choose.release(look.id); got = null; if (m.look) break; }
+      // a held look that cannot have the whole stretch takes what is free (down to the word's own time)
+      if (got?.t1 && got.t1 > t1 && !Z.ok(got.zones, t0 - 0.05, got.t1 + 0.35) && Z.ok(got.zones, t0 - 0.05, t1 + 0.35)) { for (const it of got.items) if (it.t1 === got.t1) it.t1 = t1; got.t1 = t1; }
+      if (got && !Z.ok(got.zones, t0 - 0.05, (got.t1 ?? t1) + tail)) { busy = true; tried.push(look.id); choose.release(look.id); got = null; if (m.look) break; }
     }
-    if (!got) continue;
+    if (!got) { if (m.written) (log.noRoom ??= []).push({ t: +t0.toFixed(2), word: m.word, why: busy ? 'busy' : 'head' }); continue; }   // somebody wrote this one: say so
+    if (got.t1) t1 = got.t1;
+    // a low headline has the pill of its part on screen above it: the same words are not said twice
+    if (tagOn && m.written && !m.own && got.low && got.items.length > 1) got.items.shift();
+    if (m.quick) for (const it of got.items) it.outDur = QUICK_OUT;
     if (S.roles) paintRoles(got.items, m.kinds, look.id);
-    Z.take(got.zones, t0 - 0.05, t1 + 0.35);
+    Z.take(got.zones, t0 - 0.05, t1 + tail);
     const g = `h${nHero++}`;
     items.push(...got.items.map(it => ({ ...it, g })));
     const note = { t: +t0.toFixed(2), t1: +t1.toFixed(2), word: m.word, look: look.id, g, kind: m.count && look.cat === 'number' ? 'number' : 'hero', side: c.side,
-      ...(m.count ? { count: m.count } : {}), ...(m.neg ? { neg: m.neg, negObj: m.negObj } : {}), ...(m.kicker ? { kicker: m.kicker } : {}) };
+      ...(m.count ? { count: m.count } : {}), ...(m.neg ? { neg: m.neg, negObj: m.negObj } : {}), ...(m.kicker ? { kicker: m.kicker } : {}), ...(m.written ? { written: true } : {}) };
     // accents now and then: kicker above, ring round the head, focus brackets, spark, dot
     if (S.accents) {
       const tries = [];
@@ -512,6 +762,26 @@ export function design(input, lib, user = {}, seed = 1) {
       }
     }
     log.heroes.push(note);
+    placed.push({ g, zones: got.zones, t0, t1, hold: !!got.t1, note });
+  }
+  // hero.hold: the next big word on the list may not have found a place. A held look runs on to the next one that DID
+  // go in (or the end of its shot), as long as its part of the frame is free.
+  if (S.hero.hold === 'shot') for (const p of placed.filter(x => x.hold && !x.note.written)) {
+    const k = Math.max(0, shots.findIndex((c, i) => p.t0 >= c && p.t0 < shots[i + 1]));
+    const nextIn = Math.min(Infinity, ...log.heroes.filter(h => h.t > p.t0 + 0.01).map(h => h.t - 0.4), ...drops.filter(d => d.t0 > p.t0).map(d => d.t0 - 0.3));
+    const want = +Math.min(shots[k + 1] - 0.12, nextIn, p.t0 + (S.hero.holdMax ?? 9), endAt ?? Infinity, topEnd != null ? topEnd - 0.4 : Infinity, dur - 0.25).toFixed(3);
+    if (want > p.t1 + 0.2 && Z.ok(p.zones, p.t1 + 0.36, want + 0.35)) {
+      for (const it of items) if (it.g === p.g && it.t1 === p.t1) it.t1 = want;
+      Z.take(p.zones, p.t1 + 0.36, want + 0.35); p.note.t1 = +want.toFixed(2); p.t1 = want;
+    }
+  }
+
+  if (loopBack != null && opens) {
+    const p = placed.find(x => x.note.written && x.t0 < 1);
+    for (const [k, it] of (p ? items.filter(i => i.g === p.g) : []).entries()) {
+      items.push({ ...it, g: 'loop', t0: +(loopBack + 0.08 * k).toFixed(3), t1: +(dur + 0.5).toFixed(3), inDur: 0.3, out: undefined });
+      it.t0 = 0; it.inDur = 0.001;
+    }
   }
 
   // A preview of ONE big-word look must show that look. Looks made for a special moment (a question, a "ไม่มี") find none
@@ -590,29 +860,108 @@ export function design(input, lib, user = {}, seed = 1) {
     log.lines = true;
   }
 
+  // 6b. call-outs: words written beside the thing in the picture (labels, from the direction sheet)
+  const notes = callOuts([...(input.labels || []), ...(S.labels || [])], { changes, end: topEnd ?? endAt ?? dur, W, H, scale: S.type?.scale ?? 1 });
+
+  // 6c. the light on the one line or place of the picture that is being said (spots, from the direction sheet): under every text
+  const lights = spotLights([...(input.spots || []), ...(S.spots || [])], { changes, end: topEnd ?? endAt ?? dur });
+  items.unshift(...lights);
+  if (lights.length) log.spots = lights.map(l => ({ t: l.t0, t1: l.t1, n: l.keys.length }));
+
+  // … a name tag and the label warning fade out inside their own picture, not over the next one
+  leaveInside(items.filter(it => it.type === 'nametag'), changes, 1.2);
+  leaveInside(items.filter(it => it.g === 'warn'), changes, 5);
+  if (log.warning) log.warning.t1 = items.find(it => it.g === 'warn').t1;
+
+  // 6d. one pack for every day (days, from the direction sheet)
+  const packs = dayPacks([...(input.days || []), ...(S.days || [])], { changes, end: topEnd ?? endAt ?? dur });
+  items.push(...packs);
+  if (packs.length) log.days = packs.map(p => ({ t: p.t0, t1: p.t1, n: p.n, sets: p.sets.length }));
+
   // 7. captions under everything
   if (S.captions.on && lines.length) {
     const want = S.captions.style;
     const look = want && want !== 'auto' ? lib.looks.find(l => l.id === want || l.id === 'cap-' + want) : choose('caption', { when: ['speech'] });
     log.captions = look?.id ?? 'cap-premium';
+    // captions.reflow: the lines are laid out again phrase by phrase (lib/reflow.mjs); the engine then shows them as they are
+    const laid = S.captions.reflow ? reflow(lines, { max: S.captions.maxChars ?? 20, cuts: shots.slice(1), views: covers.flatMap(d => [d.t0, d.t1]) }) : lines.map(l => ({ text: l.text, t0: l.t0, t1: l.t1, words: l.words.map(w => ({ w: w.w, t: w.t, k: !!w.k })) }));
+    const capLines = linesAtChanges(laid, [...openCuts.map(t => ({ t, after: 0.3 })), ...covers.flatMap(d => [...(d.inDur ? [] : [d.t0]), ...(d.outDur ? [] : [d.t1])]).filter(t => !openCuts.includes(t)).map(t => ({ t, after: 0.15 }))]);
     // yield: the captions step aside while a big word is on screen (one layer of text at a time), and on the end card
-    const mute = [...fxList.map(f => [f.t0, f.t1]), ...(S.captions.yield ? log.heroes.filter(h => h.kind === 'hero' || h.kind === 'number').map(h => [+(h.t - 0.05).toFixed(3), +(h.t1 + 0.25).toFixed(3)]) : []), ...(endAt != null ? [[endAt, dur + 1]] : []), ...(cardEnd ? [[0, cardEnd]] : [])];
-    items.push({ type: 'caption', g: 'cap', mute, ...(S.captions.keyFont ? { keyFont: S.captions.keyFont } : {}), style: log.captions.replace(/^cap-/, ''), x: 0.5, y: capY, size: S.captions.size ?? 50, maxChars: S.captions.maxChars ?? 18,
-      lines: lines.map(l => ({ text: l.text, t0: l.t0, t1: l.t1, words: l.words.map(w => ({ w: w.w, t: w.t, k: !!w.k })) })) });
+    const mute = [...fxList.map(f => [f.t0, f.t1]), ...(S.captions.yield || capTop ? log.heroes.filter(h => h.kind === 'hero' || h.kind === 'number').flatMap(h => yieldTo(h, S.captions.reflow ? capLines : lines, !capTop && placed.some(p => p.note === h && p.hold))) : []), ...(capTop && titleEnd ? [[0, titleEnd + 0.2]] : []), ...(capTop && topEnd != null ? [[topEnd, dur + 1]] : []), ...notes.flatMap(l => yieldTo({ t: l.t, t1: l.t1, word: l.text }, S.captions.reflow ? capLines : lines, !(capTop && Math.abs(l.y - capY) < capHalf + (0.55 * (l.items[0].size ?? 62) * (S.type?.scale ?? 1)) / H))), ...covers.filter(d => d.quiet).map(d => [+(d.t0 - 0.02).toFixed(3), +(d.t1 - 0.02).toFixed(3)]), ...(endAt != null ? [[endAt, dur + 1]] : []), ...(cardEnd ? [[0, cardEnd]] : [])];
+    if (S.captions.reflow) log.reflow = { from: lines.length, to: capLines.length };
+    if (capAway) for (const l of capLines) if (Math.min(l.t1, capAway.t1) - Math.max(l.t0, capAway.t0) > 0.08) l.y = capAway.y;
+    items.push({ type: 'caption', g: 'cap', mute, ...(S.captions.keyFont ? { keyFont: S.captions.keyFont } : {}), style: log.captions.replace(/^cap-/, ''), x: 0.5, y: capY, size: S.captions.size ?? 50, maxChars: S.captions.reflow ? 99 : S.captions.maxChars ?? 18,
+      lines: capLines });
   }
 
+  TSC = +(S.type?.scale ?? 1);
   log.safeMoved = keepSafe(items, FLOOR, H, W);
+  const seen = (input.heads || []).filter(h => !covered(h.t));   // a face under a cutaway is not on the picture
+  // a written headline that runs on over a cut into a closer shot, where the face is in its place, leaves at that cut
+  const theirs = p => items.filter(it => it.g === p.g);
+  for (const p of placed.filter(x => x.note.written)) {
+    const bs = theirs(p).map(it => boxOf(it, H, W)).filter(Boolean), first = seen.find(h => h.t >= p.t0 && h.t <= p.t1 + 0.1 && (h.faces || []).some(f => bs.some(b => hit(b, f))));
+    const cut = first ? Math.max(...shots.filter(c => c <= first.t + 0.05)) : 0;
+    if (!first || cut - p.t0 < 1.2) continue;
+    p.t1 = +(cut - 0.1).toFixed(3); p.note.t1 = p.t1;
+    for (const it of theirs(p)) it.t1 = Math.min(it.t1, p.t1);
+    (log.noRoom ??= []).push({ t: p.note.t, t1: p.t1, word: p.note.word, why: 'cut' });
+  }
+  if (capTop) {
+    const cap = items.find(it => it.type === 'caption'), on = t => !cap.mute.some(([a, b]) => t >= a && t < b);
+    for (const l of cap?.lines ?? []) {
+      const w = Math.min(0.94, estW(l.text, sz(cap, 54), W)), y = l.y ?? capY, box = [0.5 - w / 2, y - capHalf * 0.8, 0.5 + w / 2, y + capHalf * 0.8], h = seen.find(h => h.t >= l.t0 && h.t <= l.t1 && on(h.t) && (h.faces || []).some(f => hit(box, f)));
+      if (h) (log.capFace ??= []).push({ t: +h.t.toFixed(2), text: l.text });
+    }
+  }
+  const had = placed.filter(x => x.note.written && theirs(x).length);
+  log.faces = keepFaces(items, seen, FLOOR, H, W);
+  for (const p of had) if (!theirs(p).length) { (log.noRoom ??= []).push({ t: p.note.t, word: p.note.word, why: 'head' }); log.heroes = log.heroes.filter(h => h !== p.note); }
+  if (log.warning) { const bs = items.filter(it => it.g === 'warn').map(it => boxOf(it, H, W)).filter(Boolean); log.warning.face = seen.some(h => h.t >= log.warning.t && h.t <= log.warning.t1 && (h.faces || []).some(f => bs.some(b => hit(b, f)))); }
+
+  // 7a. the call-outs stand where they were put; one that runs off the frame, over a face or into another text is reported
+  if (notes.length) {
+    const others = items.filter(it => it.type !== 'caption' && !it.full && it.layer !== 'behind');
+    for (const [k, l] of notes.entries()) {
+      const b = l.items.map(it => boxOf(it, H, W)).reduce((p, q) => [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])]), on = (a0, a1) => a0 < l.t1 - 0.05 && a1 > l.t + 0.05;
+      const clash = others.find(it => { const x = boxOf(it, H, W); return x && on(it.t0 ?? 0, it.t1 ?? (it.t0 ?? 0) + 3) && hit(x, b); }), twin = notes.slice(0, k).find(o => on(o.t, o.t1) && o.items.some(it => hit(boxOf(it, H, W), b)));
+      const why = b[0] < 0.02 || b[2] > 0.985 || b[1] < 0.03 || b[3] > FLOOR + 0.01 ? 'frame' : seen.some(h => h.t >= l.t && h.t <= l.t1 && (h.faces || []).some(f => hit(b, f))) ? 'face' : clash || twin ? 'over' : null;
+      (log.labels ??= []).push({ t: +l.t.toFixed(2), t1: +l.t1.toFixed(2), text: l.text, ...(why ? { why, ...(why === 'over' ? { with: String(twin?.text ?? clash.text ?? clash.name ?? clash.g ?? clash.type) } : {}) } : {}) });
+    }
+    items.push(...notes.flatMap(l => l.items));
+  }
+
+  // 7a. which part this is, small in the corner
+  if (tagOn) log.tags = partTags(items, parts, { tag: S.chapter, end: topEnd ?? endAt ?? dur, seen, changes: [...new Set(changes)], away: [...fxList.map(f => [f.t0, f.t1]), ...(log.warning ? [[log.warning.t, log.warning.t1]] : [])], colors: kw.products, H, W });
+
+  // 7b. dark letters where the text stands on a bright cutaway
+  const mixed = [];
+  log.ink = setInk(items, covers, { on: (S.type?.ink ?? 'auto') !== 'light', capY, capHalf, H, W, dim: lights.map(l => [l.t0, l.t1]), mixed });
+  for (const m of mixed) { const h = log.heroes.find(h => h.g === m.g && h.written); if (h) (log.mixed ??= []).push({ t: h.t, word: h.word, at: m.at }); }
+  for (const d of drops) delete d.lum;   // told all it had to tell
 
   // 8. camera at every cut
-  const out = { width: W, height: H, fps: input.fps ?? 30, duration: dur, items, colors: { ink: '#ffffff', accent: pal[0], accent2: pal[1] ?? pal[0], box: S.roles?.box ?? pal[1] ?? pal[0], ask: S.roles?.ask ?? '#ffd23f', neg: S.roles?.neg ?? '#ff3b30' } };
+  const [dark, deep, deep2] = brand.ink ?? ['#161a26', deepen(pal[1] ?? pal[0], 0.2), deepen(pal[1] ?? pal[0], 0.11)];
+  const out = { width: W, height: H, fps: input.fps ?? 30, duration: dur, items, colors: { ink: '#ffffff', dark, deep, deep2, accent: pal[0], accent2: pal[1] ?? pal[0], box: S.roles?.box ?? pal[1] ?? pal[0], ask: S.roles?.ask ?? '#ffd23f', neg: S.roles?.neg ?? '#ff3b30' } };
   if (veil.length) out.veil = veil;
+  if (drops.length) out.backdrops = drops;
+  if (loopAt != null) out.loop = { t0: loopAt, xf: +(Math.min(dur, input.pictureEnd ?? dur) - loopAt).toFixed(3) };   // render.mjs gives it the first frame (src)
   if (S.cuts.on && cuts.length) {
     const only = Array.isArray(S.cuts.fx) && S.cuts.fx.length ? S.cuts.fx.map(x => (x.startsWith('cut-') ? x : 'cut-' + x)) : null;
     let prev = null;
+    // cuts.at 'parts': the camera move marks a new part of the clip (a written headline or a chapter begins there); every
+    // other cut is a plain one. A white mist every three seconds stops meaning anything (22 ธ.ค. 2569).
+    // With more than eight headlines that would be every few seconds again: then only the numbered parts are marked ('chapters').
+    const mode = S.cuts.at ?? (!written.length ? 'all' : parts.length && written.length > 8 ? 'chapters' : 'parts');
+    const starts = mode === 'chapters' ? parts.map(h => h.t) : mode === 'parts' ? [...written, ...parts].map(h => h.t) : null;
+    const marks = starts && new Set(starts.map(h => cuts.filter(c => c >= h - 1 && c <= h + 0.3).at(-1)));
     out.cuts = cuts.map(t => {
-      const look = choose('cut', { when: ['cut'], exclude: prev && prev !== 'cut-none' && (!only || only.length > 1) ? [prev] : [], filter: only ? l => only.includes(l.id) : null }) ?? { id: 'cut-none' };
+      const look = choose('cut', { when: ['cut'], named: only ?? [], exclude: prev && prev !== 'cut-none' && (!only || only.length > 1) ? [prev] : [], filter: only ? l => only.includes(l.id) : null }) ?? { id: 'cut-none' };
       prev = look.id;
-      return { t, fx: look.id.replace(/^cut-/, ''), dir: R.pick([-1, 1]) };
+      // two cuts within a second of each other are rhythm, not a change of scene: the mist would come twice in a row
+      const k = cuts.indexOf(t), quick = look.id === 'cut-mist' && ((k > 0 && t - cuts[k - 1] < 1) || (k < cuts.length - 1 && cuts[k + 1] - t < 1));
+      const under = drops.some(d => d.as === 'cover' && t > d.t0 + 0.02 && t < d.t1 - 0.02);   // a cut hidden under a cutaway: nothing changes on screen, so nothing may flash
+      return { t, fx: quick || under || (marks && !marks.has(t)) ? 'none' : look.id.replace(/^cut-/, ''), dir: R.pick([-1, 1]) };
     });
     out.punchIn = S.cuts.punchIn === 'auto' ? R.chance({ punchy: 0.8, fun: 0.7, news: 0.5, premium: 0.35, calm: 0.2, minimal: 0.2 }[S.mood] ?? 0.5) : !!S.cuts.punchIn;
     out.cutStrength = S.cuts.strength ?? 1;
@@ -621,11 +970,11 @@ export function design(input, lib, user = {}, seed = 1) {
 
   // 9. sound
   if (fxList.length) { out.fx = fxList; out.calm = fxList.map(f => [f.t0, f.t1]); }
-  out.sfxOpts = { on: !!S.sfx.on, volume: S.sfx.volume ?? 0, bridge: !!input.bridge, titleEnd: !!titleEnd };
+  out.sfxOpts = { on: !!S.sfx.on, volume: S.sfx.volume ?? 0, bridge: !!input.bridge, titleEnd: !!titleEnd, ...(written.length ? { written: true, parts: parts.map(c => c.t) } : {}) };
   if (S.sfx.on) out.sfx = buildSfx(out);
 
   out.grain = Math.min(0.05, S.finish.grain ?? 0);
-  out.vignette = S.finish.vignette ?? 0;   // no dark edges by default (Teem 14 ธ.ค. 2569: the shade lands where it should not)
+  out.vignette = S.finish.vignette ?? 0;   // no dark edges by default (ทีม 14 ธ.ค. 2569: the shade lands where it should not)
   if (S.finish.scrim) { out.scrim = { bottom: 0.6, top: titleEnd ? 0.35 : 0.2 }; out.scrimSize = { bottom: 0.26, top: 0.16 }; }
   out.drift = 0.012;
   // what the background check did: which of those looks went in (and how the shot measured), and where one was passed over
@@ -639,6 +988,7 @@ export function design(input, lib, user = {}, seed = 1) {
     used: went.map(x => { const kind = byId.get(x.look).bg, h = holds(input.bg, x.t, kind, input.bgLearned?.[x.look] ?? BG_LIMITS[kind]); return { ...x, kind, state: h.state, why: h.why, ...(h.shot?.n ? { flick: h.shot.flick, soft: h.shot.soft, move: h.shot.move } : {}) }; }),
     passed,
   };
+  out.type = { scale: +(S.type?.scale ?? 1), medium: !!S.type?.medium, ...(S.type?.lift === false ? { lift: false } : {}) };
   out.style = log;
   out.settings = S;
   return out;
@@ -654,10 +1004,12 @@ export function tagsOf(input, dur = input.duration ?? Infinity) {
 
 // Move up any piece that reaches below the floor (the top of the captions, or the safe-zone edge when there are none).
 // Pieces of one look (g) move together so a picture keeps its label. Returns how many looks moved.
+let TSC = 1;   // type.scale of the clip being designed (the engine draws every text size × this)
+const sz = (it, d) => (it.size ?? d) * TSC;
 const DOWN = {
-  text: (it, H) => (it.size ?? 60) * (it.box ? 0.85 : 0.62) / H,
-  count: (it, H) => (it.size ?? 60) * 0.62 / H,
-  nametag: (it, H) => (it.size ?? 58) * 1.6 / H,
+  text: (it, H) => sz(it, 60) * (it.box ? 0.85 : 0.62) / H,
+  count: (it, H) => sz(it, 60) * 0.62 / H,
+  nametag: (it, H) => sz(it, 58) * 1.6 / H,
   image: (it, H, W) => ((it.w ?? 0.25) * W * 0.62 + (it.card ? 75 : 0)) / H,
   bar: (it, H) => (it.h ?? 0) / H,
 };
@@ -672,6 +1024,214 @@ export function keepSafe(items, floor, H = 1920, W = 1080) {
     for (const it of items) if ((it.g !== undefined && it.g === g[0].g) || (g.length === 1 && it === g[0])) if (typeof it.y === 'number') it.y = +(it.y - over).toFixed(4);
   }
   return moved;
+}
+
+// No text over a face (ทีม 18 ธ.ค. 2569): every look in front of the person (behind-the-person looks and the speech
+// captions are left alone) is boxed — its pieces together, as keepSafe moves them — over the seconds it is on screen,
+// and checked against every face the head probe found in those seconds (engine facesOf: all people, not only the
+// main one). A look that covers a face moves just below the faces, or just above them, whichever is the smaller move
+// and still clears every face inside the frame and above the floor; when neither fits it is left out.
+const UP = { text: (it, H) => sz(it, 60) * (it.box ? 0.85 : 0.62) / H, count: (it, H) => sz(it, 60) * 0.62 / H, nametag: () => 0, image: (it, H, W) => ((it.w ?? 0.25) * W * 0.62) / H, bar: () => 0 };
+function boxOf(it, H, W) {
+  if (!DOWN[it.type] || typeof it.y !== 'number' || typeof it.x !== 'number') return null;
+  const w = it.type === 'image' ? (it.w ?? 0.25) : it.type === 'bar' ? (it.w ?? 0.5) : it.type === 'nametag' ? estW(it.name ?? '', sz(it, 58), W) + 0.08
+    : Math.min(it.fitW ?? 0.94, estW(String(it.text ?? it.to ?? ''), sz(it, 60), W)) + (it.box ? 0.06 : 0.02);
+  const x0 = it.anchor === 'left' ? it.x : it.anchor === 'right' ? it.x - w : it.x - w / 2;
+  return [x0, it.y - UP[it.type](it, H, W), x0 + w, it.y + DOWN[it.type](it, H, W)];
+}
+const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+
+// Call-outs (22 ธ.ค. 2569): a few words beside the thing the picture shows, put there by the person who cuts the clip:
+// [{ t, t1?, text, n?, x?, y?, size?, anchor?, ink? }]. n = a number in the brand colour before the words ("1 โปรตีน"). A call-out
+// belongs to its picture: said within a fifth of a second of a change it comes in with it, and unless told otherwise it
+// leaves when the picture changes. Without y it goes under the one before it, so a list builds up line by line.
+export function callOuts(labels, { changes = [], end = Infinity, W = 1080, H = 1920, scale = 1 } = {}) {
+  const at = [...changes].sort((a, b) => a - b), out = [];
+  const near = (t, lo, hi) => at.filter(x => x >= t - lo && x <= t + hi).sort((a, b) => Math.abs(a - t) - Math.abs(b - t))[0];
+  for (const [k, l] of labels.filter(l => l?.text && Number.isFinite(l.t) && l.t < end - 0.3).sort((a, b) => a.t - b.t).entries()) {
+    const t0 = l.t <= 0.05 ? 0 : near(l.t, 0.12, 0.2) ?? l.t, soon = at.find(x => x > t0 + 0.4);
+    const t1 = Math.min(end, l.t1 != null ? near(l.t1, 0.3, 0.4) ?? l.t1 : soon ?? end), hard = at.some(x => Math.abs(x - t1) < 0.02), first = at.some(x => Math.abs(x - t0) < 0.02);
+    if (t1 - t0 < 0.4) continue;
+    const size = l.size ?? 62, up = out.at(-1), y = l.y ?? (up && up.t1 > t0 + 0.05 ? +(up.y + (1.42 * size * scale) / H).toFixed(4) : 0.24), x = l.x ?? (up && l.y == null && up.t1 > t0 + 0.05 ? up.x : 0.08);
+    const anchor = l.anchor ?? (x > 0.6 ? 'right' : x >= 0.4 ? 'center' : 'left'), px = size * scale, num = l.n != null ? String(l.n) : '', wn = num ? estW(num, px, W) + (0.42 * px) / W : 0, wide = wn + estW(l.text, px, W);
+    const left = anchor === 'right' ? x - wide : anchor === 'center' ? x - wide / 2 : x;
+    const look = { type: 'text', g: `n${k}`, y, size, weight: 600, anchor: 'left', tracking: 0, anim: 'soft', shadow: '0 2px 14px rgba(0,0,0,.45)', t0: +t0.toFixed(3), t1: +t1.toFixed(3), inDur: first && t0 > 0 ? 0.2 : t0 === 0 ? 0.001 : 0.26, outDur: hard ? 0.01 : 0.2, out: hard ? 'cut' : 'fade', ...(l.ink === 'dark' ? { ink: 'dark' } : {}) };
+    out.push({ t: t0, t1, x, y, text: String(l.text), items: [...(num ? [{ ...look, text: num, x: +left.toFixed(4), weight: 700, color: 'accent2' }] : []), { ...look, text: String(l.text), x: +(left + wn).toFixed(4), color: 'ink' }] });
+  }
+  return out;
+}
+
+// An item whose fade would still be running when the picture changes is gone just before the change instead; when that leaves it less
+// than `least` seconds it goes with the picture, at once. Items that leave long before the change, or live on past it, stay as they are.
+export function leaveInside(items, changes, least = 0.6) {
+  for (const it of items) {
+    if (it.t1 == null || it.out === 'cut') continue;
+    const o = it.outDur ?? (it.out === 'blur' ? 0.4 : 0.22), x = changes.find(c => c > it.t1 - 0.05 && c < it.t1 + o - 0.01);
+    if (x == null) continue;
+    if (x - o - it.t0 >= least) it.t1 = +(x - o).toFixed(3); else if (x - it.t0 >= least) Object.assign(it, { t1: +x.toFixed(3), outDur: 0.01, out: 'cut' });
+  }
+  return items;
+}
+
+// A light on one line of a label, one number of an app screen (22 ธ.ค. 2569): the rest of the picture goes dim, so the eye is
+// where the voice is: [{ t, t1?, x, y, w, h, dim? }], x y = the middle of the lit box, all parts of the frame (0–1). The next light
+// on the same picture does not switch on beside the first one: the light glides over to it. It leaves with the picture.
+export function spotLights(spots, { changes = [], end = Infinity } = {}) {
+  const at = [...changes].sort((a, b) => a - b), out = [];
+  for (const s of spots.filter(s => Number.isFinite(s?.t) && s.w > 0 && s.h > 0 && s.t < end - 0.3).sort((a, b) => a.t - b.t)) {
+    const cut = at.find(x => x > s.t + 0.25) ?? Infinity, t1 = +Math.min(end, cut, s.t1 != null && cut - s.t1 > 0.3 ? s.t1 : Infinity).toFixed(3), key = { t: +s.t.toFixed(3), x: s.x ?? 0.5, y: s.y ?? 0.5, w: s.w, h: s.h }, up = out.at(-1), how = { t1, outDur: t1 === cut ? 0.01 : 0.2, out: t1 === cut ? 'cut' : 'fade' };
+    if (up && s.t - up.t1 < 0.5 && !at.some(x => x > up.keys.at(-1).t + 0.1 && x <= s.t + 0.05)) { up.keys.push(key); Object.assign(up, how); continue; }
+    out.push({ type: 'spot', g: `light${out.length}`, keys: [key], t0: key.t, inDur: 0.22, dim: clamp(s.dim ?? 0.66, 0.2, 0.9), ...how });
+  }
+  return out;
+}
+
+// One small pack for every day of the box (22 ธ.ค. 2569: "14 วันไม่มี G.U.S.+ อีก 14 วันมี" was said in four seconds and nobody
+// could picture it): [{ t, t1?, n?, cols?, x?, y?, w?, sets: [{ t, from?, every?, stick? }] }]. A set is every `every`-th pack starting
+// at number `from`; its packs come in one after another when it is said, stick = a stick in the brand colour comes out of each.
+// Places whose set has not been said yet are thin outlines, so the eye sees how many are still to come. It leaves with its picture.
+export function dayPacks(days, { changes = [], end = Infinity } = {}) {
+  const at = [...changes].sort((a, b) => a - b), near = (t, lo, hi) => at.filter(x => x >= t - lo && x <= t + hi).sort((a, b) => Math.abs(a - t) - Math.abs(b - t))[0];
+  return days.filter(d => Number.isFinite(d?.t) && d.sets?.length && d.t < end - 0.8).map((d, k) => {
+    const t0 = near(d.t, 0.15, 0.2) ?? d.t, cut = at.find(x => x > t0 + 0.8) ?? Infinity, t1 = +Math.min(end, cut, d.t1 != null && cut - d.t1 > 0.4 ? d.t1 : Infinity).toFixed(3), hard = t1 === +cut.toFixed(3);
+    return { type: 'days', g: `days${k}`, n: clamp(Math.round(d.n ?? 28), 1, 60), cols: clamp(Math.round(d.cols ?? 7), 1, 14), x: d.x ?? 0.5, y: d.y ?? 0.42, w: clamp(d.w ?? 0.84, 0.2, 0.96),
+      sets: d.sets.map(s => ({ t: +Math.max(t0, s.t ?? t0).toFixed(3), from: Math.max(1, Math.round(s.from ?? 1)), every: Math.max(1, Math.round(s.every ?? 1)), stick: !!s.stick })), t0: +t0.toFixed(3), t1, inDur: 0.01, outDur: hard ? 0.01 : 0.2, out: hard ? 'cut' : 'fade' };
+  });
+}
+
+// Where in the clip the viewer is (22 ธ.ค. 2569): "2/3 Core Duo", a small pill in the upper left corner for a clip told in numbered
+// parts (chapters with n). Someone who scrolls into the middle knows at once what is being shown and how much is left. It stays
+// through its part and steps aside while a headline is in its place, during the label warning and a whole-frame scene, and in a
+// shot where a face is there. Where the picture changes it comes and goes with the picture, never by itself in mid-shot.
+export function partTags(items, parts, { tag, end, seen = [], changes = [], away = [], colors = [], H = 1920, W = 1080 }) {
+  const size = tag?.size ?? 32, x = tag?.x ?? 0.05, y = tag?.y ?? 0.138, made = [], at = [...changes].sort((a, b) => a - b);
+  // the probe's box is the whole head with its hair: the pill may touch the hair at the side, never the face itself
+  const core = f => { const w = f[2] - f[0], h = f[3] - f[1]; return [f[0] + 0.22 * w, f[1] + 0.14 * h, f[2] - 0.22 * w, f[3]]; };
+  for (const [k, c] of parts.entries()) {
+    if (!c.n) continue;
+    const text = `${c.n}${c.of ? `/${c.of}` : ''} ${c.name}`, px = sz({ size }, 36), w = estW(text, px, W) + (2.44 * px) / W, half = (0.95 * px) / H, box = [x, y - half, x + w, y + half];
+    const from = c.t, to = Math.min(c.t1 ?? Infinity, parts[k + 1]?.t ?? Infinity, end) - 0.02;
+    const near = [box[0] - 0.02, box[1] - 0.012, box[2] + 0.02, box[3] + 0.012], off = away.map(([a, b]) => [a - 0.1, b + 0.1]);
+    for (const it of items) if (it.type !== 'caption' && it.g !== 'loop' && it.layer !== 'behind') { const b = boxOf(it, H, W); if (b && hit(b, near)) off.push([(it.t0 ?? 0) - 0.12, (it.t1 ?? (it.t0 ?? 0) + 3) + 0.05]); }
+    // a shot in which any face comes into its place: not in that shot at all
+    const edges = [from, ...at.filter(t => t > from + 0.05 && t < to - 0.05), to];
+    for (let i = 0; i < edges.length - 1; i++) if (seen.some(h => h.t >= edges[i] - 0.05 && h.t < edges[i + 1] + 0.05 && (h.faces || []).some(f => hit(core(f), box)))) off.push([edges[i], edges[i + 1]]);
+    let free = [[from, to]];
+    for (const [a, b] of off) free = free.flatMap(([p, q]) => (b <= p || a >= q ? [[p, q]] : [[p, a], [b, q]].filter(([m, n]) => n - m > 0.05)));
+    for (let [a, b] of free) {
+      // free again just before the picture changes, or for a moment after it: it would blink in the old picture. It waits for the new one
+      const next = at.find(v => v > a + 0.16 && v < a + 0.75), last = at.filter(v => v < b - 0.16 && v > b - 0.6).at(-1);
+      if (next != null && !at.some(v => Math.abs(v - a) < 0.16)) a = next;
+      if (last != null && !at.some(v => Math.abs(v - b) < 0.16)) b = last;
+      if (b - a < 1.2) continue;
+      const hard = t => at.some(v => Math.abs(v - t) < 0.16), t0 = hard(a) ? at.reduce((m, v) => (Math.abs(v - a) < Math.abs(m - a) ? v : m)) : a, t1 = hard(b) ? at.reduce((m, v) => (Math.abs(v - b) < Math.abs(m - b) ? v : m)) : b;
+      const own = colors.find(p => p.color && (p.names || []).some(n => n.length > 2 && String(c.name).toLowerCase().includes(n.toLowerCase())))?.color;
+      items.push({ type: 'chip', g: 'part', text, x, y, size, anchor: 'left', dot: c.color ?? own ?? 'accent2', t0: +t0.toFixed(3), t1: +t1.toFixed(3), inDur: hard(a) ? 0.01 : 0.28, outDur: hard(b) ? 0.01 : 0.2, out: hard(b) ? 'cut' : 'fade' });
+      made.push({ t: +t0.toFixed(2), t1: +t1.toFixed(2), text });
+    }
+  }
+  return made;
+}
+
+// Dark letters on a bright picture (22 ธ.ค. 2569). White text with a dark edge is right over a person in a room; over a product
+// shot on white or pale blue it looks dirty, and a product film sets its words there in the brand's own dark ink. A
+// cutaway comes with a small map of how bright it stays (b.lum, measured by render.mjs on its own frames: INK_W × INK_H cells,
+// one digit 0–9 each, taken at the cell's darkest moment). Text that lives on cutaways the whole time and stands on
+// bright cells is set dark (it.ink, ln.ink = 'dark'); the captions of one cutaway are all one colour, and so are the two lines
+// of a headline. b.ink = 'dark' | 'light' decides by hand, settings type.ink = 'light' keeps every text white.
+export const INK_W = 18, INK_H = 32;
+export function inkOn(box, lum) {   // box = [x0, y0, x1, y1], 0–1
+  let n = 0, bright = 0, dark = 0;
+  for (let r = 0; r < INK_H; r++) for (let c = 0; c < INK_W; c++) {
+    const x = (c + 0.5) / INK_W, y = (r + 0.5) / INK_H;
+    if (x < box[0] || x > box[2] || y < box[1] || y > box[3]) continue;
+    const v = Number(lum[r * INK_W + c]); n++; if (v >= 6) bright++; if (v <= 3) dark++;
+  }
+  return n > 0 && bright / n >= 0.8 && dark / n <= 0.06 ? 'dark' : 'light';
+}
+export function setInk(items, covers, { on = true, capY = 0.755, capHalf = 0.03, H = 1920, W = 1080, dim = [], mixed = null } = {}) {
+  const set = [];
+  if (!on || !covers.some(d => d.lum || d.ink)) return set;
+  // the cutaways a text lives on, or null when the speaker shows for part of its life
+  const under = (a, b) => { if (dim.some(([x, y]) => x < b - 0.1 && y > a + 0.1)) return null; const cs = covers.filter(d => d.t0 < b - 0.05 && d.t1 > a + 0.05).sort((x, y) => x.t0 - y.t0); let t = a + 0.05; for (const d of cs) { if (d.t0 > t + 0.05) return null; t = Math.max(t, d.t1); } return cs.length && t >= b - 0.05 ? cs : null; };
+  const says = (box, cs) => cs.every(d => (d.ink === 'dark' || d.ink === 'light' ? d.ink : d.lum ? inkOn(box, d.lum) : 'light') === 'dark');
+  const groups = new Map();
+  items.forEach((it, i) => { if ((it.type !== 'text' && it.type !== 'count') || it.layer === 'behind' || it.box || it.glow || it.stroke || !boxOf(it, H, W)) return; const k = it.g ?? `#${i}`; (groups.get(k) ?? groups.set(k, []).get(k)).push(it); });
+  for (const [k, g] of groups) {
+    // the headline that comes back for the loop stands on the first picture again
+    const t0 = k === 'loop' ? 0 : Math.min(...g.map(it => it.t0 ?? 0)), t1 = k === 'loop' ? 0.5 : Math.max(...g.map(it => it.t1 ?? (it.t0 ?? 0) + 3)), cs = under(t0, t1);
+    // on a dark picture for one part of its life and on a bright one for another: one of the two is hard to read whatever its colour
+    if (!cs && k !== 'loop' && !dim.some(([x, y]) => x < t1 && y > t0)) { const on = covers.find(d => Math.min(d.t1, t1) - Math.max(d.t0, t0) > 0.4 && g.every(it => says(boxOf(it, H, W), [d]))); if (on) mixed?.push({ t: +t0.toFixed(2), g: k, at: +Math.max(on.t0, t0).toFixed(2) }); }
+    if (!cs || !g.every(it => says(boxOf(it, H, W), cs))) continue;
+    g.forEach(it => { it.ink = 'dark'; }); set.push({ t: +t0.toFixed(2), g: k });
+  }
+  for (const cap of items.filter(it => it.type === 'caption')) for (const y of new Set(cap.lines.map(l => l.y ?? capY))) {   // the lines that stand away from the label warning have a picture of their own under them
+    const own = cap.lines.filter(l => (l.y ?? capY) === y);
+    const widest = d => Math.max(0.2, ...own.filter(l => l.t0 >= d.t0 - 0.05 && l.t0 < d.t1 - 0.05).map(l => Math.min(0.94, estW(l.text, sz(cap, 54), W))));
+    const dark = new Set(covers.filter(d => { const w = widest(d); return says([0.5 - w / 2, y - capHalf, 0.5 + w / 2, y + capHalf], [d]); }));
+    for (const l of own) { const cs = under(l.t0, l.t1); if (cs && cs.every(d => dark.has(d))) l.ink = 'dark'; }
+    for (const d of dark) if (own.some(l => l.ink && l.t0 >= d.t0 - 0.05 && l.t0 < d.t1)) set.push({ t: d.t0, g: 'cap' });
+  }
+  return set.sort((a, b) => a.t - b.t);
+}
+// a brand colour made deep enough to read on white: the same hue, darker, until its luminance is lum
+export function deepen(hex, lum = 0.2) {
+  let c = [1, 3, 5].map(i => parseInt(String(hex).slice(i, i + 2), 16) || 0);
+  const L = v => { const [r, g, b] = v.map(x => { const u = x / 255; return u <= 0.04045 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  for (let i = 0; i < 60 && L(c) > lum; i++) c = c.map(x => x * 0.96);
+  return '#' + c.map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
+}
+export function keepFaces(items, heads, floor, H = 1920, W = 1080) {
+  const res = { moved: 0, dropped: [] };
+  if (!heads?.some(h => h.faces?.length)) return res;
+  const groups = new Map();
+  items.forEach((it, i) => { if (it.type === 'caption' || it.full || it.g === 'warn' || it.g === 'loop' || it.layer === 'behind' || !boxOf(it, H, W)) return; const k = it.g ?? `#${i}`; (groups.get(k) ?? groups.set(k, []).get(k)).push(it); });   // the label warning is never moved or left out · the headline that comes back for the loop belongs to the first frame, which melts in under it
+  const drop = new Set();
+  for (const g of groups.values()) {
+    const t0 = Math.min(...g.map(it => it.t0 ?? 0)), t1 = Math.max(...g.map(it => it.t1 ?? (it.t0 ?? 0) + 3));
+    const faces = heads.filter(h => h.t >= t0 - 0.1 && h.t <= t1 + 0.1).flatMap(h => h.faces || []);
+    if (!faces.length) continue;
+    const bs = g.map(it => boxOf(it, H, W)), box = [Math.min(...bs.map(b => b[0])), Math.min(...bs.map(b => b[1])), Math.max(...bs.map(b => b[2])), Math.max(...bs.map(b => b[3]))];
+    const over = faces.filter(f => hit(box, f));
+    if (!over.length) continue;
+    const clear = dy => { const b = [box[0], box[1] + dy, box[2], box[3] + dy]; return b[1] >= 0.055 && b[3] <= floor && !faces.some(f => hit(b, f)); };
+    const down = Math.max(...over.map(f => f[3])) + 0.012 - box[1], up = Math.min(...over.map(f => f[1])) - 0.012 - box[3];
+    const dy = [down, up].filter(clear).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+    if (dy === undefined) { g.forEach(it => drop.add(it)); res.dropped.push(String(g[0].text ?? g[0].name ?? g[0].g ?? g[0].type)); continue; }
+    g.forEach(it => { it.y = +(it.y + dy).toFixed(4); });
+    res.moved++;
+  }
+  for (let i = items.length - 1; i >= 0; i--) if (drop.has(items[i])) items.splice(i, 1);
+  return res;
+}
+
+// When the captions step aside for a big word (captions.yield). A word that comes and goes takes its own time. One that is held
+// (the headline pair, up to 9 s) would leave the speech without words for all that time, so there only the caption line
+// that says the same thing gives way, and the next line is back under the headline (22 ธ.ค. 2569). A later line under the
+// same headline gives way too when it says little else ("มีอะไรบ้าง" over "มีอะไรบ้างนะคะ"): nobody reads one thing twice.
+// Returns the stretches without captions: [[t0, t1], …]
+const plainText = s => String(s ?? '').replace(/[\s*·.,!?“”"'’‘]/g, '').toLowerCase();
+// A caption belongs to its picture as well. Speech starts a few frames after a cut, so the old line used to hang over the
+// new picture for those frames, and the two lines then melted into each other: a flicker at every cut (22 ธ.ค. 2569).
+// Where the picture changes in one frame the text does too: the line that starts right after the change (up to `after`
+// seconds, or a hair before it) comes in with the new picture, whole (cutIn), and the line before it is held to the
+// change and is gone with the old picture (cutOut). A line that runs on over the change is left alone.
+export function linesAtChanges(lines, edges) {
+  const L = lines.map(l => ({ ...l }));
+  for (const { t: x, after } of [...edges].sort((a, b) => a.t - b.t)) {
+    if (!(x > 0.05)) continue;
+    const i = L.findIndex(l => l.t0 >= x - 0.1 && l.t0 <= x + after && l.t1 > x + 0.2), prev = i >= 0 ? L[i - 1] : L.filter(l => l.t0 < x - 0.1).at(-1);
+    if (i >= 0) { L[i].t0 = +x.toFixed(3); L[i].cutIn = true; }
+    if (prev && prev.t0 < x - 0.2 && prev.t1 >= x - 0.35 && (prev.t1 <= x + 0.15 || i >= 0)) { prev.t1 = +x.toFixed(3); prev.cutOut = true; }
+  }
+  return L;
+}
+
+export function yieldTo(h, lines, held) {
+  if (!held) return [[+(h.t - 0.05).toFixed(3), +(h.t1 + 0.25).toFixed(3)]];
+  const w = plainText(h.word);
+  return lines.filter(x => { const p = plainText(x.text); return w && p.includes(w) && x.t0 < h.t1 - 0.2 && x.t1 > h.t + 0.1 && ((h.t >= x.t0 - 0.4 && h.t < x.t1) || glyphs(w) >= 0.6 * glyphs(p)); })
+    .map(l => [+(Math.min(l.t0, l.t0 < h.t ? h.t : l.t0) - 0.05).toFixed(3), +Math.min(l.t1, h.t1 + 0.25).toFixed(3)]);
 }
 
 // node helper: read the library from disk

@@ -19,24 +19,26 @@ LEN_MIN, LEN_MAX = float(CFG.get("len_min", 45)), float(CFG.get("len_max", 60)) 
 # no zoom change inside a shot, no punch-in), and at every cut the zoom/position eases from the previous shot's framing over EASE s.
 # project.json "framing": "track" brings back the old moving frame.
 STEADY = CFG.get("framing", "steady") == "steady"
-def _src_size():
-    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_streams", "-of", "json", SRC], capture_output=True, text=True, encoding="utf-8", errors="replace")
-    try:
-        st = json.loads(r.stdout)["streams"][0]; w, h = st["width"], st["height"]
-        rot = 0
-        for sd in st.get("side_data_list") or []:
-            if "rotation" in sd: rot = abs(int(sd["rotation"]))
-        rot = rot or abs(int((st.get("tags") or {}).get("rotate", 0) or 0))
-        return (h, w) if rot in (90, 270) else (w, h)
-    except Exception: return (W, H)
-SRC_W, SRC_H = _src_size()
+_src = common.probe(SRC) or dict(w=W, h=H, matrix="bt709")
+SRC_W, SRC_H, SRC_MAT = _src["w"], _src["h"], common.matrix_in(_src)
 _f = max(W / SRC_W, H / SRC_H)                          # source -> 1080x1920 scale (before the centre crop)
 SRC_K = 1 / _f                                          # source pixels per frame pixel (2 for a 4K vertical source)
 SRC_OX, SRC_OY = (SRC_W * _f - W) / 2, (SRC_H * _f - H) / 2
 EASE = float(CFG.get("zoom_ease", 0.6))
+JUMP_ZOOM = float(CFG.get("jump_zoom", 0) or 0)   # 22 ธ.ค. 69: 0.06 = every other trimmed pause inside a shot sits 6% closer, so the jump reads as a cut and not as a glitch
+def _sfx_gain(key, d):                              # project.json "cut_sfx" / "open_sfx" / "insert_sfx": false = silent · a number = dB
+    v = CFG.get(key, d)
+    return None if v is False or v is None else float(d if v is True else v)
 OPEN_ENDS = ("แล้วก็", "แล้ว ก็", "แต่", "แต่ว่า", "เพราะ", "เพราะว่า", "ว่า", "ก็คือ", "คือ", "และ", "ที่", "ของ", "กับ", "ให้", "ถ้า", "ซึ่ง", "หรือ", "ตอนที่")   # ซับบรรทัดสุดท้ายของช็อตที่ลงท้ายแบบนี้ = จบกลางประโยค
 END_PLAIN, END_WARN = 3.8, 5.8
 GRADE = CFG.get("grade", "eq=contrast=1.05:saturation=1.10,vignette=PI/7")
+def _split_grade(g):
+    """(colour filters, finishing filters) of a grade string: a vignette or grain must see the finished frame, colour may sit on the tape alone"""
+    parts = [x for x in re.split(r"(?<!\\),", g or "") if x.strip() and x.strip() != "none"]
+    end = lambda x: x.strip().startswith(("vignette", "noise", "unsharp"))
+    return ",".join(x for x in parts if not end(x)), ",".join(x for x in parts if end(x))
+GRADE_COLOR, GRADE_FINISH = _split_grade(GRADE)
+GRADE_INS = CFG.get("grade_insert")   # 22 ธ.ค. 69: colour of the inserts. Not set = the tape's grade covers everything (as before) · "none" = as shot · or a filter string
 FACES = json.load(open(common.FACES)) if os.path.exists(common.FACES) else {}
 PEOPLE = getattr(edl, "PEOPLE", {})
 VIDEO_EXT = (".mp4", ".mov", ".m4v", ".webm", ".mkv")
@@ -127,12 +129,15 @@ class Insert:
     PANEL = (60, 452, 960, 760)     # x, y, w, h of the safe box between the headline and the subtitles
     GAP = 24                        # space between the BF and AF pictures of a pair
     FRAME = (52, 168, 63)           # BGR frame colour, set per clip in build()
-    def __init__(self, spec, t0, dur):
-        self.t0, self.dur = t0, dur
+    def __init__(self, spec, t0, dur, grade=""):
+        self.t0, self.dur, self.grade = t0, dur, grade
         self.file = spec["file"] if os.path.isabs(spec["file"]) else os.path.join(PROJ, spec["file"])
         if not os.path.exists(self.file): sys.exit(f"ไม่พบไฟล์ insert: {spec['file']}")
         self.video = self.file.lower().endswith(VIDEO_EXT)
-        w, h = self._size()
+        info = common.probe(self.file)
+        if not info: sys.exit(f"อ่านขนาดไฟล์ insert ไม่ได้: {self.file}")
+        w, h = info["w"], info["h"]; self.mat = common.matrix_in(info)
+        self.rate = max(0.05, float(spec.get("rate") or 1))   # 22 ธ.ค. 69: 0.5 = half speed (slow motion), 1.2 = as fast as a clip cut at 1.2
         # DK-05 30 พ.ย. 69 (พิณ): every insert fills the whole screen (cover, centre-cropped); "panel" (shrunk into a box) only when asked with fit="panel"
         self.fit = "pair" if spec.get("file2") else (spec.get("fit") or "cover")
         self.fin, self.fout = spec.get("fin", True), spec.get("fout", True)   # DK-05: a picture run cuts hard inside, dissolves only at its ends
@@ -147,22 +152,52 @@ class Insert:
                 ih, iw = im.shape[:2]; k = min(hw / iw, bh / ih)
                 self.pair.append(cv2.resize(im, (int(iw * k), int(ih * k)), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_LANCZOS4))
             return
-        if self.fit == "cover": self.tw, self.th = W, H
+        self.win = None
+        if self.fit == "cover":
+            self.tw, self.th = W, H; self._view(spec, w, h)
         else:
             bx, by, bw, bh = self.PANEL; k = min(bw / w, bh / h); self.tw, self.th = int(w * k) // 2 * 2, int(h * k) // 2 * 2
         if not self.video:
             im = cv2.imdecode(np.fromfile(self.file, np.uint8), cv2.IMREAD_COLOR)
             if im is None: sys.exit(f"เปิดภาพ insert ไม่ได้: {spec['file']}")
-            self.img = self._fit(im)
-    def _size(self):
-        r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_streams", "-of", "json", self.file], capture_output=True, text=True, encoding="utf-8", errors="replace")
-        try: st = json.loads(r.stdout)["streams"][0]; w, h = st["width"], st["height"]
-        except Exception: sys.exit(f"อ่านขนาดไฟล์ insert ไม่ได้: {self.file}")
-        rot = 0
-        for sd in st.get("side_data_list") or []:
-            if "rotation" in sd: rot = abs(int(sd["rotation"]))
-        rot = rot or abs(int((st.get("tags") or {}).get("rotate", 0) or 0))
-        return (h, w) if rot in (90, 270) else (w, h)
+            if self.grade: im = self._graded(im)
+            self.img = im[self.win["sy"]:self.win["sy"] + self.win["sh"], self.win["sx"]:self.win["sx"] + self.win["sw"]] if self.win else self._fit(im)
+            if self.win: self.win["mx"] = self.win["my"] = 1.0
+        else:
+            left = info["dur"] - self.ss; need = dur * self.rate
+            if info["dur"] and left + 0.05 < need: print(f"  ⚠ insert {spec['file']}: เหลือภาพ {max(0, left):.1f} วิ แต่ต้องใช้ {need:.1f} วิ ภาพสุดท้ายจะค้าง")
+            if info["fps"] and self.rate < FPS / info["fps"] - 0.02:
+                print(f"  ⚠ insert {spec['file']}: rate {self.rate:g} ช้ากว่าที่ไฟล์มีเฟรม ({info['fps']:.0f} fps) ภาพจะกระตุก ใช้ได้ไม่ต่ำกว่า {FPS / info['fps']:.2f}")
+    # 22 ธ.ค. 69: a window into the picture instead of the whole of it. zoom = how close (1 = the whole height), fx fy = its centre (0-1);
+    # to=(zoom, fx, fy) moves the window there while the insert is on screen, like a camera on a slider. Cut from the file's own pixels, so a 4K shot stays sharp to 2x.
+    def _view(self, spec, w, h):
+        v0 = (max(1.0, float(spec.get("zoom") or 1)), float(spec.get("fx", 0.5)), float(spec.get("fy", 0.5))); to = spec.get("to")
+        if isinstance(to, dict): v1 = (max(1.0, float(to.get("zoom", v0[0]))), float(to.get("fx", v0[1])), float(to.get("fy", v0[2])))
+        elif to is not None: v1 = (max(1.0, float(to[0])), float(to[1]), float(to[2]))
+        else: v1 = v0
+        if v0 == (1.0, 0.5, 0.5) and v1 == v0: return
+        if to is None and not self.video: v1 = (v0[0] * 1.05, v0[1], v0[2])   # a still never stands still (the slow push it always had)
+        k0 = max(W / w, H / h)
+        self.win = g = dict(v0=v0, v1=v1, k0=k0, w=w, h=h, ease=spec.get("ease") or "")
+        box = [self._at(p) for p in (0, .25, .5, .75, 1)]
+        sx = max(0, int(min(b[0] for b in box)) - 4) // 2 * 2; sy = max(0, int(min(b[1] for b in box)) - 4) // 2 * 2
+        sw = min(w - sx, int(math.ceil(max(b[0] + b[2] for b in box) - sx)) + 4) // 2 * 2; sh = min(h - sy, int(math.ceil(max(b[1] + b[3] for b in box) - sy)) + 4) // 2 * 2
+        m = min(1.0, k0 * max(v0[0], v1[0]))                    # frame pixels per source pixel at the closest point (never enlarged here)
+        g.update(sx=sx, sy=sy, sw=sw, sh=sh, bw=max(2, int(round(sw * m / 2)) * 2), bh=max(2, int(round(sh * m / 2)) * 2))
+        g["mx"], g["my"] = g["bw"] / sw, g["bh"] / sh
+        if self.video: self.tw, self.th = g["bw"], g["bh"]
+    def _at(self, p):
+        """the window at p (0..1) of the insert: x, y, width, height in source pixels"""
+        g = self.win; p = 1 - (1 - p) ** 3 if g["ease"] == "out" else p * p * (3 - 2 * p) if g["ease"] == "inout" else p
+        (z0, x0, y0), (z1, x1, y1) = g["v0"], g["v1"]
+        z = z0 * (z1 / z0) ** p; ww, wh = W / (g["k0"] * z), H / (g["k0"] * z)
+        return min(max((x0 + (x1 - x0) * p) * g["w"] - ww / 2, 0), g["w"] - ww), min(max((y0 + (y1 - y0) * p) * g["h"] - wh / 2, 0), g["h"] - wh), ww, wh
+    def _graded(self, im):
+        h, w = im.shape[:2]
+        r = subprocess.run(["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-i", "-", "-vf", f"{common.HD_IN},{self.grade},{common.TO_BGR}",
+                            "-frames:v", "1", "-f", "rawvideo", "-"], input=np.ascontiguousarray(im).tobytes(), capture_output=True)
+        if r.returncode or len(r.stdout) != w * h * 3: sys.exit(f"grade ของ insert ไม่ผ่าน: {self.grade} {r.stderr.decode('utf-8', 'replace')[-300:]}")
+        return np.frombuffer(r.stdout, np.uint8).reshape(h, w, 3)
     def _fit(self, im):
         h, w = im.shape[:2]
         if self.fit == "cover":
@@ -173,8 +208,10 @@ class Insert:
     def _next(self):
         if not self.video: return self.img
         if self.proc is None:
-            vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}" if self.fit == "cover" else f"scale={self.tw}:{self.th}") + f",fps={FPS}"
-            self.proc = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", f"{self.ss:.3f}", "-i", self.file, "-vf", vf, "-an", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE)
+            g = self.win; acc = common.ACC + self.mat
+            vf = f"crop={g['sw']}:{g['sh']}:{g['sx']}:{g['sy']},scale={g['bw']}:{g['bh']}:{acc}" if g else f"scale={W}:{H}:force_original_aspect_ratio=increase:{acc},crop={W}:{H}" if self.fit == "cover" else f"scale={self.tw}:{self.th}:{acc}"
+            vf += (f",setpts=(PTS-STARTPTS)/{self.rate:g}" if self.rate != 1 else "") + f",fps={FPS}" + (f",{common.HD_IN},{self.grade}" if self.grade else "") + "," + common.TO_BGR
+            self.proc = subprocess.Popen(["ffmpeg", "-v", "error", *common.HWDEC, "-ss", f"{self.ss:.3f}", "-t", f"{(self.dur + 0.1) * self.rate:.3f}", "-i", self.file, "-vf", vf, "-an", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE)
         raw = self.proc.stdout.read(self.tw * self.th * 3)
         if len(raw) == self.tw * self.th * 3: self.last = np.frombuffer(raw, np.uint8).reshape(self.th, self.tw, 3)
         return self.last
@@ -186,7 +223,10 @@ class Insert:
         if im is None: return frame
         a = min(1.0, q / 0.14 if self.fin else 1.0, (self.dur - q) / 0.14 if self.fout else 1.0)   # 4-frame dissolve in and out
         if self.fit == "cover":
-            if not self.video:                                      # slow push on stills
+            if self.win:                                            # the moving window
+                g = self.win; x, y, ww, wh = self._at(min(1.0, q / self.dur)); kx, ky = W / (ww * g["mx"]), H / (wh * g["my"])
+                im = cv2.warpAffine(im, np.float32([[kx, 0, -(x - g["sx"]) * g["mx"] * kx], [0, ky, -(y - g["sy"]) * g["my"] * ky]]), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+            elif not self.video:                                    # slow push on stills
                 z = 1.0 + 0.05 * q / self.dur
                 M = np.float32([[z, 0, -(z - 1) * W / 2], [0, z, -(z - 1) * H / 2]]); im = cv2.warpAffine(im, M, (W, H), flags=cv2.INTER_LINEAR)
             return cv2.addWeighted(frame, 1 - a, im, a, 0) if a < 1 else im
@@ -212,7 +252,9 @@ class Insert:
         a = min(1.0, q / 0.14, (self.dur - q) / 0.14)
         return cv2.addWeighted(frame, 1 - a, out, a, 0) if a < 1 else out
     def close(self):
-        if self.proc: self.proc.stdout.close(); self.proc.wait()
+        if self.proc:
+            while self.proc.stdout.read(1 << 20): pass         # let it finish its last frames instead of breaking its pipe
+            self.proc.stdout.close(); self.proc.wait()
 
 # ---------------- build ----------------
 def person_of(p):
@@ -225,7 +267,8 @@ def build(clip, skip_video=False):
               kicker=clip.get("kicker", "รีวิวจากผู้ใช้จริง"), note=clip.get("note", edl.NOTE), cuts=[])
     if "music_under_db" in clip: tl["music_under_db"] = clip["music_under_db"]
     Insert.FRAME = (244, 133, 66) if tl["brand"] == "xircle" else (52, 168, 63)   # DK-05: Xircle blue #4285F4
-    zi = 0
+    zi = 0; INS_SFX = _sfx_gain("insert_sfx", -18)
+    split = GRADE_INS is not None or any(sp.get("grade") for p in clip["pieces"] for sp in p.get("ins", ()))   # the tape and the inserts each keep their own colour
     for pi, p in enumerate(clip["pieces"]):
         per = person_of(p)
         x = p["x"] if p["x"] is not None else (per or {}).get("x", p["who"] if p["who"] in ("L", "R") else None)
@@ -239,14 +282,21 @@ def build(clip, skip_video=False):
         elif STEADY and tr is not None:                  # one framing for the whole shot: the median face position
             g_, X_, Y_ = tr; dx, dy = (per or {}).get("dx", 0.0), (per or {}).get("dy", 0.0)   # PEOPLE dx/dy: move the frame off the face (e.g. to leave the host out)
             tr = (g_, np.full_like(X_, float(np.median(X_)) + dx), np.full_like(Y_, float(np.median(Y_)) + dy))
+        if STEADY and (p.get("fx") is not None or p.get("fy") is not None):   # 22 ธ.ค. 69: a frame centre for this shot alone (the hands, the open box)
+            old = (float(np.median(tr[1])), float(np.median(tr[2]))) if tr is not None else (0.5, 0.40)
+            fx_, fy_ = p["fx"] if p.get("fx") is not None else old[0], p["fy"] if p.get("fy") is not None else old[1]
+            tr = (np.array([a - 1.0, b + 1.0]), np.full(2, float(fx_)), np.full(2, float(fy_)))
         if p["z"] is not None: zb = p["z"]
         else: zb = edl.ZCYCLE[zi % len(edl.ZCYCLE)]; zi += 1
         for k, (u0, u1) in enumerate(spans):
             nf = max(2, round((u1 - u0) / SPEED * FPS)); u1 = u0 + nf / FPS * SPEED; d = nf / FPS
-            z = zb if STEADY else zb * (1.0 if k % 2 == 0 else 1.09)
-            segs.append(dict(a=u0, b=u1, nf=nf, z=round(z, 3), tr=tr, o0=t_out, dur=d, slam=bool(p["slam"]) and k == 0 and not STEADY, pi=pi, p0=p_o0))
+            z = zb * (1.0 if k % 2 == 0 else 1 + JUMP_ZOOM) if STEADY else zb * (1.0 if k % 2 == 0 else 1.09)
+            segs.append(dict(a=u0, b=u1, nf=nf, z=round(z, 3), tr=tr, o0=t_out, dur=d, slam=bool(p["slam"]) and k == 0 and not STEADY, pi=pi, p0=p_o0,
+                             push=float(p.get("push") or 0), ease=EASE if p.get("ease") is None else float(p["ease"])))
             mapping.append((u0, u1, t_out)); t_out += d
         p_o1 = t_out
+        for s in segs:
+            if s["pi"] == pi: s["p1"] = p_o1
         def m(src, mapping=mapping, p_o1=p_o1):
             for u0, u1, o in mapping:
                 if src < u0: return o
@@ -287,10 +337,14 @@ def build(clip, skip_video=False):
             it0 = at(sp.get("at", 0.25)) + float(sp.get("after", 0))
             idur = float(sp.get("dur", 2.2)) if sp.get("span") else min(float(sp.get("dur", 2.2)), p_o1 - it0 - 0.05)   # DK-05 runs may run on into the next piece
             if idur < 0.6: print(f"  ข้าม insert {sp['file']} (ช็อตสั้นเกินไป)"); continue
-            inserts.append(Insert(sp, it0, idur))
+            g_ = sp.get("grade", GRADE_INS) if split else ""
+            inserts.append(Insert(sp, it0, idur, "" if g_ in (None, "none") else g_))
             tl["inserts"].append(dict(slot=f"{clip['name']}-{pi + 1}", file=sp["file"] + (" + " + sp["file2"] if sp.get("file2") else ""), t0=round(it0, 3), dur=round(idur, 3), fit=inserts[-1].fit, warn=sp.get("warn", ""),
                                       bfaf=bool(re.match(r"(?i)(BF|AF)\d", os.path.basename(sp["file"])))))
-            if sp.get("fin", True): tl["sfx"].append(("swish_zing", max(0, it0 - 0.05), -18))
+            snd = sp.get("sfx", True)                         # sfx=False: a silent insert · "name" or ("name", dB): its own sound (kit/sfx or the project's sfx/)
+            if snd is True:
+                if sp.get("fin", True) and INS_SFX is not None: tl["sfx"].append(("swish_zing", max(0, it0 - 0.05), INS_SFX))
+            elif snd: tl["sfx"].append((snd, it0, -16) if isinstance(snd, str) else (snd[0], it0, snd[1]))
         for ap in p.get("apps", ()):                         # DK-05: Xircle app screenshot in a phone mock-up + its scores as text
             owner = INS.person_of_path(ap["img"])
             if owner and owner != INS.SHARED and owner != p["who"]:
@@ -354,8 +408,10 @@ def build(clip, skip_video=False):
     LOOP = STYLE == "loop"
     if LOOP: tl["end"] = None; tl["loop"] = True; END_DUR = 0.0   # no end card: viewers fall straight back into the hook
     t_out = body + END_DUR; tl["total"] = round(t_out, 3); tl["body"] = round(body, 3)
-    tl["sfx"] += [("whoosh_fast_whip", 0.0, -13), ("cut_hit_kick", 0.02, -10)]
-    for c in tl["cuts"][1:]: tl["sfx"].append(("swish_zing", max(0, c - 0.06), -19))
+    if CFG.get("open_sfx", True): tl["sfx"] += [("whoosh_fast_whip", 0.0, -13), ("cut_hit_kick", 0.02, -10)]
+    cg = _sfx_gain("cut_sfx", -19)
+    if cg is not None:
+        for c in tl["cuts"][1:]: tl["sfx"].append(("swish_zing", max(0, c - 0.06), cg))
     if not LOOP: tl["sfx"] += [("reverse_swell_short", max(0, body - 0.75), -13), ("pro_logo_sting_sweep_hit", body - 0.05, -10), ("pro_hover_tick_glass", body + 0.9, -17)]
     json.dump(tl, open(os.path.join(out, "timeline.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"{clip['name']}: {len(segs)} segs, body {body:.2f}s total {t_out:.2f}s" + (f", {len(inserts)} insert" if inserts else ""), flush=True)
@@ -375,10 +431,11 @@ def build(clip, skip_video=False):
 
     if not skip_video:
         enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                                "-vf", GRADE + ",format=yuv420p", "-c:v", "libx264", "-crf", "13", "-preset", "fast", os.path.join(out, "base.mov")], stdin=subprocess.PIPE)
+                                "-vf", ",".join(x for x in (common.HD_IN, GRADE_FINISH if split else GRADE, common.HD_TAG) if x and x != "none"), "-c:v", "libx264", "-crf", "13", "-preset", "fast", os.path.join(out, "base.mov")], stdin=subprocess.PIPE)
+        tape_out = "," + (f"{common.HD_IN},{GRADE_COLOR}," if split and GRADE_COLOR else "") + common.TO_BGR
         last = None; prev_c = None; clean = None
         shown = None; ease_from = None; cur_pi = None          # STEADY: framing actually on screen, and where the current ease starts
-        first = None; LOOP_XF = 0.35                            # DK-103 loop: blend the tail into the first frame
+        first = None; LOOP_XF = float(CFG.get("loop_xf", 0.35))  # DK-103 loop: seconds the tail blends into the first frame (project.json "loop_xf"; 0 = a straight cut back to the first shot)
         for s in segs:
             # pass 1: the framing (zoom z, centre cx/cy) of every frame of this segment
             fp = []
@@ -392,10 +449,11 @@ def build(clip, skip_video=False):
                 else: cx, cy = 0.5, 0.36
                 prev_c = (cx, cy)
                 if STEADY:
-                    if k == 0 and s["pi"] != cur_pi: cur_pi = s["pi"]; ease_from = shown
+                    if k == 0 and s["pi"] != cur_pi: cur_pi = s["pi"]; ease_from = shown if s["ease"] > 0 else None   # ease=0 on a piece: a straight cut to the new framing
                     tp = s["o0"] - s["p0"] + tt                  # seconds since this shot started
-                    if ease_from is not None and tp < EASE:
-                        e = tp / EASE; e = e * e * (3 - 2 * e)     # smoothstep
+                    if s["push"]: z = max(1.0, z * (1 + s["push"] * min(1.0, tp / max(s["p1"] - s["p0"], 0.3))))   # push=0.06: 6% closer by the end of the shot, one steady speed
+                    if ease_from is not None and tp < s["ease"]:
+                        e = tp / s["ease"]; e = e * e * (3 - 2 * e)     # smoothstep
                         z = ease_from[0] + (z - ease_from[0]) * e; cx = ease_from[1] + (cx - ease_from[1]) * e; cy = ease_from[2] + (cy - ease_from[2]) * e
                     shown = (z, cx, cy)
                 cw, ch = W / z, H / z
@@ -412,10 +470,10 @@ def build(clip, skip_video=False):
                 bx0, by0 = sx / SRC_K - SRC_OX, sy / SRC_K - SRC_OY        # buffer origin, in 1080-frame units
                 m = min(zmax, SRC_K); bw, bh = int(round(sw_ / SRC_K * m / 2)) * 2, int(round(sh_ / SRC_K * m / 2)) * 2
                 mx, my = bw / (sw_ / SRC_K), bh / (sh_ / SRC_K)
-                vf = f"crop={sw_}:{sh_}:{sx}:{sy},scale={bw}:{bh}:flags=lanczos,setpts=(PTS-STARTPTS)/{SPEED},fps={FPS}"
+                vf = f"crop={sw_}:{sh_}:{sx}:{sy},scale={bw}:{bh}:{common.ACC.replace('bicubic', 'lanczos')}{SRC_MAT},setpts=(PTS-STARTPTS)/{SPEED},fps={FPS}{tape_out}"
                 fw, fh = bw, bh
             else:
-                vf = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setpts=(PTS-STARTPTS)/{SPEED},fps={FPS}"
+                vf = f"scale={W}:{H}:force_original_aspect_ratio=increase:{common.ACC}{SRC_MAT},crop={W}:{H},setpts=(PTS-STARTPTS)/{SPEED},fps={FPS}{tape_out}"
                 fw, fh = W, H
             dec = subprocess.Popen(["ffmpeg", "-v", "error", *common.HWDEC, "-ss", f"{s['a']:.3f}", "-t", f"{s['b'] - s['a'] + 0.3:.3f}", "-i", SRC,
                                     "-vf", vf, "-frames:v", str(s["nf"]), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE)
@@ -435,7 +493,7 @@ def build(clip, skip_video=False):
                 clean = o; t_now = s["o0"] + tt
                 for ins in inserts: o = ins.draw(o, t_now)
                 if first is None: first = o.copy()
-                if LOOP and t_now > body - LOOP_XF:
+                if LOOP and LOOP_XF > 0 and t_now > body - LOOP_XF:
                     q = min(1.0, (t_now - (body - LOOP_XF)) / LOOP_XF); q = q * q * (3 - 2 * q)
                     o = cv2.addWeighted(o, 1 - q, first, q, 0)
                 enc.stdin.write(np.ascontiguousarray(o).tobytes()); last = o
@@ -460,6 +518,7 @@ def build(clip, skip_video=False):
         run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(out, "dial_src.wav"), "-ac", "1", "-ar", "48000",
              "-af", f"atempo={SPEED},highpass=f=95,afftdn=nr=14:nf=-42:tn=1,equalizer=f=3200:t=q:w=1.2:g=2.5,equalizer=f=280:t=q:w=1:g=-2,"
                     "acompressor=threshold=-22dB:ratio=3:attack=5:release=90:makeup=4dB,alimiter=limit=0.9", os.path.join(out, "dial.wav")])
+        if float(CFG.get("voice_ride") or 0) > 0: mixer.ride(out, tl, float(CFG["voice_ride"]))
     mixer.mix(out, tl, SFX)
 
 if __name__ == "__main__":

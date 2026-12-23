@@ -5,6 +5,8 @@
 #   ./dk108plus sheet <DK-103 project> <EP> [opts]     12 stills in one picture (fast check)
 #   ./dk108plus make  <DK-103 project> <EP|ALL> [opts] full render → <project>/exports/dk108plus/
 #   ./dk108plus sheet|make <job.json> [opts]           any clip with a job file
+#   ./dk108plus direct <project> <EP>                  the clip's direction sheet (headlines, parts, product shots, tied to what is said): start one, or check it
+#   ./dk108plus check <project> <EP> [--json]          the finished clip against what a good one needs: first 3 seconds, pace, captions, faces, sound, label warning
 #   ./dk108plus auto <DK-103 project|video> [--plan]   raw tape → episodes + contact sheets + a page to choose from
 #   ./dk108plus edit <project> <EP> …                  change a finished clip, re-render only the part that changed
 #   ./dk108plus bg <project> <EP> | report | bad …     is the background still enough for looks that play with it, and what was learned
@@ -101,6 +103,8 @@ case "$cmd" in
       exec node "$DIR/render.mjs" --dk103 "$proj" "$ep" "${extra[@]}" "$@"
     fi ;;
   auto) exec node "$DIR/tools/autoedl.mjs" "$@" ;;     # raw tape → episodes to choose from (see the top of tools/autoedl.mjs)
+  direct) exec node "$DIR/tools/direct.mjs" "$@" ;;    # the direction sheet <project>/dk09/<EP>.json (docs/direct.md)
+  check) exec node "$DIR/tools/check.mjs" "$@" ;;      # a finished clip against what a good one needs (docs/check.md)
   edit) exec node "$DIR/tools/edit.mjs" "$@" ;;        # change a finished clip and re-render only what changed (docs/edit.md)
   bg) exec node "$DIR/tools/bg.mjs" "$@" ;;           # is the background still enough for looks that play with it? what was learned (docs/background.md)
   ledger) exec node "$DIR/tools/ledger.mjs" "$@" ;;   # scan <project> | fix <project|file> <m:ss> "<ผิด>" "<ถูก>" | report

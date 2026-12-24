@@ -79,6 +79,19 @@ for p in listed - present:
 for p in present - listed:
     fail(f"asset not described in assets.md: {p}")
 
+# 2z. Lucky Ultra: fifteen tools, every download fixed to one version, and an installer that at least parses
+ultra = json.loads((skill_dir / "ultra" / "catalog.json").read_text(encoding="utf8"))
+if len(ultra["items"]) != 15 or len({x["id"] for x in ultra["items"]}) != 15:
+    fail("ultra/catalog.json must hold 15 different tools")
+for x in ultra["items"]:
+    i = x["install"]
+    fixed = {"github": r"[0-9a-f]{40}", "npm": r"\d+\.\d+\.\d+", "npm-tar": r"\d+\.\d+\.\d+"}.get(i["kind"])
+    if fixed and not re.fullmatch(fixed, i.get("commit") or i.get("version") or ""):
+        fail(f"ultra/catalog.json: {x['id']} is not fixed to one version")
+    if (x["who"] == "auto") != bool(x["auto"]) or not x["say"]:
+        fail(f"ultra/catalog.json: {x['id']} needs a line to say, and says when Lucky picks it only if Lucky does")
+compile((skill_dir / "ultra" / "ultra.py").read_text(encoding="utf8"), "ultra.py", "exec")
+
 # 4. generated files up to date
 r = subprocess.run([sys.executable, str(ROOT / "scripts" / "build.py"), "--check"], capture_output=True, text=True)
 if r.returncode:

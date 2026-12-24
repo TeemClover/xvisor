@@ -16,6 +16,8 @@ export const LIMITS = {
   length: 0.3, lengthBad: 1,          // s, file against plan: 27 of the 28 clips rendered in December are within 0.23
   black: 0.1,                         // s: a black flash is never wanted in a talking clip
   flash: 9,                           // grey levels the whole frame gets darker or brighter within 0.27 s of its own first frame
+  gone: 0.35, goneBad: 0.25,          // s: a picture that comes and goes again within that is a leftover of another shot (ทีม 23 ธ.ค. 2569: an insert that jerks in its first frames; the ones sent back lasted 0.10 and 0.18)
+  goneShare: 0.1, goneStep: 8, goneCalm: 0.35,   // both ends of it are clean cuts: that share of the frame and that much grey in ONE frame, and the frames around stay under that part of it (a whip, a flash of light, a dissolve spread over several frames)
   freeze: 1.2, freezeBad: 3,          // s without a single pixel moving (1.2 = the brief for this tool)
   // ---------- the sound ----------
   lufs: -14, lufsOff: 1, lufsBad: 3,  // YouTube plays at -14 LUFS: it turns a louder clip down (so too loud is never more than a warning), it never turns a quiet one up
@@ -125,14 +127,14 @@ export function parseMeasure(text, duration = Infinity) {
 export class Meter {
   constructor(w, h, fps) {
     const k = fps / 30, R = v => Math.max(1, Math.round(v * k));
-    Object.assign(this, { n: w * h, fps, b0: R(5), b1: R(2), a0: R(9), a1: R(12), ring: [], d: [], light: [], far: [], share: [], head: null, tail: null });   // 0.3 s ahead: by then a whip or a punch-in has settled
+    Object.assign(this, { n: w * h, fps, b0: R(5), b1: R(2), a0: R(9), a1: R(12), ring: [], d: [], step: [], light: [], far: [], share: [], head: null, tail: null });   // 0.3 s ahead: by then a whip or a punch-in has settled
     this.A = new Float32Array(this.n); this.B = new Float32Array(this.n);
   }
   push(frame) {
     const f = Uint8Array.from(frame), prev = this.ring.at(-1);
-    let s = 0, sum = 0;
-    for (let p = 0; p < this.n; p++) { sum += f[p]; if (prev) s += Math.abs(f[p] - prev[p]); }
-    this.d.push(s / this.n); this.light.push(sum / this.n);
+    let s = 0, sum = 0, m = 0;
+    for (let p = 0; p < this.n; p++) { sum += f[p]; if (prev) { const x = Math.abs(f[p] - prev[p]); s += x; if (x > 24) m++; } }
+    this.d.push(s / this.n); this.step.push(m / this.n); this.light.push(sum / this.n);
     this.head ??= f; this.tail = f;
     if (this.ring.push(f) > this.b0 + this.a1 + 1) this.ring.shift();
     if (this.d.length > this.a1) this.compare(this.d.length - 1 - this.a1);
@@ -149,7 +151,7 @@ export class Meter {
     for (let i = this.far.length; i < this.d.length; i++) this.compare(i);
     let s = 0, m = 0;
     if (this.head) for (let p = 0; p < this.n; p++) { const x = Math.abs(this.head[p] - this.tail[p]); s += x; if (x > 24) m++; }
-    return { fps: this.fps, d: this.d, light: this.light, far: this.far, share: this.share, ends: { diff: s / this.n, share: m / this.n } };
+    return { fps: this.fps, d: this.d, step: this.step, light: this.light, far: this.far, share: this.share, ends: { diff: s / this.n, share: m / this.n } };
   }
 }
 
@@ -198,6 +200,34 @@ export function jerksOf({ fps, d, light = [], share = [] }, hidden = []) {
   const twice = []; for (let i = 2; i < n - 1; i++) { const m = Math.min(d[i - 1], d[i + 1]); if (m > 0.6 && d[i] < 0.3 * m) twice.push(i); }
   for (let k = 0; k + 3 < twice.length; ) { const step = twice[k + 1] - twice[k]; let e = k + 1; while (e + 1 < twice.length && twice[e + 1] - twice[e] === step) e++; if (e - k >= 3 && step >= 3 && step <= R(16)) repeat.push({ t: r2(twice[k] / fps), t1: r2(twice[e] / fps), step }); k = Math.max(e, k + 1); }
   return { flash: flash.sort((a, b) => a.t - b.t), jump, repeat };
+}
+
+// the clean cuts: the whole change lies in one frame, and the picture is calm on both sides of it
+export function cleanCuts({ fps, d, step = [] }) {
+  const L = LIMITS, R = Math.max(2, Math.round(0.1 * fps)), big = i => d[i] >= L.goneStep && (step[i] ?? 0) >= L.goneShare, out = [];
+  for (let i = 1; i < d.length; i++) {
+    if (!big(i)) continue;
+    let calm = true;
+    // another cut nearby is no unrest: two of them are exactly what is looked for. Its own neighbours tell whether it is one
+    for (let j = Math.max(1, i - R); j <= Math.min(d.length - 1, i + R) && calm; j++) if (j !== i && d[j] > L.goneCalm * d[i] && !(big(j) && Math.abs(j - i) > 1 && Math.max(d[j - 1] ?? 0, d[j + 1] ?? 0) <= L.goneCalm * d[j])) calm = false;
+    if (calm) out.push(i);
+  }
+  return out;
+}
+// Pictures that are gone before anybody sees them: the first or last frames of an insert that belong to another shot.
+// edges = [[t0, t1]] of the inserts in the plan: there one clean cut just inside is enough (the other end may be a whip or a dissolve),
+// known = the seconds where the plan itself cuts
+export function flashesOf(pic, { edges = [], known = [] } = {}) {
+  const { fps } = pic, L = LIMITS, cuts = cleanCuts(pic), out = [], tick = 1.5 / fps, told = t => known.some(k => Math.abs(k - t) <= tick);
+  const put = (a, b, insert) => { if (!out.some(x => a < x.t1 + tick && b > x.t - tick)) out.push({ t: r3(a), t1: r3(b), secs: r3(b - a), insert }); };
+  cuts.forEach((c, i) => { const a = c / fps, b = (cuts[i + 1] ?? Infinity) / fps; if (b - a <= L.gone + 1e-6) put(a, b, edges.some(([x, y]) => b > x - tick && a < y + tick)); });
+  for (const [x, y] of edges) for (const c of cuts) {
+    const t = c / fps;
+    if (told(t)) continue;
+    if (t - x > tick && t - x <= L.gone) put(x, t, true);
+    if (y - t > tick && y - t <= L.gone) put(t, y, true);
+  }
+  return out.sort((a, b) => a.t - b.t);
 }
 
 // ---------- the sound ----------
@@ -531,14 +561,20 @@ export function checkClip({ view: v = null, file, pic = null, snd = null, kw = n
   const ice = (file.freeze || []).map(([a, b]) => [a, Math.min(b, body)]).filter(([a, b]) => b - a > L.freeze);   // an end card may stand still
   for (const [a, b] of ice.slice(0, L.listed)) add('file', 'file-freeze', lv(b - a, L.freeze, L.freezeBad), `ภาพค้างสนิท ${say1(b - a)} วิ`, { t: a, t1: b, fix: 'ภาพต้นทางหมดก่อนเสียงหรือไฟล์แทรกสั้นไป เปลี่ยนช็อตช่วงนี้' });
   if (!ice.length) add('file', 'file-freeze', 'ok', 'ไม่มีภาพค้าง');
-  if (pic?.light) {
-    const under = v ? [...new Set(v.cuts)].filter(t => v.covers.some(c => c.from !== 'fx' && t > c.t0 + 0.05 && t < c.t1 - 0.05)) : [], j = jerksOf(pic, under), on = x => x.t < body - 0.2;
+  if (pic?.step || pic?.light) {
+    const covers = v ? v.covers.filter(x => x.from !== 'fx') : [], scene = t => !!v && v.covers.some(c => c.from === 'fx' && t > c.t0 - 0.3 && t < c.t1 + 0.3), on = x => x.t < body - 0.2;
+    const under = v ? [...new Set(v.cuts)].filter(t => covers.some(c => t > c.t0 + 0.05 && t < c.t1 - 0.05)) : [], j = pic.light ? jerksOf(pic, under) : { flash: [], jump: [], repeat: [] };
     // a white flash or a mist that was asked for at a cut, and a full-screen scene, are no mistakes
-    j.flash = j.flash.filter(x => !v || !(v.cutFx.some(c => Math.abs(c - x.t) < 0.6) || v.covers.some(c => c.from === 'fx' && x.t > c.t0 - 0.3 && x.t < c.t1 + 0.3)));
-    for (const x of j.flash.filter(on).slice(0, L.listed)) add('file', 'file-flash', 'bad', x.why === 'short' ? `ภาพโผล่มาแค่ ${x.frames} เฟรม (กระตุก)` : `ภาพใหม่ขึ้นมาแล้ววูบมืดหรือสว่างใน ${x.frames} เฟรม`, { t: x.t, fix: x.why === 'short' ? 'เลื่อนเวลาเริ่มหรือจบของภาพแทรกให้ตรงรอยตัด หรือเลือกวินาทีต้นทางที่ไม่คร่อมรอยตัดของไฟล์นั้น' : 'ให้ไฟส่อง (spots) เริ่มพร้อมภาพ หรือเลี่ยงวินาทีที่กล้องกำลังปรับแสง' });
-    for (const x of j.jump.filter(on).slice(0, L.listed)) add('file', 'file-jump', 'bad', 'ภาพแทรกกระโดดทีเดียวกลางช็อต', { t: x.t, fix: 'เรนเดอร์ใหม่ด้วย DK-108 รุ่น 2026.12.24 ขึ้นไป (รุ่นก่อนรีเซ็ตซูมตรงรอยตัดที่ซ่อนอยู่ใต้ภาพแทรก)' });
-    for (const x of j.repeat.filter(on).slice(0, L.listed)) add('file', 'file-repeat', 'warn', `เฟรมซ้ำทุก ${x.step} เฟรม ภาพเดินไม่ลื่น`, { t: x.t, t1: x.t1, fix: 'ภาพแทรกมี 24 หรือ 25 ภาพต่อวินาที หรือเล่นช้าเกินไฟล์: ทำไฟล์ให้ลื่นด้วย ./dk108 broll smooth <ไฟล์> หรือตั้ง rate ใหม่' });
-    if (![...j.flash, ...j.jump, ...j.repeat].some(on)) add('file', 'file-flash', 'ok', 'ไม่มีภาพกระตุก');
+    j.flash = j.flash.filter(x => on(x) && !scene(x.t) && !(v && v.cutFx.some(c => Math.abs(c - x.t) < 0.6))); j.jump = j.jump.filter(on); j.repeat = j.repeat.filter(on);
+    // the same mistake seen from the other side: a leftover of another shot that lasts longer, or a cut inside the insert's own file
+    const known = v ? [...v.cuts, ...covers.flatMap(x => [x.t0, x.t1, ...(x.parts ?? []).map(p => x.t0 + p.t)])] : [];
+    const gone = pic.step ? flashesOf(pic, { edges: covers.map(x => [x.t0, x.t1]), known }).filter(x => !scene(x.t) && !j.flash.some(y => y.t > x.t - 0.1 && y.t < x.t1 + 0.1)) : [];
+    for (const x of j.flash.slice(0, L.listed)) add('file', 'file-flash', 'bad', x.why === 'short' ? `ภาพโผล่มาแค่ ${x.frames} เฟรม (กระตุก)` : `ภาพใหม่ขึ้นมาแล้ววูบมืดหรือสว่างใน ${x.frames} เฟรม`, { t: x.t, fix: x.why === 'short' ? 'เลื่อนเวลาเริ่มหรือจบของภาพแทรกให้ตรงรอยตัด หรือเลือกวินาทีต้นทางที่ไม่คร่อมรอยตัดของไฟล์นั้น' : 'ให้ไฟส่อง (spots) เริ่มพร้อมภาพ หรือเลี่ยงวินาทีที่กล้องกำลังปรับแสง' });
+    for (const x of gone.slice(0, L.listed)) add('file', 'file-flash', x.secs <= L.goneBad ? 'bad' : 'warn', `ภาพแวบ ${Math.round(x.secs * file.fps)} เฟรมแล้วเปลี่ยน ดูเหมือนกระตุก`, { t: x.t, t1: x.t1, fix: x.insert ? 'ไฟล์แทรกมีรอยตัดของตัวเองอยู่ข้างใน เลื่อนจุดเริ่มหรือจุดจบของไฟล์แทรกให้พ้นรอยตัด แล้วเรนเดอร์ใหม่' : 'เปิดดูทีละเฟรม ส่วนใหญ่คือเศษช็อตอื่นที่ติดมาตรงรอยตัด เลื่อนรอยตัดให้พ้น' });
+    if (gone.length > L.listed) add('file', 'file-flash', 'warn', `ยังมีภาพแวบอีก ${gone.length - L.listed} จุด`, { t: gone[L.listed].t });
+    for (const x of j.jump.slice(0, L.listed)) add('file', 'file-jump', 'bad', 'ภาพแทรกกระโดดทีเดียวกลางช็อต', { t: x.t, fix: 'เรนเดอร์ใหม่ด้วย DK-108 รุ่น 2026.12.24 ขึ้นไป (รุ่นก่อนรีเซ็ตซูมตรงรอยตัดที่ซ่อนอยู่ใต้ภาพแทรก)' });
+    for (const x of j.repeat.slice(0, L.listed)) add('file', 'file-repeat', 'warn', `เฟรมซ้ำทุก ${x.step} เฟรม ภาพเดินไม่ลื่น`, { t: x.t, t1: x.t1, fix: 'ภาพแทรกมี 24 หรือ 25 ภาพต่อวินาที หรือเล่นช้าเกินไฟล์: ทำไฟล์ให้ลื่นด้วย ./dk108 broll smooth <ไฟล์> หรือตั้ง rate ใหม่' });
+    if (pic.step && ![...j.flash, ...gone, ...j.jump, ...j.repeat].length) add('file', 'file-flash', 'ok', 'ไม่มีภาพกระตุก');
   }
   for (const s of older) add('file', 'file-old', 'warn', s.say, { fix: s.fix });
 

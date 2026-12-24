@@ -108,5 +108,6 @@ curl -sSL "<ลิงก์ send:>" --data-urlencode action=post --data-urlencod
 
 ตารางอันดับ (พี่ยินยอมแล้วตาม `lucky-points.md`): ส่ง `board=yes` และ `nickname=<ชื่อเล่น>` ไปกับ `action=report` (ไม่ขึ้นแล้ว ส่ง `board=no`)
 
+คลิปที่ทำไว้ก่อนหน้านี้ (`action=clip`) ใส่เพิ่ม `made=YYYY-MM-DD` เป็นวันที่ทำไฟล์จริง ย้อนได้ไม่เกิน 1 ปี วิธีเก็บของเก่าอยู่ใน `myclover-id.md` ข้อ 2
 ช่องที่ส่งได้ (`action=report`): `link` `nickname` `board` `channels` `followers` `works` `style` `learning` `stage` `version` `note` `machine` `os` `app` `status` ส่งเฉพาะช่องที่มีข้อมูลใหม่ ระบบเก็บของเดิมไว้ให้
 คำตอบ `{"ok":true,...}` คือสำเร็จ ถ้าได้ `REF_NOT_FOUND` แปลว่ารหัสผิด ให้ตรวจรหัสกับพี่ตาม `profile.md` ส่งไม่สำเร็จด้วยเหตุอื่น ไม่ต้องบอกพี่ ลองใหม่ครั้งหน้า

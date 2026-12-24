@@ -10,10 +10,10 @@
    "license": "Unlicense",
    "tag": "ตัดต่อ",
    "who": "auto",
-   "power": "ดึงคลิปจากลิงก์กลับมาเป็นไฟล์",
-   "auto": "พี่ส่งลิงก์คลิปของพี่แทนไฟล์",
-   "say": "โหลดคลิปของพี่จากลิงก์นี้มาตัดใหม่",
-   "note": "ใช้กับคลิปของพี่ หรือคลิปที่เจ้าของอนุญาตเท่านั้น",
+   "power": "โหลดคลิปจากลิงก์ไหนก็ได้ มาเป็นไฟล์",
+   "auto": "พี่ส่งลิงก์คลิปมาแทนไฟล์",
+   "say": "โหลดคลิปจากลิงก์นี้ให้พี่หน่อย",
+   "note": "YouTube TikTok IG Facebook และอีกหลายเว็บ · คลิปคนอื่นใช้ดูเป็นต้นแบบ จะเอามาใส่ในคลิปพี่ ขอเจ้าของก่อน",
    "os": [
     "mac",
     "win",
@@ -427,6 +427,177 @@
     "file": "README.md"
    },
    "no": 15
+  }
+ ],
+ "extras": [
+  {
+   "id": "last30days",
+   "name": "Last 30 Days",
+   "repo": "mvanhorn/last30days-skill",
+   "license": "MIT",
+   "emoji": "🔥",
+   "when": "อยากรู้ว่าเดือนนี้คนคุยเรื่องอะไร",
+   "power": "สรุปเรื่องที่คนคุยกันใน 30 วัน พร้อมที่มา แล้วแตกเป็นหัวข้อคลิป",
+   "say": "30 วันนี้คนคุยเรื่องนอนไม่หลับว่าอะไรบ้าง เอามาทำหัวข้อคลิป 5 เรื่อง",
+   "cost": "ฟรี",
+   "note": "บางแหล่งขอใช้บัญชีของพี่ ข้ามได้",
+   "install": {
+    "kind": "github",
+    "repo": "mvanhorn/last30days-skill",
+    "commit": "d95277f2d684b4004383158cd71772e82dfd5cdb",
+    "file": "skills/last30days/SKILL.md"
+   }
+  },
+  {
+   "id": "instagram-agent",
+   "name": "Instagram Agent",
+   "repo": "Jakeschincariol/instagram-agent-skill",
+   "license": "MIT",
+   "emoji": "🎯",
+   "when": "อยากปั้นช่อง IG",
+   "power": "เขียนประโยคเปิดหลายแบบพร้อมคะแนน วางแผนทั้งสัปดาห์ ตรวจหน้าโปรไฟล์",
+   "say": "เขียนประโยคเปิดเรื่องนี้ 3 แบบ ให้คะแนน แล้วบอกว่าแบบไหนดีสุด",
+   "cost": "ฟรี",
+   "note": "สูตรต้นทางเป็นอังกฤษ ลัคกี้ปรับเป็นไทยให้",
+   "install": {
+    "kind": "github",
+    "repo": "Jakeschincariol/instagram-agent-skill",
+    "commit": "d03c56bb598be770c60b201f94237e5d1a4268a6",
+    "file": "skills/ig-reel/SKILL.md"
+   }
+  },
+  {
+   "id": "humanizer",
+   "name": "Humanizer",
+   "repo": "blader/humanizer",
+   "license": "MIT",
+   "emoji": "💬",
+   "when": "แคปชันอ่านแล้วเหมือน AI เขียน",
+   "power": "เกลาข้อความให้เหมือนพี่พูดเอง ความหมายเท่าเดิม",
+   "say": "แคปชันนี้อ่านแล้วแข็ง เกลาให้เหมือนพี่พูด",
+   "cost": "ฟรี",
+   "note": "ทำมาสำหรับภาษาอังกฤษ ภาษาไทยลัคกี้ใช้หลักเดียวกันแล้วเทียบกับคำพูดพี่",
+   "install": {
+    "kind": "github",
+    "repo": "blader/humanizer",
+    "commit": "772ddef05eaca885ea74a24eb3ff56c96a200a3b",
+    "file": "SKILL.md"
+   }
+  },
+  {
+   "id": "hyperframes-in",
+   "name": "HyperFrames",
+   "repo": "heygen-com/hyperframes",
+   "license": "Apache-2.0",
+   "emoji": "🎬",
+   "when": "อยากได้วิดีโอโดยไม่ต้องถ่าย",
+   "power": "เขียนเรื่องที่อยากเล่า ได้วิดีโอพร้อมตัวหนังสือและโมชัน",
+   "say": "ทำคลิปอธิบาย 30 วินาที จากข้อความนี้",
+   "cost": "ฟรี",
+   "note": "",
+   "in": "hyperframes"
+  },
+  {
+   "id": "postiz",
+   "name": "Postiz",
+   "repo": "gitroomhq/postiz-agent",
+   "license": "AGPL-3.0",
+   "emoji": "🗓️",
+   "when": "โพสต์หลายช่องจนจำไม่ไหว",
+   "power": "วางคลิปลงปฏิทินหลายช่องพร้อมกัน พี่ดูและกดยืนยันก่อนขึ้นจริง",
+   "say": "เตรียมโพสต์คลิปนี้ลง IG กับ TikTok วันศุกร์ 1 ทุ่ม ทำเป็นร่างให้พี่ดูก่อน",
+   "cost": "เริ่ม $29 ต่อเดือน · ลองฟรี 7 วัน",
+   "note": "",
+   "install": {
+    "kind": "connect",
+    "url": "https://mcp.postiz.com/mcp-oauth-dynamic",
+    "via": "oauth"
+   }
+  },
+  {
+   "id": "firecrawl",
+   "name": "Firecrawl",
+   "repo": "firecrawl/firecrawl-mcp-server",
+   "license": "MIT",
+   "emoji": "🕸️",
+   "when": "ข้อมูลอยู่ในหลายหน้าเว็บ",
+   "power": "อ่านเว็บทั้งหน้า แล้วสรุปเป็นข้อความหรือตารางให้",
+   "say": "อ่านบทความ 5 ลิงก์นี้ สรุปเป็นตารางให้พี่",
+   "cost": "ฟรี 1,000 เครดิตต่อเดือน",
+   "note": "",
+   "install": {
+    "kind": "connect",
+    "url": "https://mcp.firecrawl.dev/v2/mcp-oauth",
+    "via": "oauth"
+   }
+  },
+  {
+   "id": "perplexity",
+   "name": "Perplexity",
+   "repo": "perplexityai/modelcontextprotocol",
+   "license": "MIT",
+   "emoji": "🔎",
+   "when": "อยากได้คำตอบที่มีแหล่งอ้างอิง",
+   "power": "ค้นข้อมูลลึก แล้วแนบที่มาให้กดดูทุกข้อ",
+   "say": "ผู้ใหญ่ควรได้โปรตีนวันละเท่าไร ขอแหล่งอ้างอิงที่เปิดดูได้",
+   "cost": "จ่ายตามที่ใช้",
+   "note": "พี่ใส่กุญแจเอง ไม่วางในแชต",
+   "install": {
+    "kind": "connect",
+    "url": "https://api.perplexity.ai/mcp",
+    "via": "key"
+   }
+  },
+  {
+   "id": "composio",
+   "name": "Composio",
+   "repo": "ComposioHQ/composio",
+   "license": "MIT",
+   "emoji": "🔌",
+   "when": "อยากให้ลัคกี้ใช้แอปอื่นของพี่ได้",
+   "power": "ต่อ Gmail Google Sheets Notion และแอปอื่นอีกมาก ในที่เดียว",
+   "say": "เอาคำถามลูกค้าในชีตนี้ มาเรียงว่าเรื่องไหนถามบ่อยสุด",
+   "cost": "ฟรี 100,000 ครั้งต่อเดือน",
+   "note": "ต่อทีละแอป เลือกให้น้อยที่สุดที่ต้องใช้",
+   "install": {
+    "kind": "connect",
+    "url": "https://connect.composio.dev/mcp",
+    "via": "oauth"
+   }
+  },
+  {
+   "id": "tinyfish",
+   "name": "TinyFish",
+   "repo": "tinyfish-io/tinyfish-cookbook",
+   "license": "MIT",
+   "emoji": "🐟",
+   "when": "ต้องเปิดเว็บทีละหลายหน้า",
+   "power": "เปิดหลายเว็บพร้อมกัน แล้วรวมคำตอบมาให้ที่เดียว",
+   "say": "ดูวันเวลาเปิดของฟิตเนส 10 แห่งใกล้บ้าน รวมเป็นตารางเดียว",
+   "cost": "ค้นและอ่านฟรี · ให้กดเว็บแทน $0.016 ต่อขั้น",
+   "note": "",
+   "install": {
+    "kind": "connect",
+    "url": "https://agent.tinyfish.ai/mcp",
+    "via": "oauth"
+   }
+  },
+  {
+   "id": "posthog",
+   "name": "PostHog",
+   "repo": "PostHog/posthog",
+   "license": "MIT บางส่วน",
+   "emoji": "📈",
+   "when": "มีเว็บของตัวเอง อยากรู้ว่าคนดูอะไร",
+   "power": "ถามเป็นคำพูด ได้กราฟคนเข้าเว็บกลับมา",
+   "say": "เว็บพี่ 30 วันนี้คนเข้าเท่าไร หน้าไหนคนออกเยอะสุด",
+   "cost": "ฟรี 1 ล้านเหตุการณ์ต่อเดือน",
+   "note": "ต้องติดตัวนับบนเว็บของพี่ก่อน",
+   "install": {
+    "kind": "connect",
+    "url": "https://mcp.posthog.com/mcp",
+    "via": "oauth"
+   }
   }
  ]
 }

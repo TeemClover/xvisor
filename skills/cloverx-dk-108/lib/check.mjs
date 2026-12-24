@@ -9,6 +9,7 @@
 import { emW, normalise, findMoments } from './director.mjs';
 import { fit as cut, tidy } from './note.mjs';
 import { winAt, windowOf } from './window.mjs';
+import { revealsOf } from './stages.mjs';
 
 export const LIMITS = {
   // ---------- the file ----------
@@ -347,7 +348,7 @@ export function viewOf({ plan = null, job = null, timeline = null, heads = null,
   const ins = (job?.dk103?.inserts ?? timeline?.inserts ?? []).filter(i => !/^behind/.test(i.fit ?? ''));   // (fit "behind": DK-108 draws that one, so it is among the backdrops)
   const covers = [
     ...ins.map(i => ({ from: 'insert', t0: mv(i.t0), t1: mv(i.t0 + i.dur), file: i.file, ss: i.ss ?? null, rate: i.rate ?? 1, parts: partsOf(i.file) })),
-    ...(plan.backdrops || []).map(b => ({ from: b.as ?? 'full', t0: mv(b.t0), t1: mv(b.t1), file: b.file ?? b.src, src: b.src ?? null, win: b.win ?? null, ss: b.ss ?? null, rate: b.rate ?? 1, parts: partsOf(b.file) })),
+    ...(plan.backdrops || []).map(b => ({ from: b.as ?? 'full', t0: mv(b.t0), t1: mv(b.t1), file: b.file ?? b.src, src: b.src ?? null, win: b.win ?? null, ss: b.ss ?? null, rate: b.rate ?? 1, parts: b.scene ? revealsOf(b.scene).map(t => ({ t: r3(t - b.t0), file: '' })) : partsOf(b.file), ...(b.scene ? { scene: b.scene.kind } : {}) })),
     ...(plan.fx || []).map(f => ({ from: 'fx', t0: mv(f.t0), t1: mv(f.t1), file: null })),
   ].filter(here);
   const pics = [
@@ -439,7 +440,7 @@ export function stampOf(s) {
 // while its file already runs; what a trim took off the front is not on screen)
 export const playsOf = (c, dur = Infinity) => (c.parts ?? [c]).map((p, i) => {
   const rate = Number(p.rate) || 1, t0 = r3(Math.max(0, c.t0 + (p.t > 0.1 ? p.t : 0)));
-  return { ...p, from: c.from, t0, t1: Math.min(c.t1, dur), rate, ss: p.ss == null ? null : r3(p.ss + (t0 - c.t0) * rate), ...(c.parts ? { no: i + 1 } : {}) };
+  return { ...p, from: c.from, t0, t1: Math.min(c.t1, dur), rate, ss: p.ss == null ? null : r3(p.ss + (t0 - c.t0) * rate), ...(c.parts ? { no: i + 1 } : {}), ...(c.scene ? { scene: c.scene } : {}) };
 }).filter(p => p.t1 > p.t0);
 // covers as lib/avoid.mjs reads them. A picture behind the speaker or beside him leaves the talk in view.
 // file = its name in the project: the list is written with that one, and path may be the file a link points to
@@ -566,7 +567,7 @@ export function checkClip({ view: v = null, file, pic = null, snd = null, kw = n
     const covers = v ? v.covers.filter(x => x.from !== 'fx') : [], scene = t => !!v && v.covers.some(c => c.from === 'fx' && t > c.t0 - 0.3 && t < c.t1 + 0.3), on = x => x.t < body - 0.2;
     const under = v ? [...new Set(v.cuts)].filter(t => covers.some(c => t > c.t0 + 0.05 && t < c.t1 - 0.05)) : [], j = pic.light ? jerksOf(pic, under) : { flash: [], jump: [], repeat: [] };
     // a white flash or a mist that was asked for at a cut, and a full-screen scene, are no mistakes
-    j.flash = j.flash.filter(x => on(x) && !scene(x.t) && !(v && v.cutFx.some(c => Math.abs(c - x.t) < 0.6))); j.jump = j.jump.filter(on); j.repeat = j.repeat.filter(on);
+    j.flash = j.flash.filter(x => on(x) && !scene(x.t) && !(v && v.cutFx.some(c => Math.abs(c - x.t) < 0.6))); j.jump = j.jump.filter(x => on(x) && !covers.some(c => c.scene && x.t > c.t0 - 0.1 && x.t < c.t1 + 0.1)); j.repeat = j.repeat.filter(on);
     // the same mistake seen from the other side: a leftover of another shot that lasts longer, or a cut inside the insert's own file
     const known = v ? [...v.cuts, ...covers.flatMap(x => [x.t0, x.t1, ...(x.parts ?? []).map(p => x.t0 + p.t)])] : [];
     const gone = pic.step ? flashesOf(pic, { edges: covers.map(x => [x.t0, x.t1]), known }).filter(x => !scene(x.t) && !(v && j.flash.some(y => y.t > x.t - 0.1 && y.t < x.t1 + 0.1))) : [];
@@ -780,7 +781,7 @@ export function checkClip({ view: v = null, file, pic = null, snd = null, kw = n
     if (like.length) add('pics', 'pic-like-this', 'warn', `พูดว่า “แบบนี้” แล้วเว้นจังหวะ แต่บนจอไม่มีภาพ: ${like.slice(0, 5).map(mss).join(' ')}`, { t: like[0], fix: `ถ้ากำลังชี้ให้ดูของ ให้ใส่ภาพของนั้น ${inHand}` });
     // a panel that comes in with the last word of its sentence is gone before anyone has seen it
     const hasty = v.covers.flatMap(c => playsOf(c, dur)).filter(p => p.no && p.t > 0.1 && r1(p.t1 - p.t0) < L.bigShort);
-    if (hasty.length) add('pics', 'pic-panel', 'warn', `ภาพหลายช่อง: ${hasty.slice(0, 4).map(p => `ช่องที่ ${p.no} ขึ้นที่ ${mss(p.t0)} อยู่แค่ ${say1(p.t1 - p.t0)} วิ`).join(' · ')}`, { t: hasty[0].t0, fix: 'ยืด "until" หรือ "for" ของภาพแทรกนั้น หรือให้ช่องขึ้นเร็วกว่านี้ (ใส่ "-0.5" ท้ายคำใน "at")' });
+    if (hasty.length) add('pics', 'pic-panel', 'warn', `${hasty.every(p => p.scene) ? 'ฉากโมชัน' : 'ภาพหลายช่อง'}: ${hasty.slice(0, 4).map(p => `${p.scene ? 'ชิ้น' : 'ช่อง'}ที่ ${p.no} ขึ้นที่ ${mss(p.t0)} อยู่แค่ ${say1(p.t1 - p.t0)} วิ`).join(' · ')}`, { t: hasty[0].t0, fix: 'ยืด "until" หรือ "for" ของภาพหรือฉากนั้น หรือให้ขึ้นเร็วกว่านี้ (ใส่ "-0.5" ท้ายคำใน "at")' });
     // a shot the product library marks as not usable (a misprinted sachet, a claim on screen): one line for each problem, at the
     // very second it is on screen. DK-103 does not write down which seconds of a file it plays: when nobody knows, one line for all of them
     const unsure = [];

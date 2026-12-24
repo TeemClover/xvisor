@@ -825,7 +825,8 @@ function applyCamera(t) {
   if (c.mono) f += ` grayscale(${c.mono}) contrast(${1 + 0.15 * c.mono})`;
   if (c.veil) f += ` brightness(${1 + 0.1 * c.veil}) saturate(${1 + 0.15 * c.veil}) drop-shadow(${-6 * c.veil}px 0 0 rgba(255,0,60,.4)) drop-shadow(${6 * c.veil}px 0 0 rgba(0,220,255,.4))`;
   if (P.previewFilter) f = `${P.previewFilter} ${f}`;   // picture adjustments in the web preview (the renderer bakes them into the frames)
-  for (const id of ['base', 'backdrop', 'person']) { const el = $(id); if (!el) continue; el.style.transform = tr; el.style.filter = f; }
+  const still = sceneOn(t);
+  for (const id of ['base', 'backdrop', 'person']) { const el = $(id); if (!el) continue; const own = id === 'backdrop' && still; el.style.transform = own ? '' : tr; el.style.filter = own ? '' : f; }
   return c;
 }
 
@@ -902,12 +903,22 @@ const dropAlpha = (b, t) => {
   return ease01(p) * (1 - ease01(q));
 };
 const backdropOn = t => (P.backdrops || []).some(b => b.as !== 'card' && b.as !== 'cover' && t >= b.t0 && t < b.t1 + (b.outDur ?? 0.25));
+const sceneOn = t => { const near = 0.3 / (P.fps || 30); return (P.backdrops || []).find(b => b.scene && t >= b.t0 - near && t < b.t1 - near); };
 async function drawBackdrops(t) {
   const c = $('backdrop'); if (!c) return;
   const g = c.getContext('2d');
   g.clearRect(0, 0, W, H);
   let cover = 0;
+  // a motion scene (engine/scenes.js): it draws the speaker itself, camera and all, so this layer stands still under it (applyCamera)
+  const st = sceneOn(t);
+  if (st) {
+    const { drawScene } = await import('./scenes.js');
+    await drawScene(g, st, { t, W, H, base: $('base'), cam: camera(t), font: FAM(), colors: P.colors ?? {}, img: loadImage, near: 0.3 / (P.fps || 30) });
+    const pe = $('person'); if (pe) pe.style.opacity = '0';
+    return;
+  }
   for (const b of P.backdrops || []) {
+    if (b.scene) continue;
     if (t < b.t0 - 0.02 || t >= b.t1 + (b.outDur ?? 0.25)) continue;
     const a = dropAlpha(b, t);
     if (a <= 0) continue;

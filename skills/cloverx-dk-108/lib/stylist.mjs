@@ -3,6 +3,7 @@
 // situation (number, product, "ไม่มี", question …), energy and recent use all count, so the same clip
 // comes out different on every seed but never random-looking. Zones keep pieces from covering each other.
 // Isomorphic: no fs here (the web panel preview runs it too); the caller passes the library in.
+import { stagesOf, revealsOf } from './stages.mjs';
 import { resolve } from './settings.mjs';
 import { findMoments, pickHeroes, normalise, emW } from './director.mjs';
 import { FX46, FX46_FITS, fitWindow } from './fx46-params.mjs';
@@ -400,6 +401,11 @@ export function buildSfx(plan) {
   // what is happening instead of hearing one swish thirty times (23 ธ.ค. 2569): a new part = a whoosh · a number = a pop ·
   // a line of a list, a group of packs = a softer pop · the light = a tick · any other headline = the swish
   const part = t => (o.parts || []).some(p => Math.abs(p - t) < 0.3);
+  for (const d of plan.backdrops || []) if (d.scene) {   // a motion scene: the speaker goes down (whoosh) · each thing that comes in (soft pop) · a number that lands (tick)
+    sfx.push(['whoosh_fast_whip', +Math.max(0, d.t0 - 0.03).toFixed(3), -22 + v]);
+    for (const t of revealsOf(d.scene)) if (d.scene.kind !== 'say' && t > d.t0 + 0.25) sfx.push(['pro_pop_in_round', t, -23 + v]);
+    if (d.scene.kind === 'count') sfx.push(['pro_hover_tick_glass', +(d.scene.at + 0.92).toFixed(3), -21 + v]);
+  }
   for (const it of plan.items) {
     if (it.g === 'loop') continue;   // the opening headline comes back without a sound: the clip starts again with its own
     if (it.type === 'days') { for (const s of it.sets) sfx.push(['pro_pop_in_round', +s.t.toFixed(3), -23 + v]); continue; }
@@ -500,8 +506,14 @@ export function design(input, lib, user = {}, seed = 1) {
     (log.behind ??= []).push({ t: t0, t1, g, as, file: b.file ?? b.src, state: hold.state, why: hold.why });
   }
 
+  // 0a. motion scenes (lib/stages.mjs, docs/scenes.md): the speaker goes down into a card and what is said is drawn above. A scene
+  // has the frame to itself, like a whole-frame look; only the captions run on, on the speaker's chest
+  const stages = stagesOf([...(input.scenes || []), ...(S.scenes || [])], { shots, headAt, fps: input.fps ?? 30, end: dur - (S.ending?.loop ? 1.9 : S.ending?.logo ? 1.6 : 0.3), taken: drops, tone: S.sceneTone });
+  for (const d of stages.list) { d.g = `s${drops.length}`; drops.push(d); Z.take(ALL_ZONES, d.t0 - 0.12, d.t1 + 0.1); (log.scenes ??= []).push({ t: d.t0, t1: d.t1, kind: d.scene.kind, head: d.scene.head ?? '', at: revealsOf(d.scene) }); }
+  if (stages.skipped.length) log.scenesSkipped = stages.skipped;
+
   // two cutaways with a sliver of the speaker between them, or one laid over the end of another: the first runs up to the second
-  const covers = drops.filter(d => d.as === 'cover').sort((a, b) => a.t0 - b.t0);
+  const covers = drops.filter(d => d.as === 'cover' && !d.scene).sort((a, b) => a.t0 - b.t0);
   covers.forEach((d, i) => { const nx = covers[i + 1]; if (nx && nx.t0 - d.t0 > 0.1 && nx.t0 - d.t1 <= SLIVER && nx.t0 !== d.t1) { d.t1 = nx.t0; if (!nx.inDur) d.outDur = 0; } });
 
   // where the picture changes on screen: the cuts of the clip that no cutaway hides, and both ends of every cutaway
@@ -534,7 +546,8 @@ export function design(input, lib, user = {}, seed = 1) {
   // 2. title (start only). A headline written for the opening is the title of this clip: the usual title stays away
   const opening = [...(input.headlines || []), ...(S.headlines || [])].filter(h => h?.big && Number.isFinite(h.t)).sort((a, b) => a.t - b.t)[0];
   const opens = !!opening && opening.t < Math.min(S.title.secs ?? 3, dur * 0.4);
-  const titleEnd = S.title.on && input.title?.key && !opens ? Math.min(S.title.secs ?? 3, dur * 0.4) : 0;
+  const stage0 = Math.min(...stages.list.map(d => d.t0 - 0.35), Infinity), titleRoom = Math.min(S.title.secs ?? 3, dur * 0.4, stage0);   // the title is gone before the first scene; under 1.2 s it cannot be read
+  const titleEnd = S.title.on && input.title?.key && !opens && titleRoom >= 1.2 ? titleRoom : 0;
   if (titleEnd) {
     const T = Object.fromEntries(['lead', 'key', 'sub'].map(k => [k, String(input.title[k] ?? '').replace(/\*/g, '').trim()]));   // DK-103 marks its gold words with *…*
     const h0 = headAt(0.5);
@@ -556,6 +569,7 @@ export function design(input, lib, user = {}, seed = 1) {
   // (nor does it come in beside a headline written for the opening: one thing at a time)
   const cardEnd = log.title === 'title-card' ? titleEnd + 0.15 : 0, tagFrom = cardEnd || (opens ? +(opening.t1 ?? opening.t + 3).toFixed(3) + 0.35 : 0);
   const tags = tagsOf(tagFrom ? { ...input, nameTags: (input.nameTags?.length ? input.nameTags : input.nameTag ? [input.nameTag] : []).map(t => ((t.t0 ?? 0) < tagFrom ? { ...t, t0: tagFrom } : t)) } : input, dur);
+  for (const nt of tags) for (const d of stages.list) if (nt.t0 < d.t1 + 0.1 && nt.t1 > d.t0 - 0.35) { if (d.t0 - 0.35 - nt.t0 >= 1.6) nt.t1 = +(d.t0 - 0.35).toFixed(3); else { const long = nt.t1 - nt.t0; nt.t0 = +(d.t1 + 0.15).toFixed(3); nt.t1 = +Math.min(dur, nt.t0 + long).toFixed(3); } }   // a tag never stands in a motion scene: it ends before it, or waits until the speaker is back
   if (S.nameTag && tags.length) {
     const look = choose('nametag', { when: ['name'] });
     if (look) {
@@ -887,8 +901,9 @@ export function design(input, lib, user = {}, seed = 1) {
     const laid = S.captions.reflow ? reflow(lines, { max: S.captions.maxChars ?? 20, cuts: shots.slice(1), views: covers.flatMap(d => [d.t0, d.t1]) }) : lines.map(l => ({ text: l.text, t0: l.t0, t1: l.t1, words: l.words.map(w => ({ w: w.w, t: w.t, k: !!w.k })) }));
     const capLines = linesAtChanges(laid, [...openCuts.map(t => ({ t, after: 0.3 })), ...covers.flatMap(d => [...(d.inDur ? [] : [d.t0]), ...(d.outDur ? [] : [d.t1])]).filter(t => !openCuts.includes(t)).map(t => ({ t, after: 0.15 }))]);
     // yield: the captions step aside while a big word is on screen (one layer of text at a time), and on the end card
-    const mute = [...fxList.map(f => [f.t0, f.t1]), ...(S.captions.yield || capTop ? log.heroes.filter(h => h.kind === 'hero' || h.kind === 'number').flatMap(h => yieldTo(h, S.captions.reflow ? capLines : lines, !capTop && placed.some(p => p.note === h && p.hold))) : []), ...(capTop && titleEnd ? [[0, titleEnd + 0.2]] : []), ...(capTop && topEnd != null ? [[topEnd, dur + 1]] : []), ...notes.flatMap(l => yieldTo({ t: l.t, t1: l.t1, word: l.text }, S.captions.reflow ? capLines : lines, !(capTop && Math.abs(l.y - capY) < capHalf + (0.55 * (l.items[0].size ?? 62) * (S.type?.scale ?? 1)) / H))), ...covers.filter(d => d.quiet).map(d => [+(d.t0 - 0.02).toFixed(3), +(d.t1 - 0.02).toFixed(3)]), ...(endAt != null ? [[endAt, dur + 1]] : []), ...(cardEnd ? [[0, cardEnd]] : [])];
+    const mute = [...fxList.map(f => [f.t0, f.t1]), ...stages.list.filter(d => d.scene.kind === 'say').map(d => [d.t0 + 0.1, d.t1 - 0.15]), ...(S.captions.yield || capTop ? log.heroes.filter(h => h.kind === 'hero' || h.kind === 'number').flatMap(h => yieldTo(h, S.captions.reflow ? capLines : lines, !capTop && placed.some(p => p.note === h && p.hold))) : []), ...(capTop && titleEnd ? [[0, titleEnd + 0.2]] : []), ...(capTop && topEnd != null ? [[topEnd, dur + 1]] : []), ...notes.flatMap(l => yieldTo({ t: l.t, t1: l.t1, word: l.text }, S.captions.reflow ? capLines : lines, !(capTop && Math.abs(l.y - capY) < capHalf + (0.55 * (l.items[0].size ?? 62) * (S.type?.scale ?? 1)) / H))), ...covers.filter(d => d.quiet).map(d => [+(d.t0 - 0.02).toFixed(3), +(d.t1 - 0.02).toFixed(3)]), ...(endAt != null ? [[endAt, dur + 1]] : []), ...(cardEnd ? [[0, cardEnd]] : [])];
     if (S.captions.reflow) log.reflow = { from: lines.length, to: capLines.length };
+    if (capTop) for (const l of capLines) if (stages.list.some(d => Math.min(l.t1, d.t1) - Math.max(l.t0, d.t0) > (l.t1 - l.t0) / 2)) l.y = Math.min(0.755, +(SAFE - capHalf).toFixed(4));   // captions above the head stand on the chest while the speaker is in the card
     if (capAway) for (const l of capLines) if (Math.min(l.t1, capAway.t1) - Math.max(l.t0, capAway.t0) > 0.08) l.y = capAway.y;
     items.push({ type: 'caption', g: 'cap', mute, ...(S.captions.keyFont ? { keyFont: S.captions.keyFont } : {}), style: log.captions.replace(/^cap-/, ''), x: 0.5, y: capY, size: S.captions.size ?? 50, maxChars: S.captions.reflow ? 99 : S.captions.maxChars ?? 18,
       lines: capLines });
@@ -932,7 +947,7 @@ export function design(input, lib, user = {}, seed = 1) {
   }
 
   // 7a. which part this is, small in the corner
-  if (tagOn) log.tags = partTags(items, parts, { tag: S.chapter, end: topEnd ?? endAt ?? dur, seen, changes: [...new Set(changes)], away: [...fxList.map(f => [f.t0, f.t1]), ...(log.warning ? [[log.warning.t, log.warning.t1]] : [])], colors: kw.products, H, W });
+  if (tagOn) log.tags = partTags(items, parts, { tag: S.chapter, end: topEnd ?? endAt ?? dur, seen, changes: [...new Set(changes)], away: [...stages.list.map(d => [d.t0, d.t1]), ...fxList.map(f => [f.t0, f.t1]), ...(log.warning ? [[log.warning.t, log.warning.t1]] : [])], colors: kw.products, H, W });
 
   // 7b. dark letters where the text stands on a bright cutaway
   const mixed = [];
@@ -960,10 +975,10 @@ export function design(input, lib, user = {}, seed = 1) {
       prev = look.id;
       // two cuts within a second of each other are rhythm, not a change of scene: the mist would come twice in a row
       const k = cuts.indexOf(t), quick = look.id === 'cut-mist' && ((k > 0 && t - cuts[k - 1] < 1) || (k < cuts.length - 1 && cuts[k + 1] - t < 1));
-      const under = drops.some(d => d.as === 'cover' && t > d.t0 + 0.02 && t < d.t1 - 0.02);   // a cut hidden under a cutaway: nothing changes on screen, so nothing may flash
+      const under = drops.some(d => d.as === 'cover' && t > d.t0 - (d.scene ? 0.45 : -0.02) && t < d.t1 + (d.scene ? 0.15 : -0.02));   // a cut hidden under a cutaway: nothing changes on screen, so nothing may flash
       return { t, fx: quick || under || (marks && !marks.has(t)) ? 'none' : look.id.replace(/^cut-/, ''), dir: R.pick([-1, 1]) };
     });
-    out.cuts = cutsSeen(out.cuts, [...drops.filter(d => d.as === 'cover').map(d => [d.t0, d.t1]), ...(input.dk103?.inserts || []).filter(i => !/^behind/.test(i.fit ?? '')).map(i => [i.t0, i.t0 + i.dur])]);
+    out.cuts = cutsSeen(out.cuts, [...drops.filter(d => d.as === 'cover' && !d.scene).map(d => [d.t0, d.t1]), ...(input.dk103?.inserts || []).filter(i => !/^behind/.test(i.fit ?? '')).map(i => [i.t0, i.t0 + i.dur])]);
     out.punchIn = S.cuts.punchIn === 'auto' ? R.chance({ punchy: 0.8, fun: 0.7, news: 0.5, premium: 0.35, calm: 0.2, minimal: 0.2 }[S.mood] ?? 0.5) : !!S.cuts.punchIn;
     out.cutStrength = S.cuts.strength ?? 1;
     log.cuts = out.cuts.map(c => c.fx);

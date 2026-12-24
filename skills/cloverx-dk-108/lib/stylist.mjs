@@ -963,6 +963,7 @@ export function design(input, lib, user = {}, seed = 1) {
       const under = drops.some(d => d.as === 'cover' && t > d.t0 + 0.02 && t < d.t1 - 0.02);   // a cut hidden under a cutaway: nothing changes on screen, so nothing may flash
       return { t, fx: quick || under || (marks && !marks.has(t)) ? 'none' : look.id.replace(/^cut-/, ''), dir: R.pick([-1, 1]) };
     });
+    out.cuts = cutsSeen(out.cuts, [...drops.filter(d => d.as === 'cover').map(d => [d.t0, d.t1]), ...(input.dk103?.inserts || []).filter(i => !/^behind/.test(i.fit ?? '')).map(i => [i.t0, i.t0 + i.dur])]);
     out.punchIn = S.cuts.punchIn === 'auto' ? R.chance({ punchy: 0.8, fun: 0.7, news: 0.5, premium: 0.35, calm: 0.2, minimal: 0.2 }[S.mood] ?? 0.5) : !!S.cuts.punchIn;
     out.cutStrength = S.cuts.strength ?? 1;
     log.cuts = out.cuts.map(c => c.fx);
@@ -1073,6 +1074,12 @@ export function leaveInside(items, changes, least = 0.6) {
   return items;
 }
 
+// The slow push-in begins again at every cut. At a cut that a cutaway hides nobody sees a new shot, only a cutaway that jumps back by
+// up to 7 % in one frame (ทีม 23 ธ.ค. 2569: "เฟรมกระตุก เจอบ่อยในหลายคลิป"). So that cut counts from where the cutaway ends.
+export function cutsSeen(cuts, over) {
+  return cuts.map(c => { const o = over.find(([a, b]) => c.t > a + 0.02 && c.t < b - 0.02); return o ? { ...c, t: +o[1].toFixed(3), fx: 'none' } : c; }).sort((a, b) => a.t - b.t);
+}
+
 // A light on one line of a label, one number of an app screen (22 ธ.ค. 2569): the rest of the picture goes dim, so the eye is
 // where the voice is: [{ t, t1?, x, y, w, h, dim? }], x y = the middle of the lit box, all parts of the frame (0–1). The next light
 // on the same picture does not switch on beside the first one: the light glides over to it. It leaves with the picture.
@@ -1081,7 +1088,11 @@ export function spotLights(spots, { changes = [], end = Infinity } = {}) {
   for (const s of spots.filter(s => Number.isFinite(s?.t) && s.w > 0 && s.h > 0 && s.t < end - 0.3).sort((a, b) => a.t - b.t)) {
     const cut = at.find(x => x > s.t + 0.25) ?? Infinity, t1 = +Math.min(end, cut, s.t1 != null && cut - s.t1 > 0.3 ? s.t1 : Infinity).toFixed(3), key = { t: +s.t.toFixed(3), x: s.x ?? 0.5, y: s.y ?? 0.5, w: s.w, h: s.h }, up = out.at(-1), how = { t1, outDur: t1 === cut ? 0.01 : 0.2, out: t1 === cut ? 'cut' : 'fade' };
     if (up && s.t - up.t1 < 0.5 && !at.some(x => x > up.keys.at(-1).t + 0.1 && x <= s.t + 0.05)) { up.keys.push(key); Object.assign(up, how); continue; }
-    out.push({ type: 'spot', g: `light${out.length}`, keys: [key], t0: key.t, inDur: 0.22, dim: clamp(s.dim ?? 0.66, 0.2, 0.9), ...how });
+    // said just as its picture comes in: the light is on from the picture's first frame. With a fade the picture stood there bright
+    // for two or three frames and then went dark, a flash (23 ธ.ค. 2569)
+    const born = at.filter(x => x >= s.t - 0.4 && x <= s.t + 0.06).at(-1);
+    if (born != null) key.t = +born.toFixed(3);
+    out.push({ type: 'spot', g: `light${out.length}`, keys: [key], t0: key.t, inDur: born != null ? 0 : 0.22, dim: clamp(s.dim ?? 0.66, 0.2, 0.9), ...how });
   }
   return out;
 }

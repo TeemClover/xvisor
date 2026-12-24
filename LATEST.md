@@ -1,14 +1,14 @@
 # X-VISOR ล่าสุด
 
-version: 1.39.0
+version: 1.40.0
 release: LUCKY
-updated: 2026-12-23
+updated: 2026-12-24
 download: https://github.com/TeemClover/xvisor/archive/refs/heads/main.zip
 
 ## มีอะไรใหม่
-- ลัคกี้แนะนำโมเดลของแต่ละค่าย: Gemini ใช้ Neon · ChatGPT ใช้ Sol (งานแรกใช้ Astra) · Claude ใช้ Opus ตั้ง Effort ระดับ Medium ถึง High พร้อมแปลชื่อปุ่มเป็นไทย
-- สิ่งที่ Claude ทำได้ ChatGPT ก็ทำได้ ตัดคลิปบนคอมได้ครบ 3 ระดับ
-- คอมโบ: ใช้หลายค่ายคู่กันได้ ส่งงานข้ามแอปด้วยการ์ดของพี่ และหน้าสอนใหม่ /xvisor/learn/ai กดเลือกทางเอง
+- แนบภาพหน้าจอแอป XIRCLE แล้วบอกลัคกี้ว่า ทำโมชันหน้าแอป ได้คลิปวงแหวนวิ่ง ตัวเลขนับขึ้น ไม่ใช้เครดิต AI
+- ทำบนมือถือได้ที่ myclover.com/xvisor/motion กดบันทึกวิดีโอแล้วเก็บลงเครื่องได้เลย
+- DK-108 และ 108 Plus จับภาพกระตุกและแสงวาบให้ก่อนโพสต์
 
 ## ส่งไฟล์ให้บริษัท
 send: https://script.google.com/macros/s/AKfycbx_LEO1yjj_Rmi9arXsQ54B58FTgigbFA7CP0dLQISKDZnL-teuts9K51bSPf1bKy4E/exec

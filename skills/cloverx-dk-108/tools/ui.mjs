@@ -9,7 +9,6 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { dirname, resolve, basename, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import puppeteer from 'puppeteer-core';
 import { findChrome } from '../lib/chrome.mjs';
 import { toHd, HD_ARGS } from '../lib/color.mjs';
 import '../ui/xircle-ui.js';
@@ -39,6 +38,7 @@ async function main(a) {
   const bad = UI.problems(data); if (bad.length) throw new Error(bad.join('\n')); const pics = picsOf(data, dirname(src)), html = pageOf(data, pics), stem = out ? resolve(out).replace(/\.\w+$/, '') : join(dirname(resolve(file)), basename(file, '.json'));
   if (cmd === 'page') { writeFileSync(stem + '.html', back ? html.replace('<!--BACK-->', `<p style="margin:0 0 12px"><a href="${back}" style="display:inline-block;padding:10px 0;text-decoration:none">← กลับ</a></p>`) : html); console.log(stem + '.html'); return; }
   const chrome = findChrome(); if (!chrome) throw new Error('ไม่พบ Chrome (dk09 doctor)');
+  const { default: puppeteer } = await import('puppeteer-core');   // only here: the selftest reads this file on machines without it
   const b = await puppeteer.launch({ executablePath: chrome, headless: 'new', protocolTimeout: 0, timeout: 180000 });
   try {
     const p = await b.newPage(); p.on('pageerror', e => { throw e; }); await p.setContent(html.replace('requestAnimationFrame(loop)', '0'), { waitUntil: 'load' });

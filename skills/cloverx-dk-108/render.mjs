@@ -29,10 +29,10 @@ import { direct } from './lib/direct.mjs';
 import { avoidIn, avoidSay } from './lib/avoid.mjs';
 import { findChrome } from './lib/chrome.mjs';
 import { createServer } from 'node:http';
-import { readFile, mkdir, rm, writeFile, readdir } from 'node:fs/promises';
+import { readFile, mkdir, rm, writeFile, readdir, rename } from 'node:fs/promises';
 import { existsSync, statSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
-import { dirname, join, resolve, extname, basename } from 'node:path';
+import { dirname, join, resolve, relative, extname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { totalmem } from 'node:os';
@@ -89,9 +89,9 @@ let D = null;
   if (f && !has('no-direct') && !job.items && (existsSync(f) || opt('direct'))) {
     try { D = direct(JSON.parse(await readFile(f, 'utf8')), job.lines, job.duration); } catch (e) { console.error(`ใบกำกับ ${f} อ่านไม่ได้: ${e.message}`); process.exit(2); }
     if (D.problems.length) { console.error(`ใบกำกับ ${basename(f)} มีจุดต้องแก้ ${D.problems.length} จุด\n  ` + D.problems.join('\n  ')); process.exit(2); }
-    job.headlines = [...(job.headlines || []), ...D.headlines]; job.chapters = [...(job.chapters || []), ...D.chapters]; job.labels = [...(job.labels || []), ...D.labels]; job.spots = [...(job.spots || []), ...D.spots]; job.days = [...(job.days || []), ...D.days]; job.behind = [...(job.behind || []), ...D.behind];
+    job.headlines = [...(job.headlines || []), ...D.headlines]; job.chapters = [...(job.chapters || []), ...D.chapters]; job.labels = [...(job.labels || []), ...D.labels]; job.spots = [...(job.spots || []), ...D.spots]; job.days = [...(job.days || []), ...D.days]; job.behind = [...(job.behind || []), ...D.behind]; job.scenes = [...(job.scenes || []), ...D.scenes];
     if (D.warning) job.warning = D.warning;
-    console.log(`ใบกำกับ ${basename(f)}: หัวคู่ ${D.headlines.length} · ช่วง ${D.chapters.length} · ภาพแทรก ${D.behind.length}${D.labels.length ? ` · คำชี้ ${D.labels.length}` : ''}${D.warning ? ' · คำเตือนบนฉลาก' : ''}`);
+    console.log(`ใบกำกับ ${basename(f)}: หัวคู่ ${D.headlines.length} · ช่วง ${D.chapters.length} · ภาพแทรก ${D.behind.length}${D.scenes.length ? ` · ฉากโมชัน ${D.scenes.length}` : ''}${D.labels.length ? ` · คำชี้ ${D.labels.length}` : ''}${D.warning ? ' · คำเตือนบนฉลาก' : ''}`);
   }
 }
 // the seconds that must not be seen (lib/avoid.mjs): said before anything is drawn, not after the whole clip is
@@ -326,6 +326,19 @@ if (job.video && !job.items) {
     ready.push({ file: b.file, t: +b.t, dur, as, ...(b.ink ? { ink: b.ink } : {}), ...(as === 'cover' && !b.ink && user.type?.ink !== 'light' ? { lum: await lumOf(dir, n, win?.win, dur) } : {}), src: `/work/${srcKey}/${key}/`, n, fps: job.fps, ar: +ar.toFixed(4), ...(win ? { win: win.win } : {}), ...(Number.isFinite(b.push) ? { push: b.push } : {}), ...(Number.isFinite(b.fade) ? { fade: b.fade } : {}), ...(b.span ? { span: true } : {}), ...(b.quiet ? { quiet: true } : {}) });
   }
   job.behind = ready;
+  // the pictures of motion scenes: a file of the project, else a product picture. HEIC (an iPhone's own) is made a JPEG first
+  for (const s of [...(job.scenes || []), ...(user.scenes || [])]) for (const it of [s, ...(s.items || [])]) {
+    if (!it.image || it.src) continue;
+    const own = resolve(jobDir, it.image), shared = join(ROOT, 'assets', 'products', it.image);
+    if (existsSync(own) && /\.hei[cf]$/i.test(own)) {
+      const out = join(ROOT, 'work', srcKey, `sc-${createHash('md5').update(own + statSync(own).mtimeMs).digest('hex').slice(0, 10)}.jpg`);
+      if (!existsSync(out)) { await mkdir(dirname(out), { recursive: true }); spawnSync('sips', ['-s', 'format', 'jpeg', '-Z', '1800', own, '--out', out], { encoding: 'utf8' }); }
+      if (!existsSync(out)) { console.error(`ฉากที่ ${s.t} วิ: เปิดรูป ${it.image} ไม่ได้ (HEIC) ส่งออกเป็น JPG แล้วใส่ใหม่`); process.exit(2); }
+      it.src = `/work/${srcKey}/${basename(out)}`;
+    } else if (existsSync(own)) it.src = '/plan/' + relative(jobDir, own).split('/').map(encodeURIComponent).join('/');
+    else if (existsSync(shared)) it.src = '/assets/products/' + it.image;
+    else { console.error(`ฉากที่ ${s.t} วิ: ไม่พบรูป ${it.image} (วางไว้ในโปรเจกต์ หรือใช้ชื่อภาพสินค้าใน assets/products)`); process.exit(2); }
+  }
 }
 
 // what earlier clips taught about each look that plays with the background (lib/bgmemory.mjs)
@@ -423,7 +436,12 @@ for (const seed of seeds) {
 
   const fps = plan.fps, total = job.video ? srcFrames.length + Math.round((job.tail ?? 0) * fps) : Math.round(plan.duration * fps);
   const frames = join(work, 'frames');
-  await rm(frames, { recursive: true, force: true }); await mkdir(frames, { recursive: true });
+  // a render that stopped half-way (Chrome gave up, the lid was closed) goes on from the frame it had reached: the frames of the
+  // same plan drawn by the same engine are kept (24 ธ.ค. 2569: 1,050 of 1,236 frames were lost to one failed screenshot)
+  const drawnBy = createHash('md5').update(JSON.stringify([plan, videoId, srcStamp, total, preview ? 'half' : 'full'])); for (const f of (await readdir(join(ROOT, 'engine'))).filter(f => /\.(js|html)$/.test(f)).sort()) drawnBy.update(await readFile(join(ROOT, 'engine', f)));
+  const mark = join(frames, 'of.txt'), print = drawnBy.digest('hex'), goOn = !has('full') && existsSync(mark) && (await readFile(mark, 'utf8')) === print;
+  if (!goOn) { await rm(frames, { recursive: true, force: true }); await mkdir(frames, { recursive: true }); await writeFile(mark, print); }
+  if (goOn) console.log('  วาดต่อจากรอบที่ค้างไว้');
   const nW = Math.max(1, Number(opt('workers') ?? (totalmem() > 15e9 ? 3 : totalmem() > 9e9 ? 2 : 1))), started = Date.now();
   // draw frame ranges [[a, b)] (clip frames) into frames/o<frame>.jpg, split over parallel pages
   const draw = async (ranges, quality, scale) => {
@@ -433,17 +451,25 @@ for (const seed of seeds) {
     for (let [a, b] of ranges) while (a < b) { const n = Math.min(b - a, room); groups[g].push([a, a + n]); a += n; room -= n; if (!room && g < nW - 1) { g++; room = per; } else if (!room) room = Infinity; }
     let count = 0;
     await Promise.all(groups.filter(x => x.length).map(async list => {
-      const page = await stage(plan, scale);
-      let last = -9;
-      for (const [a, b] of list) {
+      let page = await stage(plan, scale), last = -9;
+      const one = async f => {
+        const file = join(frames, `o${String(f).padStart(5, '0')}.jpg`);
         // the person mask is smoothed over time: run a few frames before the range so the joins match
-        if (plan.cutout && last !== a - 1) for (let f = Math.max(0, a - 6); f < a; f++) await page.evaluate((t, u) => window.DK.renderAt(t, u), f / fps, urlFor(f));
-        for (let f = a; f < b; f++) {
-          await page.evaluate((t, u) => window.DK.renderAt(t, u), f / fps, urlFor(f));
-          await page.screenshot({ path: join(frames, `o${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality, optimizeForSpeed: true });
-          if (++count % 30 === 0) process.stdout.write(`\r  เฟรม ${count}/${all}`);
+        if (plan.cutout && last !== f - 1) for (let k = Math.max(0, f - 6); k < f; k++) await page.evaluate((t, u) => window.DK.renderAt(t, u), k / fps, urlFor(k));
+        await page.evaluate((t, u) => window.DK.renderAt(t, u), f / fps, urlFor(f));
+        await writeFile(file + '.tmp', await page.screenshot({ type: 'jpeg', quality, optimizeForSpeed: true })); await rename(file + '.tmp', file);   // a file with this name is a whole picture
+        last = f;
+      };
+      for (const [a, b] of list) for (let f = a; f < b; f++) {
+        if (!(goOn && existsSync(join(frames, `o${String(f).padStart(5, '0')}.jpg`)))) {
+          // a full machine makes Chrome fail now and then: a new Chrome, the same frame, twice at most
+          for (let go = 0; ; go++) try { await one(f); break; } catch (e) {
+            if (go >= 2) throw e;
+            console.warn(`\n  ⚠ Chrome หยุดที่เฟรม ${f} เปิดใหม่แล้ววาดต่อ (${String(e.message).slice(0, 90)})`);
+            await page.close().catch(() => {}); await new Promise(r => setTimeout(r, 3000)); page = await stage(plan, scale); last = -9;
+          }
         }
-        last = b - 1;
+        if (++count % 30 === 0) process.stdout.write(`\r  เฟรม ${count}/${all}`);
       }
       await page.close();
     }));
@@ -553,7 +579,7 @@ await done(0);
 function sheetTimes(plan) {
   const ts = new Set([1.2]);
   for (const h of plan.style?.heroes || []) ts.add(+(h.t + 0.55).toFixed(2));
-  for (const b of plan.backdrops || []) { ts.add(+(b.t0 + 0.12).toFixed(2)); ts.add(+((b.t0 + b.t1) / 2).toFixed(2)); }   // an insert behind the person: half-way in, and held
+  for (const b of plan.backdrops || []) { ts.add(+(b.t0 + 0.12).toFixed(2)); ts.add(+((b.t0 + b.t1) / 2).toFixed(2)); if (b.scene) ts.add(+(b.t1 - 0.5).toFixed(2)); }   // an insert behind the person: half-way in, and held
   if (plan.loop) { ts.add(+(plan.loop.t0 + plan.loop.xf / 2).toFixed(2)); ts.add(+(plan.duration - 0.04).toFixed(2)); }     // the loop ending: half-way, and the last frame
   const list = [...ts].filter(t => t < plan.duration).sort((a, b) => a - b);
   while (list.length > 12) list.splice(Math.floor(list.length / 2), 1);

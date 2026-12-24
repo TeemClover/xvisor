@@ -9,6 +9,7 @@
 //    "inserts":   [{ "file": "inserts/box.mp4", "ss": 289, "at": "ทั้งหมดทานได้", "for": 3, "zoom": 1.4, "to": [1.7, 0.5, 0.4], "rate": 0.5 }],
 //    "labels":    [{ "at": "วิตามิน B", "text": "วิตามิน B", "x": 0.08, "y": 0.2 }],        words beside the thing in the picture
 //    "spots":     [{ "at": "กีวีสีทอง", "x": 0.4, "y": 0.44, "w": 0.7, "h": 0.03 }],   the light on the line that is being said, the rest goes dim
+//    "scenes":    [{ "at": "10 ซอง", "for": 4, "kind": "count", "n": 7, "unit": "ซอง", "head": "กินได้จริง" }],   the speaker in a card, what is said drawn above (docs/scenes.md)
 //    "warning":   { "at": "ไม่ต้องคิดเยอะ", "secs": 5 } }
 // An insert may be several shots at once: "panels": [{ "file", "ss", "zoom", "fx", "fy", "at" }] instead of "file" (lib/window.mjs panelsOf).
 //
@@ -16,6 +17,7 @@
 // end) · "words#2" = the second time they are said · "words+0.4" / "words-0.2" = a little later or earlier.
 // Pure logic, no files: render.mjs reads the sheet, tools/direct.mjs starts one, tools/selftest.mjs tests this.
 import { normalise } from './director.mjs';
+import { sceneIn, KIND_TH } from './stages.mjs';
 
 const plain = s => String(s ?? '').replace(/[\s*.,!?…“”"'’‘()]/g, '').toLowerCase();
 const r3 = x => +x.toFixed(3);
@@ -54,7 +56,7 @@ export function moment(v, S, { end = false, after = 0 } = {}) {
   return r3((end ? S.stop[i + want.length - 1] : S.start[i]) + shift);
 }
 
-const KEYS = ['set', 'chapters', 'headlines', 'inserts', 'labels', 'spots', 'days', 'warning', 'note'];
+const KEYS = ['set', 'chapters', 'headlines', 'inserts', 'labels', 'spots', 'days', 'scenes', 'warning', 'note'];
 const SHOT = ['zoom', 'fx', 'fy', 'to', 'ease', 'rate', 'ss', 'push', 'as', 'fade', 'span', 'ink', 'layout', 'gap'];
 const PANEL = ['file', 'ss', 'zoom', 'fx', 'fy', 'rate'];
 const some = (x, keys) => Object.fromEntries(keys.filter(k => x[k] != null).map(k => [k, x[k]]));
@@ -62,7 +64,7 @@ const some = (x, keys) => Object.fromEntries(keys.filter(k => x[k] != null).map(
 // problems = lines a person must read: words that are not in the clip, an insert with no length, a misspelt key
 export function direct(sheet, lines, duration = Infinity) {
   const S = spoken(lines), problems = [], moments = [];
-  const out = { settings: sheet?.set && typeof sheet.set === 'object' ? sheet.set : {}, headlines: [], chapters: [], behind: [], labels: [], spots: [], days: [], warning: null, problems, moments };
+  const out = { settings: sheet?.set && typeof sheet.set === 'object' ? sheet.set : {}, headlines: [], chapters: [], behind: [], labels: [], spots: [], days: [], scenes: [], warning: null, problems, moments };
   for (const k of Object.keys(sheet || {})) if (!KEYS.includes(k) && !k.startsWith('_')) problems.push(`ไม่รู้จักหัวข้อ "${k}" (ใช้ได้: ${KEYS.join(' ')})`);
   const find = (what, v, opt) => { const t = moment(v, S, opt); if (t == null) problems.push(`${what}: ไม่พบคำว่า "${v}" ในคลิป`); else if (t > duration) { problems.push(`${what}: ${t} วิ เกินความยาวคลิป`); return null; } return t; };
   const until = (what, x, t) => (x.to != null && !Array.isArray(x.to) && typeof x.to !== 'object' ? find(what + ' (จบ)', x.to, { end: true, after: t }) : x.for != null ? r3(t + Number(x.for)) : null);
@@ -122,6 +124,14 @@ export function direct(sheet, lines, duration = Infinity) {
     const t1 = until(what, s, t);
     out.spots.push({ t, ...(t1 != null ? { t1 } : {}), ...some(s, ['x', 'y', 'w', 'h', 'dim']) });
     moments.push({ t, t1, what: `ไฟส่อง (${s.x ?? 0.5}, ${s.y ?? 0.5})` });
+  }
+  // a motion scene: the speaker goes down into a card and what is said is drawn above (lib/stages.mjs, docs/scenes.md)
+  for (const [i, x] of (sheet?.scenes || []).entries()) {
+    const what = `scenes ข้อ ${i + 1}`, s = sceneIn(x, { what, find, problems, lines }); if (!s) continue;
+    for (const o of out.scenes) if (o.t < s.t1 - 0.05 && o.t1 > s.t + 0.05) problems.push(`${what}: ทับกับฉากที่ ${o.t} วิ`);
+    for (const h of out.headlines) if (h.t < s.t1 && (h.t1 ?? h.t + 2) > s.t) problems.push(`${what}: ทับกับหัวคู่ "${h.big}" ที่ ${h.t} วิ (ฉากมีหัวเรื่องของตัวเองที่ head)`);
+    for (const b of out.behind) if (b.t < s.t1 && b.t + b.dur > s.t) problems.push(`${what}: ทับกับภาพแทรกที่ ${b.t} วิ`);
+    out.scenes.push(s); moments.push({ t: s.t, t1: s.t1, what: `ฉาก ${KIND_TH[s.kind]}${s.head ? ` "${s.head}"` : ''}` });
   }
   const w = sheet?.warning;
   if (w) {

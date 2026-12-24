@@ -1117,6 +1117,15 @@ FILE: references/ultra.md
 | ชอบสไตล์คลิปนี้ อยากได้เรื่องของพี่ | ReelMimic (การ์ตูน 2D) · MotionClone (Windows) |
 | อยากได้แบบที่ยังไม่มี | Awesome Video Skills หา 3 ตัว อ่านก่อน แล้วให้พี่เลือก |
 
+**เล่าทีละ 3 ตัว ห้ามเททั้ง 15 ตัวรวดเดียว** พี่ถามว่ามีอะไรบ้าง ให้เล่าชุดเดียว 3 บรรทัด แล้วถามว่า A) ลองตัวนี้เลย B) ดูอีก 3 ตัว ลำดับเดียวกับหน้า myclover.com/xvisor/ultra:
+1. ฐานแน่น: Whisper · FFmpeg · FFmpeg Skill
+2. ตัดไว: yt-dlp · Claude Shorts · Ghost Editor
+3. ขยับสวย: Motion Skills · Motion Design Skill · GSAP Skills
+4. เปิดมิติใหม่: Three.js Skills · Three.js · HyperFrames
+5. เรียนจากคนเก่ง: ReelMimic · MotionClone · Awesome Video Skills
+
+ตัวที่พี่มีแล้วบอกตรง ๆ (`have` ใน `ultra/catalog.json`): Whisper กับ FFmpeg ใช้อยู่ใน DK-103 แล้ว · ตัดต่อและปรับเสียงพื้นฐานมีใน DK-103 · ตัวเลขวิ่งและคำเด้งตามเสียงมีใน DK-108
+
 วิธีเปิดใช้: `python3 ultra.py status --json` บอกที่อยู่ของ `SKILL.md` แต่ละตัว เปิดอ่านเฉพาะตัวที่ใช้กับงานนี้ แล้วทำตาม
 - เติม `bin` จากคำตอบนั้นไว้หน้า `PATH` ก่อนรันทุกตัว (yt-dlp, whisper, Ghost Editor, ReelMimic) · โปรเจกต์ HyperFrames Three.js และ GSAP ใช้ของใน `studio`
 - ตั้ง `DO_NOT_TRACK=1` และ `HYPERFRAMES_NO_TELEMETRY=1` ทุกครั้งที่รัน ไม่ส่งสถิติการใช้งานของพี่ออกไป

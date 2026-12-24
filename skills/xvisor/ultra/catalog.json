@@ -59,7 +59,12 @@
      "--help"
     ]
    },
-   "no": 2
+   "no": 2,
+   "have": {
+    "in": "DK-103",
+    "all": true,
+    "text": "DK-103 ใช้ตัวนี้ทำซับให้พี่อยู่แล้ว"
+   }
   },
   {
    "id": "ffmpeg-skill",
@@ -85,7 +90,12 @@
     "integrity": "sha512-I2gtbOSnQ3Aj7PxjFFqHClEJUYSxnsQ/zNH0L6mTGbMIsYVfbmwtbovx+jmvxJTsPzD6pjrFtbmOQXYrzpqPvA==",
     "file": "SKILL.md"
    },
-   "no": 3
+   "no": 3,
+   "have": {
+    "in": "DK-103",
+    "all": false,
+    "text": "DK-103 ตัดต่อและปรับเสียงให้แล้ว ตัวนี้เพิ่มงานแก้คลิปทั่วไป"
+   }
   },
   {
    "id": "ffmpeg",
@@ -115,7 +125,12 @@
     "win": "winget install Gyan.FFmpeg",
     "linux": "sudo apt install ffmpeg"
    },
-   "no": 4
+   "no": 4,
+   "have": {
+    "in": "DK-103",
+    "all": true,
+    "text": "ทุกคลิปที่พี่ตัด ผ่านตัวนี้อยู่แล้ว"
+   }
   },
   {
    "id": "ghost-editor",
@@ -258,7 +273,12 @@
     "commit": "eaa73411fc299ef205c89ada88f0d74f018378d1",
     "file": "skills/motion-art-direction/SKILL.md"
    },
-   "no": 9
+   "no": 9,
+   "have": {
+    "in": "DK-108",
+    "all": false,
+    "text": "ตัวเลขวิ่งมีใน DK-108 แล้ว ตัวนี้เพิ่มกราฟ"
+   }
   },
   {
    "id": "motion-design",
@@ -311,7 +331,12 @@
      "gsap@3.15.1"
     ]
    },
-   "no": 11
+   "no": 11,
+   "have": {
+    "in": "DK-108",
+    "all": false,
+    "text": "คำเด้งตามเสียงมีใน DK-108 แล้ว ตัวนี้ใช้กับภาพและงานอื่น"
+   }
   },
   {
    "id": "motionclone",

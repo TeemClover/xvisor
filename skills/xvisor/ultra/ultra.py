@@ -5,6 +5,8 @@
   python3 ultra.py check                     what this computer has and which tools fit it (changes nothing)
   python3 ultra.py install --clips 7         install everything that fits; safe to run again, finished tools are skipped
   python3 ultra.py install --clips 7 --only hyperframes,yt-dlp
+  python3 ultra.py extras                    the optional tools: what each is for, its cost, ready or not
+  python3 ultra.py add humanizer --clips 7   one optional tool, only when the X-VISOR asked for it
   python3 ultra.py status [--json]           what is ready, and the SKILL.md files to read
   python3 ultra.py remove                    take it all out again
 
@@ -336,10 +338,53 @@ def cmd_install(a):
         sys.exit(1)
 
 
+def extras():
+    return [x for x in CAT.get("extras", []) if "in" not in x]
+
+
+def cmd_extras(_):
+    s = state()
+    for x in extras():
+        web = x["install"]["kind"] == "connect"
+        mark = "มีแล้ว" if s.get(x["id"], {}).get("ok") else "ต่อผ่านเว็บ" if web else "ลงได้"
+        print(f"{x['id']:16} {mark:10} {x['when']} · {x['cost']}")
+
+
+def cmd_add(a):
+    x = next((x for x in extras() if x["id"] == a.id), None)
+    if not x:
+        sys.exit(f"ไม่รู้จัก {a.id} · ดูรายชื่อด้วย extras")
+    if a.clips < CAT["clips"]:
+        sys.exit(f"ยังไม่เปิด: ทำคลิปแล้ว {a.clips} คลิป เหลืออีก {CAT['clips'] - a.clips} คลิปครับ")
+    i = x["install"]
+    if i["kind"] == "connect":
+        # an online service: the person signs in and pays (if at all) themselves, so nothing is run here
+        print(f"{x['name']} เป็นบริการออนไลน์ · {x['cost']}\nที่อยู่สำหรับเชื่อม: {i['url']}")
+        print("พี่ล็อกอินเองในหน้าของเขา" if i["via"] == "oauth" else "พี่สร้างกุญแจและใส่ในหน้าตั้งค่าเอง ห้ามวางในแชต")
+        return
+    if HOME.exists() and any(HOME.iterdir()) and not MARK.exists():
+        sys.exit(f"{HOME} มีของอื่นอยู่ ไม่แตะ")
+    HOME.mkdir(parents=True, exist_ok=True)
+    MARK.write_text("Lucky Ultra\n", encoding="utf8")
+    s = state()
+    if s.get(x["id"], {}).get("ok") and s[x["id"]].get("version") == version(x):
+        print(f"มีแล้ว  {x['name']}")
+        return
+    try:
+        install(x)
+        s[x["id"]] = {"ok": True, "version": version(x), "made": []}
+        print(f"เสร็จ   {x['name']}")
+    except Exception as e:  # noqa: BLE001  the reason goes to the person as it is
+        s[x["id"]] = {"ok": False, "error": str(e)[:400], "made": []}
+        save(s)
+        sys.exit(f"ไม่สำเร็จ {x['name']} · {str(e)[:300]}")
+    save(s)
+
+
 def cmd_status(a):
     s = state()
     rows = []
-    for x in CAT["items"]:
+    for x in CAT["items"] + [x for x in extras() if x["id"] in s]:
         v = s.get(x["id"], {})
         base, _ = place(x)
         skills = []
@@ -375,6 +420,11 @@ def main():
     p = sub.add_parser("status")
     p.add_argument("--json", action="store_true")
     p.set_defaults(f=cmd_status)
+    sub.add_parser("extras").set_defaults(f=cmd_extras)
+    p = sub.add_parser("add")
+    p.add_argument("id")
+    p.add_argument("--clips", type=int, required=True)
+    p.set_defaults(f=cmd_add)
     sub.add_parser("remove").set_defaults(f=cmd_remove)
     a = ap.parse_args()
     a.f(a)

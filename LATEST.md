@@ -1,14 +1,14 @@
 # X-VISOR ล่าสุด
 
-version: 1.41.0
+version: 1.42.0
 release: LUCKY
 updated: 2026-12-24
 download: https://github.com/TeemClover/xvisor/archive/refs/heads/main.zip
 
 ## มีอะไรใหม่
-- Lucky Ultra เปิดแล้ว ทำคลิปครบ 7 คลิป ลัคกี้ติดตั้งเครื่องมือเพิ่ม 15 ตัวให้ และเลือกใช้ให้เอง ดูที่ myclover.com/xvisor/ultra
-- สั่งแบบพูดได้เลย: คลิปยาวแตกเป็นคลิปสั้น · ตัวเลขเป็นกราฟวิ่ง · ฉากเปิด 3D · วิดีโอจากข้อความ
-- ลัคกี้สอนทำงานแบบมืออาชีพ: คิดไอเดีย จัดคิวแล้วไปนอน ทำ 3 เลือก 1 และเตือนใช้โควตาก่อนรีเซ็ต
+- เชื่อม myClover ID แล้วเห็นผลงานทุกคลิปของพี่ แก้ข้อมูลเองได้ และรู้ว่าอีกกี่คลิปครบ 7 ที่ myclover.com/xvisor/me
+- ลัคกี้เก็บคลิปเก่าเข้าผลงานให้ Lucky Ultra เปิดเมื่อมี myClover ID และครบ 7 คลิป
+- โหลดคลิปจากลิงก์ไหนก็ได้ · สกิลทางเลือก 10 ตัว เลือกลงเมื่ออยากใช้ · ตั้งเป้าหมายแล้วลัคกี้ช่วยตาม
 
 ## ส่งไฟล์ให้บริษัท
 send: https://script.google.com/macros/s/AKfycbx_LEO1yjj_Rmi9arXsQ54B58FTgigbFA7CP0dLQISKDZnL-teuts9K51bSPf1bKy4E/exec

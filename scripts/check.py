@@ -81,6 +81,15 @@ for p in present - listed:
 
 # 2z. Lucky Ultra: fifteen tools, every download fixed to one version, and an installer that at least parses
 ultra = json.loads((skill_dir / "ultra" / "catalog.json").read_text(encoding="utf8"))
+known = {x["id"] for x in ultra["items"]}
+for x in ultra["extras"]:
+    if x["id"] in known or not (x["when"] and x["say"] and x["cost"]):
+        fail(f"ultra/catalog.json: optional {x['id']} needs its own id, a reason, a line to say and a price")
+    if "in" in x:
+        if x["in"] not in known:
+            fail(f"ultra/catalog.json: {x['id']} points to a tool that is not there")
+    elif x["install"]["kind"] == "github" and len(x["install"]["commit"]) != 40 or x["install"]["kind"] == "connect" and not x["install"]["url"].startswith("https://"):
+        fail(f"ultra/catalog.json: optional {x['id']} is not fixed to one source")
 if len(ultra["items"]) != 15 or len({x["id"] for x in ultra["items"]}) != 15:
     fail("ultra/catalog.json must hold 15 different tools")
 for x in ultra["items"]:

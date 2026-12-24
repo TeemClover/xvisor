@@ -1,6 +1,6 @@
 # X-VISOR START · ไฟล์เริ่มต้นไฟล์เดียว
 
-เวอร์ชัน 1.43.0 · อัปเดต 2026-12-24 · ต้นทาง https://github.com/TeemClover/xvisor
+เวอร์ชัน 1.43.1 · อัปเดต 2026-12-24 · ต้นทาง https://github.com/TeemClover/xvisor
 
 ไฟล์นี้รวมทุกอย่างที่ AI ต้องใช้เพื่อช่วย X-VISOR ทำผลงานแรก ผู้ใช้แนบไฟล์นี้ในแชต หรือวางเนื้อหาทั้งหมดลงในแชต AI อ่านส่วนที่ต้องใช้ได้เลย ไม่ต้องเปิดลิงก์อื่น ส่วนที่ขึ้นต้นด้วย `FILE:` คือไฟล์ในชุดสกิลที่ SKILL.md อ้างถึง
 
@@ -2417,7 +2417,16 @@ FILE: references/send-review.md
 **ถ้าเป็นลิงก์ระบบส่งอัตโนมัติ** (`https://script.google.com/macros/...`) ไฟล์เข้าแฟ้มของพี่ในไดรฟ์บริษัทเอง (แฟ้มชื่อ `<ชื่อ นามสกุล> <รหัส>` ข้างในแยกตามงาน) พี่ไม่ต้องล็อกอิน Google ต้องรันคำสั่งบนคอมได้
 1. ครั้งแรกหลังพี่ตอบ A เรื่องขออนุญาต แจ้งระบบ: `curl -sSL "<send>" --data-urlencode action=consent --data-urlencode ref=<รหัส> --data-urlencode "by=พี่ตอบ A ในแชตกับคู่หู <วันที่>"` (ได้ `"ok":true`)
 2. สรุปให้พี่ดูแล้วถามข้อเดียวแบบข้างล่าง แล้วรัน `bash xvisor-kit/scripts/send.sh "<send>" <รหัส> "ส่งบริษัท/<ชื่อโฟลเดอร์ชุดไฟล์>"` (ถ้าบ้านยังไม่มี `xvisor-kit` ใช้ `scripts/send.sh` ในชุดที่เปิดอยู่) สคริปต์ส่งทีละไฟล์ บอกผลทุกไฟล์ ส่งซ้ำได้ ไฟล์ที่ขึ้นแล้วระบบข้ามให้
-3. Windows ที่ไม่มี bash: ทำแบบเดียวกับ `send.sh` ด้วย `curl.exe` ทีละไฟล์ (ขอที่อัปโหลดด้วย `action=start` `job` `name` `mime` `size` `format=text` แล้ว `curl.exe -X PUT --upload-file <ไฟล์> <ลิงก์ที่ได้>`) ชื่องานภาษาไทยส่งผ่านไฟล์ UTF-8 ด้วย `--data-urlencode "job@ไฟล์"`
+3. Windows ที่ไม่มี bash: ทำแบบเดียวกับ `send.sh` ด้วย `curl.exe` ทีละไฟล์ (ขอที่อัปโหลดด้วย `action=start` `job` `name` `mime` `size` `format=text` แล้ว `curl.exe -X PUT --upload-file <ไฟล์> <ลิงก์ที่ได้>`) ชื่องานและชื่อไฟล์ภาษาไทย (เช่น `ข้อมูล.txt`) ส่งผ่านไฟล์ UTF-8 ด้วย `--data-urlencode "job@ไฟล์"` และ `--data-urlencode "name@ไฟล์"`
+   - `start` ตอบ `SKIP` แปลว่าไฟล์นั้นขึ้นแล้ว ข้ามได้ แต่ยังต้องอยู่ในรายชื่อตอนยืนยัน
+   - **ส่งครบทุกไฟล์แล้วต้องยืนยันปิดชุด 1 ครั้ง** ไม่ทำ ไฟล์จะอยู่ในไดรฟ์แต่ทีมไม่เห็นในรายการ และแต้มไม่ขึ้น สร้าง `files.json` เป็นรายชื่อไฟล์ทั้งชุดกับขนาดจริงเป็นไบต์ (ชื่อเดียวกับที่ใช้ตอน `start`) แล้วส่ง `action=finish` ใน PowerShell:
+```
+$list = @(Get-ChildItem -File -LiteralPath $dir | Where-Object { $_.Name -notmatch '^\.|^desktop\.ini$|^Thumbs\.db$' } | ForEach-Object { @{ name = $_.Name; size = $_.Length } })
+[IO.File]::WriteAllText("$env:TEMP\files.json", (ConvertTo-Json -InputObject $list -Compress))
+[IO.File]::WriteAllText("$env:TEMP\job.txt", (Split-Path $dir -Leaf))
+curl.exe -sSL "<send>" --data-urlencode action=finish --data-urlencode ref=<รหัส> --data-urlencode "job@$env:TEMP\job.txt" --data-urlencode "files@$env:TEMP\files.json"
+```
+     ใช้ `WriteAllText` เท่านั้น (`Set-Content` ของ Windows เติมอักษรซ่อนหน้าไฟล์ ระบบจะอ่านไม่ออก) · ได้ `"ok":true` และ `confirmed` เท่าจำนวนไฟล์ = บริษัทรับครบ บอกพี่ว่าส่งครบแล้วได้ · `INCOMPLETE` มีไฟล์ขึ้นไม่ครบ ส่งไฟล์ที่ขาดแล้วยืนยันอีกครั้ง · `NO_FOLDER` ชื่องานไม่ตรงกับตอน `start`
 4. ได้ `NEED_CONSENT`: ยังไม่ได้แจ้งข้อ 1 · `REF_NOT_FOUND`: รหัสผิด ตรวจกับพี่ตาม `profile.md` · ไฟล์ไหนไม่สำเร็จ รันคำสั่งเดิมอีกครั้ง ถ้ายังไม่ได้ บอกพี่สั้น ๆ ว่าเน็ตอาจช้า ลองใหม่ทีหลัง
 5. รันคำสั่งไม่ได้ (ChatGPT หรือแชตบนเว็บหรือมือถือ): ใช้หน้าส่งรีวิวตามหัวข้อ "ส่งจากแชต" ข้างล่าง
 6. เสร็จแล้วส่งข้อมูลการทำงานให้ทีมตาม `team-report.md`
@@ -3150,7 +3159,7 @@ FILE: references/version.md
 # เวอร์ชันของชุดนี้
 
 - ชุดสกิล: ชุดสกิล X-VISOR
-- เวอร์ชัน: 1.43.0
+- เวอร์ชัน: 1.43.1
 - รุ่น: LUCKY (คู่หูชื่อลัคกี้)
 - อัปเดตล่าสุด: 2026-12-24
 - ต้นทาง: https://github.com/TeemClover/xvisor

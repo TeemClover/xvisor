@@ -23,6 +23,7 @@ REF_ORDER = [
     "clip-playbook.md",
     "story-5f5p.md",
     "example-scale-no-camera.md",
+    "app-motion.md",
     "edit-and-review.md",
     "levels.md",
     "ai-powers.md",
@@ -52,7 +53,7 @@ REF_ORDER = [
     "version.md",
 ]
 # The small fallback file for phones: enough for a first clip or review, about a third of X-VISOR-START.md.
-QUICK_ORDER = ["review-loop.md", "agreement.md", "welcome.md", "journey.md", "clip-playbook.md", "story-5f5p.md", "edit-and-review.md", "levels.md", "ai-powers.md", "caption.md", "claims.md", "install-mobile.md", "faq.md", "version.md"]
+QUICK_ORDER = ["review-loop.md", "agreement.md", "welcome.md", "journey.md", "clip-playbook.md", "story-5f5p.md", "app-motion.md", "edit-and-review.md", "levels.md", "ai-powers.md", "caption.md", "claims.md", "install-mobile.md", "faq.md", "version.md"]
 
 
 def RELEASE_LINE(m: dict) -> str:

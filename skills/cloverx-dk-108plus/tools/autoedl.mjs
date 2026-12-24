@@ -255,7 +255,7 @@ em{font-style:normal;color:var(--warn)}details{color:var(--dim);font-size:13px;m
 ${cards}
 <div class="bar"><code id="cmd">ยังไม่ได้เลือก</code><button id="copy" disabled>คัดลอกคำสั่ง</button></div>
 <script>const P=${JSON.stringify(auto)},cmd=document.getElementById('cmd'),btn=document.getElementById('copy');
-function upd(){const eps=[...document.querySelectorAll('input:checked')].map(i=>i.value+':'+i.dataset.seed);btn.disabled=!eps.length;cmd.textContent=eps.length?'/cloverx-dk-09 เรนเดอร์ตอนที่เลือกจาก Auto-EDL${STORY ? ' (โทนสัมภาษณ์ --set mood=interview)' : ''} แล้วส่งตรวจ (DK-08)\\nโปรเจกต์: '+P+'\\nตอน:seed '+eps.join(' '):'ยังไม่ได้เลือก'}
+function upd(){const eps=[...document.querySelectorAll('input:checked')].map(i=>i.value+':'+i.dataset.seed);btn.disabled=!eps.length;cmd.textContent=eps.length?'/cloverx-dk-09 เรนเดอร์ตอนที่เลือกจาก Auto-EDL${STORY ? ' (โทนสัมภาษณ์ --set mood=interview)' : ''} แล้วส่งตรวจ\\nโปรเจกต์: '+P+'\\nตอน:seed '+eps.join(' '):'ยังไม่ได้เลือก'}
 document.addEventListener('change',upd);btn.onclick=async()=>{await navigator.clipboard.writeText(cmd.textContent);btn.textContent='คัดลอกแล้ว';setTimeout(()=>btn.textContent='คัดลอกคำสั่ง',1500)};</script></html>`;
 await writeFile(join(auto, 'auto', 'เลือกตอน.html'), page);
 console.log(`\nหน้าเลือกตอน: ${join(auto, 'auto', 'เลือกตอน.html')}  (${Object.keys(made).filter(n => P.episodes.some(e => e.name === n)).length}/${P.episodes.length} ตอนมีแผ่นรวม)`);

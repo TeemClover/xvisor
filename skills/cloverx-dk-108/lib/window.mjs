@@ -8,6 +8,16 @@ const n = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Numb
 
 // where the window is at p (0–1 of the insert), in fractions of the picture the frames hold: [x, y, w, h]
 // (the engine has the same function, word for word: engine/engine.js runs in the browser and imports nothing)
+// A picture moves evenly when every frame of the clip is the same number of frames further on in the file: 60 at 1 or 0.5, 30 at 1.
+// 60 at 0.8 goes 2, 1, 2, 2, 1: the hand trembles (ทีม 23 ธ.ค. 2569). → what to do instead, or null when it is even
+export function unevenRate(fileFps, rate, fps = 30) {
+  if (!(fileFps > 0)) return null;
+  const step = (fileFps * rate) / fps, near = Math.round(step);
+  if (near >= 1 && Math.abs(step - near) < 0.02) return null;
+  const good = [1, 2, 3, 4].map(k => +((k * fps) / fileFps).toFixed(3)).filter(r => r <= 2).sort((a, b) => Math.abs(a - rate) - Math.abs(b - rate)).slice(0, 2).sort((a, b) => a - b);
+  return `rate ${good.join(' หรือ ')}`;
+}
+
 export const winAt = (w, p) => {
   const e = w.ease === 'out' ? 1 - Math.pow(1 - p, 3) : w.ease === 'inout' ? p * p * (3 - 2 * p) : p;
   const z = w.v0[0] * Math.pow(w.v1[0] / w.v0[0], e), ww = w.base[0] / z, wh = w.base[1] / z;

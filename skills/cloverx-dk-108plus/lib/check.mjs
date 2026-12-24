@@ -15,6 +15,7 @@ export const LIMITS = {
   width: 1080, height: 1920,          // 9:16 the way Reels, Shorts and TikTok take it
   length: 0.3, lengthBad: 1,          // s, file against plan: 27 of the 28 clips rendered in December are within 0.23
   black: 0.1,                         // s: a black flash is never wanted in a talking clip
+  flash: 9,                           // grey levels the whole frame gets darker or brighter within 0.27 s of its own first frame
   freeze: 1.2, freezeBad: 3,          // s without a single pixel moving (1.2 = the brief for this tool)
   // ---------- the sound ----------
   lufs: -14, lufsOff: 1, lufsBad: 3,  // YouTube plays at -14 LUFS: it turns a louder clip down (so too loud is never more than a warning), it never turns a quiet one up
@@ -119,18 +120,19 @@ export function parseMeasure(text, duration = Infinity) {
 // Small grey frames go in one at a time and only the last few are kept (a 3-minute clip whole would be 85 MB). Per frame i:
 //   d     how much it differs from the frame before: a cut is a spike
 //   far   how much the picture shortly after i differs from the picture shortly before it, so a flash or a word that flies by does not count
+//   light how bright the frame is on average
 //   share how much of the frame that difference covers: a cut 43-78 %, a big word or a product card popping in 3-23 %
 export class Meter {
   constructor(w, h, fps) {
     const k = fps / 30, R = v => Math.max(1, Math.round(v * k));
-    Object.assign(this, { n: w * h, fps, b0: R(5), b1: R(2), a0: R(9), a1: R(12), ring: [], d: [], far: [], share: [], head: null, tail: null });   // 0.3 s ahead: by then a whip or a punch-in has settled
+    Object.assign(this, { n: w * h, fps, b0: R(5), b1: R(2), a0: R(9), a1: R(12), ring: [], d: [], light: [], far: [], share: [], head: null, tail: null });   // 0.3 s ahead: by then a whip or a punch-in has settled
     this.A = new Float32Array(this.n); this.B = new Float32Array(this.n);
   }
   push(frame) {
     const f = Uint8Array.from(frame), prev = this.ring.at(-1);
-    let s = 0;
-    if (prev) for (let p = 0; p < this.n; p++) s += Math.abs(f[p] - prev[p]);
-    this.d.push(s / this.n);
+    let s = 0, sum = 0;
+    for (let p = 0; p < this.n; p++) { sum += f[p]; if (prev) s += Math.abs(f[p] - prev[p]); }
+    this.d.push(s / this.n); this.light.push(sum / this.n);
     this.head ??= f; this.tail = f;
     if (this.ring.push(f) > this.b0 + this.a1 + 1) this.ring.shift();
     if (this.d.length > this.a1) this.compare(this.d.length - 1 - this.a1);
@@ -147,7 +149,7 @@ export class Meter {
     for (let i = this.far.length; i < this.d.length; i++) this.compare(i);
     let s = 0, m = 0;
     if (this.head) for (let p = 0; p < this.n; p++) { const x = Math.abs(this.head[p] - this.tail[p]); s += x; if (x > 24) m++; }
-    return { fps: this.fps, d: this.d, far: this.far, share: this.share, ends: { diff: s / this.n, share: m / this.n } };
+    return { fps: this.fps, d: this.d, light: this.light, far: this.far, share: this.share, ends: { diff: s / this.n, share: m / this.n } };
   }
 }
 
@@ -169,6 +171,33 @@ export function pictureChanges({ fps, d, far, share }) {
     if (top) out.push({ t: r2(i / fps), share: r2(share[i]), hard: false });
   }
   return out.sort((a, b) => a.t - b.t);
+}
+
+// The jerks a person feels and cannot find again (ทีม 23 ธ.ค. 2569: "insert กระตุก 1-2 เฟรมแบบนี้ เจอบ่อย ในหลายคลิป ... อย่าให้หลุดมา").
+//   flash   a picture that is there for a few frames only, or a new picture that turns clearly darker or brighter right after it came in
+//   jump    the picture under a cutaway changed shot, and the cutaway itself jumped with it (hidden = the cuts nobody should see)
+//   repeat  every few frames one frame is shown twice: a film of 24 or 25 pictures a second played at 30
+export function jerksOf({ fps, d, light = [], share = [] }, hidden = []) {
+  const n = d.length, R = v => Math.max(1, Math.round((v * fps) / 30)), mid = (a, b) => { const x = []; for (let j = a; j <= b; j++) if (d[j] != null && j > 0) x.push(d[j]); return at(x, 0.5) ?? 0; };
+  const top = i => d[i] > 20 && d[i] > 4 * (Math.min(mid(i - R(9), i - R(2)), mid(i + R(5), i + R(14))) + 0.5), flash = [], jump = [], repeat = [];
+  const cuts = []; for (let i = 1; i < n; i++) if (top(i)) cuts.push(i);
+  // frames in a row that all differ a lot are one change spread out (a whip, a fast light), not two pictures
+  for (let k = 1; k < cuts.length; k++) { const a = cuts[k - 1], b = cuts[k]; if (b - a >= 2 && b - a <= R(5) && Math.min(...d.slice(a + 1, b)) < 0.3 * Math.min(d[a], d[b]) && (share[b] ?? 1) >= LIMITS.cutSeen) flash.push({ t: r2(a / fps), frames: b - a, why: 'short' }); }
+  for (const i of cuts) {
+    if (cuts.includes(i - 1) || cuts.includes(i - 2)) continue;   // the first frame of a change
+    const a = light[i], b = light[i + R(8)], c = light[i + R(14)], before = light[Math.max(0, i - R(3))]; if (c == null) continue;
+    // a dissolve takes even steps from the old picture's light to the new one's. A flash is one step all the way into the new picture, and
+    // then that picture turns darker or brighter; or it goes past the light of both
+    const step = d[i] > 2.2 * d[i + 1], past = a > Math.max(before, b) + 10 || a < Math.min(before, b) - 10;
+    if ((step || past) && Math.abs(a - b) > LIMITS.flash && Math.abs(b - c) < 0.35 * Math.abs(a - b) && Math.max(d[i + 1], d[i + 2], d[i + 3]) > 5 * (mid(i + R(9), i + R(18)) + 0.5)) flash.push({ t: r2(i / fps), frames: Math.max(1, [1, 2, 3, 4, 5, 6, 7, 8].find(j => Math.abs(light[i + j] - a) > 0.5 * Math.abs(a - b)) ?? 1), why: 'light' });
+  }
+  for (const h of hidden) {
+    const i = [0, 1, -1].map(j => Math.round(h * fps) + j).sort((x, y) => (d[y] ?? 0) - (d[x] ?? 0))[0], near = []; for (let j = i - R(8); j <= i + R(8); j++) if (Math.abs(j - i) > 1 && d[j] != null && j > 0) near.push(d[j]);
+    if (d[i] > 2.5 && d[i] > 2.2 * (at(near, 0.8) + 0.3)) jump.push({ t: r2(i / fps) });
+  }
+  const twice = []; for (let i = 2; i < n - 1; i++) { const m = Math.min(d[i - 1], d[i + 1]); if (m > 0.6 && d[i] < 0.3 * m) twice.push(i); }
+  for (let k = 0; k + 3 < twice.length; ) { const step = twice[k + 1] - twice[k]; let e = k + 1; while (e + 1 < twice.length && twice[e + 1] - twice[e] === step) e++; if (e - k >= 3 && step >= 3 && step <= R(16)) repeat.push({ t: r2(twice[k] / fps), t1: r2(twice[e] / fps), step }); k = Math.max(e, k + 1); }
+  return { flash: flash.sort((a, b) => a.t - b.t), jump, repeat };
 }
 
 // ---------- the sound ----------
@@ -502,6 +531,15 @@ export function checkClip({ view: v = null, file, pic = null, snd = null, kw = n
   const ice = (file.freeze || []).map(([a, b]) => [a, Math.min(b, body)]).filter(([a, b]) => b - a > L.freeze);   // an end card may stand still
   for (const [a, b] of ice.slice(0, L.listed)) add('file', 'file-freeze', lv(b - a, L.freeze, L.freezeBad), `ภาพค้างสนิท ${say1(b - a)} วิ`, { t: a, t1: b, fix: 'ภาพต้นทางหมดก่อนเสียงหรือไฟล์แทรกสั้นไป เปลี่ยนช็อตช่วงนี้' });
   if (!ice.length) add('file', 'file-freeze', 'ok', 'ไม่มีภาพค้าง');
+  if (pic?.light) {
+    const under = v ? [...new Set(v.cuts)].filter(t => v.covers.some(c => c.from !== 'fx' && t > c.t0 + 0.05 && t < c.t1 - 0.05)) : [], j = jerksOf(pic, under), on = x => x.t < body - 0.2;
+    // a white flash or a mist that was asked for at a cut, and a full-screen scene, are no mistakes
+    j.flash = j.flash.filter(x => !v || !(v.cutFx.some(c => Math.abs(c - x.t) < 0.6) || v.covers.some(c => c.from === 'fx' && x.t > c.t0 - 0.3 && x.t < c.t1 + 0.3)));
+    for (const x of j.flash.filter(on).slice(0, L.listed)) add('file', 'file-flash', 'bad', x.why === 'short' ? `ภาพโผล่มาแค่ ${x.frames} เฟรม (กระตุก)` : `ภาพใหม่ขึ้นมาแล้ววูบมืดหรือสว่างใน ${x.frames} เฟรม`, { t: x.t, fix: x.why === 'short' ? 'เลื่อนเวลาเริ่มหรือจบของภาพแทรกให้ตรงรอยตัด หรือเลือกวินาทีต้นทางที่ไม่คร่อมรอยตัดของไฟล์นั้น' : 'ให้ไฟส่อง (spots) เริ่มพร้อมภาพ หรือเลี่ยงวินาทีที่กล้องกำลังปรับแสง' });
+    for (const x of j.jump.filter(on).slice(0, L.listed)) add('file', 'file-jump', 'bad', 'ภาพแทรกกระโดดทีเดียวกลางช็อต', { t: x.t, fix: 'เรนเดอร์ใหม่ด้วย DK-108 Plus รุ่น 2026.12.24 ขึ้นไป (รุ่นก่อนรีเซ็ตซูมตรงรอยตัดที่ซ่อนอยู่ใต้ภาพแทรก)' });
+    for (const x of j.repeat.filter(on).slice(0, L.listed)) add('file', 'file-repeat', 'warn', `เฟรมซ้ำทุก ${x.step} เฟรม ภาพเดินไม่ลื่น`, { t: x.t, t1: x.t1, fix: 'ภาพแทรกมี 24 หรือ 25 ภาพต่อวินาที หรือเล่นช้าเกินไฟล์: ทำไฟล์ให้ลื่นด้วย ./dk108plus broll smooth <ไฟล์> หรือตั้ง rate ใหม่' });
+    if (![...j.flash, ...j.jump, ...j.repeat].some(on)) add('file', 'file-flash', 'ok', 'ไม่มีภาพกระตุก');
+  }
   for (const s of older) add('file', 'file-old', 'warn', s.say, { fix: s.fix });
 
   // ---------- 5. the sound (kept here: the opening and the ending read it too) ----------

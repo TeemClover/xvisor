@@ -24,7 +24,7 @@
 // A full render also drafts the clip's Editor Note for the review room: <output>.note.json (docs/note.md, ./dk108plus note)
 import { gradeFilter } from './lib/grade.mjs';
 import { toWork, toJpeg, toHd, HD_ARGS, matrixOf, matrixFrom } from './lib/color.mjs';
-import { windowOf, winAt, parseTail, panelsOf } from './lib/window.mjs';
+import { windowOf, winAt, parseTail, panelsOf, unevenRate } from './lib/window.mjs';
 import { direct } from './lib/direct.mjs';
 import { avoidIn, avoidSay } from './lib/avoid.mjs';
 import { findChrome } from './lib/chrome.mjs';
@@ -299,7 +299,7 @@ if (job.video && !job.items) {
     const isVideo = /\.(mp4|mov|m4v|webm|mkv)$/i.test(file), as = b.as === 'card' ? 'card' : b.as === 'cover' ? 'cover' : 'full';
     const rate = Number(b.rate) > 0 ? Number(b.rate) : 1;   // the clip was sped up (1.2): play the insert as fast, so a synced second angle stays in sync
     const dur = +(b.dur ?? (b.t1 != null ? b.t1 - b.t : 3.5));
-    const pr = spawnSync(FFPROBE_BIN, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,color_space:stream_side_data=rotation:stream_tags=rotate', '-of', 'json', file], { encoding: 'utf8' });
+    const pr = spawnSync(FFPROBE_BIN, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,color_space,avg_frame_rate:stream_side_data=rotation:stream_tags=rotate', '-of', 'json', file], { encoding: 'utf8' });
     let ar = 0.5625, win = null, mat = isVideo ? 'bt709' : '';
     try {
       const st = JSON.parse(pr.stdout).streams[0], rot = Math.abs(Number(st.side_data_list?.find(x => x.rotation != null)?.rotation ?? st.tags?.rotate ?? 0)), side = rot === 90 || rot === 270;
@@ -307,6 +307,8 @@ if (job.video && !job.items) {
       ar = iw / ih; mat = isVideo ? matrixFrom(st) : '';
       if (as !== 'card') win = windowOf(b, iw, ih, job.width, job.height, !isVideo);
       if (win && !win.sharp) console.warn(`  ⚠ insert ${basename(file)}: ซูมเกินความละเอียดของไฟล์ ภาพจะเริ่มนุ่ม (ไฟล์นี้ซูมได้ไม่เกิน ${Math.max(1, 1 / Math.max(job.width / iw, job.height / ih)).toFixed(2)})`);
+      const [fn, fd] = String(st.avg_frame_rate).split('/').map(Number), uneven = isVideo ? unevenRate(fn / (fd || 1), rate, job.fps) : null;
+      if (uneven) console.warn(`  ⚠ insert ${basename(file)} ที่ ${b.t} วิ: rate ${rate} ทำให้ภาพเดินไม่สม่ำเสมอ (ไฟล์ ${Math.round(fn / (fd || 1))} ภาพต่อวินาที) ใช้ ${uneven}`);
     } catch { /* keep 9:16 */ }
     const st = statSync(file), cw = Math.round(((ar < 1 ? 0.42 : 0.66) * job.width * 1.12) / 2) * 2;
     const stamp = JSON.stringify([file, st.size, Math.round(st.mtimeMs), b.ss ?? 0, dur, rate, job.fps, as, job.width, job.height, win, 'bd3']);

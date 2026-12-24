@@ -1,0 +1,17 @@
+{
+ "demo": true,
+ "caption": "ตัวเลขตัวอย่าง ไม่ใช่ข้อมูลของใคร",
+ "home": { "date": "THU 24 DEC", "days": ["21","22","23","24","25","26","27"], "today": "24", "sleep": 88, "habits": 81, "eat": 78, "move": 72, "title": "MY DATA",
+  "night": { "total": "7h 32m", "stages": [["light",20],["deep",35],["light",30],["rem",25],["light",60],["deep",30],["light",45],["awake",5],["rem",40],["light",70],["rem",30],["light",62]], "rows": [["Restorative","2:40"],["Consistency","74","%"]] },
+  "meal": { "kcal": "1,860", "goal": "2,000", "protein": 112, "proteinGoal": 130, "carbs": 205, "carbsGoal": 230, "fat": 62, "fatGoal": 70 },
+  "step": { "value": "9,420", "sub": "ก้าวเดิน · 94% of goal", "bars": [2,1,1,8,14,6,4,9,5,3,11,22,34,18,7,4], "kcal": 412 } },
+ "cards": [
+  { "type": "score", "title": "EAT PERFORMANCE", "score": 78, "rows": [["PROTEIN","112","g","good"],["CARBS","205","g","ok"],["FAT","62","g","good"],["CALORIE","1,860","kcal","good"]] },
+  { "type": "food", "name": "ข้าวกล้องอกไก่ย่าง", "head": "มื้อกลางวัน", "time": "12:24", "kcal": 486, "protein": 38, "carbs": 52, "fat": 14 },
+  { "type": "score", "title": "MOVE PERFORMANCE", "score": 72, "rows": [["ACTIVE TIME","64","min","good"],["ACTIVE CALORIES","412","kcal","good"],["STEPS","9,420","","ok"]] },
+  { "type": "score", "title": "SLEEP PERFORMANCE", "score": 88, "rows": [["RESTORATIVE","2:40","","good"],["CONSISTENCY","74","%","ok"],["RHR","56","bpm","good"],["HRV","48","ms","good"]] },
+  { "type": "sleep", "total": "7:32", "from": "22:48", "to": "06:20", "stages": [["light",20],["deep",35],["light",30],["rem",25],["light",60],["deep",30],["light",45],["awake",5],["rem",40],["light",70],["rem",30],["light",62]], "totals": [["Awake","0:05"],["Light","4:47"],["REM","1:35"],["Deep","1:05"]] },
+  { "type": "tiles", "title": "MY HEALTH", "items": [["VO₂ MAX","42.0","mL/kg/min"],["FAT","21.5","%"],["RESTING HR","56","bpm"],["HRV","48","ms"]] },
+  { "type": "age", "bio": "38.4", "max": "82.6" }
+ ]
+}

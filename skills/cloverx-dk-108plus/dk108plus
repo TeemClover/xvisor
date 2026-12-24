@@ -9,6 +9,7 @@
 #   ./dk108plus check <project> <EP> [--json]          the finished clip against what a good one needs: first 3 seconds, pace, captions, faces, sound, label warning
 #   ./dk108plus auto <DK-103 project|video> [--plan]   raw tape → episodes + contact sheets + a page to choose from
 #   ./dk108plus edit <project> <EP> …                  change a finished clip, re-render only the part that changed
+#   ./dk108plus xircle new|sheet|make|page <file.json>   the Xircle app in motion, drawn in code from a screenshot's numbers (docs/xircle-ui.md)
 #   ./dk108plus bg <project> <EP> | report | bad …     is the background still enough for looks that play with it, and what was learned
 #   ./dk108plus ledger scan|fix|report                 footage ledger: what is used, what is left, transcript fixes
 #   ./dk108plus update [--check]                       this edition is updated with the X-VISOR kit (อัปเดตลัคกี้)
@@ -31,7 +32,7 @@ UPD_GIT="${DK09_UPDATE_GIT:-https://github.com/$UPD_REPO.git}"
 local_v() { head -1 "$DIR/VERSION" 2>/dev/null | tr -d '[:space:]'; }
 remote_json() { curl -fsS --max-time 4 "$UPD_URL" 2>/dev/null; }
 field() { sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" | head -1; }
-no_update() { [ -n "$DK09_NO_UPDATE" ] || [ -d "$DIR/.git" ] || grep -q '"edition": *"xvisor"' "$DIR/package.json" 2>/dev/null; }
+no_update() { [ -n "$DK09_NO_UPDATE" ] || [ -d "$DIR/.git" ] || grep -q '"edition": *"xvisor' "$DIR/package.json" 2>/dev/null; }
 do_update() {   # $1 = version wanted, $2 = note
   local src="${DK09_UPDATE_CACHE:-$HOME/.cache/cloverx-dk09-src}" g=(git) lock0 lock1
   command -v gh >/dev/null && g=(git -c 'credential.helper=' -c 'credential.helper=!gh auth git-credential')
@@ -40,7 +41,7 @@ do_update() {   # $1 = version wanted, $2 = note
   else
     rm -rf "$src"; mkdir -p "$(dirname "$src")"
     "${g[@]}" clone -q --depth 1 --filter=blob:none --sparse "$UPD_GIT" "$src" 2>/dev/null \
-      && git -C "$src" sparse-checkout set skills/cloverx-dk-09 || return 1
+      && git -C "$src" sparse-checkout set skills/cloverx-dk-09 skills/cloverx-dk-103 || return 1
   fi
   [ -f "$src/skills/cloverx-dk-09/VERSION" ] || return 1
   lock0=$(cksum < "$DIR/package-lock.json" 2>/dev/null)
@@ -85,6 +86,9 @@ case "$cmd" in
     [ -d "$DIR/node_modules/puppeteer-core" ] && echo "packages ✓" || { echo "✗ ยังไม่ได้ npm install"; ok=0; }
     [ -f "$DIR/models/selfie_segmenter.tflite" ] && echo "model ✓" || { echo "… โหลดโมเดลตัดตัวคน"; curl -fsSL -o "$DIR/models/selfie_segmenter.tflite" https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite && echo "model ✓" || ok=0; }
     k=$(node -e "import('$DIR/lib/dk103.mjs').then(m=>console.log(m.findKit()||''))")
+    if [ -z "$k" ] && ! no_update; then   # the cutter comes from the team repo by itself
+      echo "… ดึงตัวตัดเทป DK-103"; do_update "$(local_v)" >/dev/null 2>&1 || true; k=$(node -e "import('$DIR/lib/dk103.mjs').then(m=>console.log(m.findKit()||''))")
+    fi
     [ -n "$k" ] && echo "DK-103 kit ✓ $k" || echo "– ไม่พบ DK-103 kit (ใช้ได้เฉพาะ job.json; ตั้ง DK103_KIT=<path>/kit)"
     f=$(node -e "import('$DIR/lib/fx46.mjs').then(m=>{const e=m.findFx46();console.log(e?e.engine:'')})")
     [ -n "$f" ] && echo "ฉากพิเศษ (CloverX FX 46) ✓ $f" || echo "– ยังไม่มีชุด CloverX FX 46 (ไม่บังคับ ติดตั้งด้วย ./dk108plus fx-install)"
@@ -107,10 +111,11 @@ case "$cmd" in
   check) exec node "$DIR/tools/check.mjs" "$@" ;;      # a finished clip against what a good one needs (docs/check.md)
   edit) exec node "$DIR/tools/edit.mjs" "$@" ;;        # change a finished clip and re-render only what changed (docs/edit.md)
   bg) exec node "$DIR/tools/bg.mjs" "$@" ;;           # is the background still enough for looks that play with it? what was learned (docs/background.md)
+  xircle) exec node "$DIR/tools/ui.mjs" "$@" ;;        # the Xircle app drawn in code and set in motion (docs/xircle-ui.md)
   ledger) exec node "$DIR/tools/ledger.mjs" "$@" ;;   # scan <project> | fix <project|file> <m:ss> "<ผิด>" "<ถูก>" | report
   update)   # --check: one line, reads only version.json · no flag: update now if the team has a newer one
     if [ -d "$DIR/.git" ]; then echo "เครื่องนี้คือต้นทางของ DK-108 Plus ($(local_v)) ไม่อัปเดตตัวเอง"; exit 0; fi
-    if grep -q '"edition": *"xvisor"' "$DIR/package.json" 2>/dev/null; then echo "ฉบับ X-VISOR อัปเดตพร้อมชุด X-VISOR"; exit 0; fi
+    if grep -q '"edition": *"xvisor' "$DIR/package.json" 2>/dev/null; then echo "ฉบับ X-VISOR อัปเดตพร้อมชุด X-VISOR"; exit 0; fi
     j=$(remote_json) || { echo "เช็กไม่ได้ (ออฟไลน์?) ใช้รุ่น $(local_v)"; exit 0; }
     rv=$(echo "$j" | field v); note=$(echo "$j" | field note)
     if [ "$rv" = "$(local_v)" ]; then echo "DK-108 Plus ล่าสุดแล้ว $rv"; date +%s > "$DIR/.update-checked"; exit 0; fi

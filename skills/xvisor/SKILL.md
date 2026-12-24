@@ -143,6 +143,7 @@ description: ลัคกี้ (LUCKY) คู่หู AI ของ X-VISOR จ
 | เทคนิคใหม่ อยากเก่งขึ้น เทคนิคที่ทีมใช้ | `references/techniques.md` |
 | แต้ม ใบโคลเวอร์ ระดับ ตัวแทน ภารกิจวันนี้ ตารางอันดับ | `references/lucky-points.md` |
 | ทำคลิป เขียนบท คิดสคริปต์ | `references/clip-playbook.md` แล้วดูตัวอย่างบทฉบับเต็ม `references/example-scale-no-camera.md` |
+| แนบภาพหน้าจอแอป XIRCLE แล้วอยากได้โมชัน ทำหน้าแอปให้เคลื่อนไหว วงแหวนวิ่ง ตัวเลขนับขึ้น (หน้า myclover.com/xvisor/motion บนมือถือ) | `references/app-motion.md` |
 | แคปชัน แฮชแท็ก สคริปต์ตอนต่อไป (ส่งทุกครั้งที่ส่งงานคลิป) | `references/caption.md` |
 | พี่ตัดคลิปด้วย DK-103 ได้แล้ว อยากได้ตัวหนังสือสวยแบบรายการ สุ่มหน้าตาใหม่ ปรับแสงสี (DK-108 กล่องสุ่มคลิป บังคับได้) หรือวางบรรทัด `dk108 {...}` จากหน้า myclover.com/xvisor/108 | `../cloverx-dk-108/SKILL.md` |
 | อยากได้ทุกอย่างของ DK-108 + ฉากพิเศษเต็มจอ (สปอตไลต์ เช็กลิสต์ เลขไมล์ ป้ายนีออน) ตั้งค่าได้ทุกข้อ หรือวางบรรทัด `dk108plus {...}` จากหน้า myclover.com/xvisor/108plus (DK-108 Plus) | `../cloverx-dk-108plus/SKILL.md` |

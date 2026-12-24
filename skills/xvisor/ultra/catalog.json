@@ -1,0 +1,432 @@
+{
+ "name": "Lucky Ultra",
+ "clips": 7,
+ "checked": "2026-12-24",
+ "items": [
+  {
+   "id": "yt-dlp",
+   "name": "yt-dlp",
+   "repo": "yt-dlp/yt-dlp",
+   "license": "Unlicense",
+   "tag": "ตัดต่อ",
+   "who": "auto",
+   "power": "ดึงคลิปจากลิงก์กลับมาเป็นไฟล์",
+   "auto": "พี่ส่งลิงก์คลิปของพี่แทนไฟล์",
+   "say": "โหลดคลิปของพี่จากลิงก์นี้มาตัดใหม่",
+   "note": "ใช้กับคลิปของพี่ หรือคลิปที่เจ้าของอนุญาตเท่านั้น",
+   "os": [
+    "mac",
+    "win",
+    "linux"
+   ],
+   "set": "core",
+   "install": {
+    "kind": "pip",
+    "packages": [
+     "yt-dlp"
+    ],
+    "check": [
+     "yt-dlp",
+     "--version"
+    ]
+   },
+   "no": 1
+  },
+  {
+   "id": "whisper",
+   "name": "Whisper",
+   "repo": "openai/whisper",
+   "license": "MIT",
+   "tag": "เสียงและซับ",
+   "who": "auto",
+   "power": "ฟังคลิปแล้วพิมพ์ให้ทุกคำ",
+   "auto": "ทุกครั้งที่ต้องถอดเสียงหรือทำซับ",
+   "say": "ถอดเสียงคลิปนี้ แล้วทำซับให้พี่",
+   "note": "ชื่อสินค้าอาจสะกดผิด อ่านทวนก่อนโพสต์",
+   "os": [
+    "mac",
+    "win",
+    "linux"
+   ],
+   "set": "core",
+   "install": {
+    "kind": "pip",
+    "packages": [
+     "openai-whisper"
+    ],
+    "check": [
+     "whisper",
+     "--help"
+    ]
+   },
+   "no": 2
+  },
+  {
+   "id": "ffmpeg-skill",
+   "name": "FFmpeg Skill",
+   "repo": "kajisho5/ffmpeg-skill",
+   "license": "MIT",
+   "tag": "ตัดต่อ",
+   "who": "auto",
+   "power": "ช่างตัดต่อ 41 เครื่องมือในตัวเดียว",
+   "auto": "งานแก้คลิปทั่วไป เช่น ตัดช่วงเงียบ ปรับเสียง ย่อจอ",
+   "say": "ตัดช่วงเงียบออก แล้วปรับเสียงให้ดังเท่ากัน",
+   "note": "",
+   "os": [
+    "mac",
+    "win",
+    "linux"
+   ],
+   "set": "core",
+   "install": {
+    "kind": "npm-tar",
+    "package": "ffmpeg-skill",
+    "version": "4.40.44",
+    "integrity": "sha512-I2gtbOSnQ3Aj7PxjFFqHClEJUYSxnsQ/zNH0L6mTGbMIsYVfbmwtbovx+jmvxJTsPzD6pjrFtbmOQXYrzpqPvA==",
+    "file": "SKILL.md"
+   },
+   "no": 3
+  },
+  {
+   "id": "ffmpeg",
+   "name": "FFmpeg",
+   "repo": "FFmpeg/FFmpeg",
+   "license": "LGPL/GPL",
+   "tag": "ตัดต่อ",
+   "who": "auto",
+   "power": "เครื่องยนต์ของทุกคลิป แปลง บีบ ต่อไฟล์",
+   "auto": "อยู่เบื้องหลังทุกงานที่ได้ไฟล์คลิป",
+   "say": "ย่อคลิปนี้ให้ส่งไลน์ได้ ภาพยังชัด",
+   "note": "",
+   "os": [
+    "mac",
+    "win",
+    "linux"
+   ],
+   "set": "core",
+   "install": {
+    "kind": "system",
+    "command": "ffmpeg",
+    "check": [
+     "ffmpeg",
+     "-version"
+    ],
+    "mac": "brew install ffmpeg",
+    "win": "winget install Gyan.FFmpeg",
+    "linux": "sudo apt install ffmpeg"
+   },
+   "no": 4
+  },
+  {
+   "id": "ghost-editor",
+   "name": "Ghost Editor",
+   "repo": "kurbaitaev/ghost-editor",
+   "license": "MIT",
+   "tag": "คลิปสั้น",
+   "who": "say",
+   "power": "คลิปพูดดิบ ออกมาเป็นคลิปพร้อมโพสต์",
+   "auto": "",
+   "say": "ใช้ Ghost Editor ตัดคลิปพูดนี้ ขอแบบไม่เหมือน DK",
+   "note": "ทำมาสำหรับ Mac ชิป Apple · Windows ยังไม่ชัวร์",
+   "os": [
+    "mac-arm",
+    "win"
+   ],
+   "set": "studio",
+   "install": {
+    "kind": "github",
+    "repo": "kurbaitaev/ghost-editor",
+    "commit": "daff16f62155f4d21877700dcc69c5b0bfb5a48f",
+    "file": "SKILL.md",
+    "packages": [
+     "numpy",
+     "opencv-python",
+     "pillow"
+    ],
+    "run": [
+     [
+      "{python}",
+      "scripts/library_restore.py",
+      "--licensed-only"
+     ]
+    ]
+   },
+   "no": 5
+  },
+  {
+   "id": "claude-shorts",
+   "name": "Claude Shorts",
+   "repo": "AgriciDaniel/claude-shorts",
+   "license": "MIT",
+   "tag": "คลิปสั้น",
+   "who": "say",
+   "power": "คลิปยาว 1 คลิป แตกเป็นคลิปสั้นหลายคลิป",
+   "auto": "",
+   "say": "คลิปไลฟ์นี้ยาว 40 นาที หาช่วงเด็ดมา 5 คลิปสั้น",
+   "note": "Windows ใช้ไม่ได้โดยตรง · ทำในนามบริษัทเกิน 3 คน ต้องดูไลเซนส์ Remotion ก่อน",
+   "os": [
+    "mac",
+    "linux"
+   ],
+   "set": "studio",
+   "install": {
+    "kind": "github",
+    "repo": "AgriciDaniel/claude-shorts",
+    "commit": "a369fad9d84287edbb8fa3ab515f268e770f683b",
+    "file": "SKILL.md",
+    "run": [
+     [
+      "bash",
+      "setup.sh"
+     ]
+    ],
+    "makes": [
+     "~/.shorts-skill"
+    ]
+   },
+   "no": 6
+  },
+  {
+   "id": "threejs-skills",
+   "name": "Three.js Skills",
+   "repo": "CloudAI-X/threejs-skills",
+   "license": "MIT",
+   "tag": "3D",
+   "who": "auto",
+   "power": "สอนลัคกี้ทำภาพ 3D ให้ถูกวิธี",
+   "auto": "ทุกครั้งที่พี่ขอฉากหรือวัตถุ 3D",
+   "say": "ทำใบโคลเวอร์ 3D หมุนช้า ๆ เป็นฉากเปิดคลิป",
+   "note": "",
+   "os": [
+    "mac",
+    "win",
+    "linux"
+   ],
+   "set": "core",
+   "install": {
+    "kind": "github",
+    "repo": "CloudAI-X/threejs-skills",
+    "commit": "9dd1234d3a3bbc23be6d0d46bce63c2962b940c6",
+    "file": "skills/threejs-fundamentals/SKILL.md"
+   },
+   "no": 7
+  },
+  {
+   "id": "threejs",
+   "name": "Three.js",
+   "repo": "mrdoob/three.js",
+   "license": "MIT",
+   "tag": "3D",
+   "who": "auto",
+   "power": "เครื่องวาดฉาก 3D ที่หมุนดูได้",
+   "auto": "ทำงานคู่กับ Three.js Skills",
+   "say": "ทำพื้นหลัง 3D มีแสงลอย ให้คลิปเปิดช่อง",
+   "note": "ภาพสินค้าใช้ภาพจริงเสมอ ไม่ปั้นสินค้าเป็น 3D",
+   "os": [
+    "mac",
+    "win",
+    "linux"
+   ],
+   "set": "core",
+   "install": {
+    "kind": "npm",
+    "package": "three",
+    "version": "0.188.0"
+   },
+   "no": 8
+  },
+  {
+   "id": "motion-skills",
+   "name": "Motion Skills",
+   "repo": "iart-ai/motion-skills",
+   "license": "MIT",
+   "tag": "โมชัน",
+   "who": "auto",
+   "power": "กราฟวิ่ง ป้ายชื่อ อินโฟกราฟิกขยับได้",
+   "auto": "พี่ส่งตัวเลขหรือขั้นตอน แล้วอยากให้ขยับ",
+   "say": "เอาตัวเลขก้าวเดิน 7 วันนี้ มาทำกราฟวิ่ง",
+   "note": "ทั้งชุดมี 56 สกิล ลง 10 ตัวหลักให้ก่อน",
+   "os": [
+    "mac",
+    "win",
+    "linux"
+   ],
+   "set": "core",
+   "install": {
+    "kind": "github",
+    "repo": "iart-ai/motion-skills",
+    "commit": "eaa73411fc299ef205c89ada88f0d74f018378d1",
+    "file": "skills/motion-art-direction/SKILL.md"
+   },
+   "no": 9
+  },
+  {
+   "id": "motion-design",
+   "name": "Motion Design Skill",
+   "repo": "LottieFiles/motion-design-skill",
+   "license": "MIT",
+   "tag": "โมชัน",
+   "who": "auto",
+   "power": "จังหวะขยับนุ่ม ๆ แบบมืออาชีพ",
+   "auto": "ตรวจจังหวะให้ทุกงานโมชัน",
+   "say": "โมชันนี้ดูแข็ง ทำให้นุ่มขึ้น",
+   "note": "",
+   "os": [
+    "mac",
+    "win",
+    "linux"
+   ],
+   "set": "core",
+   "install": {
+    "kind": "github",
+    "repo": "LottieFiles/motion-design-skill",
+    "commit": "d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb",
+    "file": "skills/motion-design/SKILL.md"
+   },
+   "no": 10
+  },
+  {
+   "id": "gsap-skills",
+   "name": "GSAP Skills",
+   "repo": "greensock/gsap-skills",
+   "license": "MIT",
+   "tag": "โมชัน",
+   "who": "auto",
+   "power": "ตัวหนังสือและภาพเข้าออกตรงจังหวะ",
+   "auto": "งานที่มีหลายชิ้นขยับต่อกัน",
+   "say": "ให้คำเด้งเข้ามาทีละคำ ตรงกับเสียงพูด",
+   "note": "",
+   "os": [
+    "mac",
+    "win",
+    "linux"
+   ],
+   "set": "core",
+   "install": {
+    "kind": "github",
+    "repo": "greensock/gsap-skills",
+    "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+    "file": "skills/gsap-core/SKILL.md",
+    "npm": [
+     "gsap@3.15.1"
+    ]
+   },
+   "no": 11
+  },
+  {
+   "id": "motionclone",
+   "name": "MotionClone",
+   "repo": "blixvip/MotionClone",
+   "license": "MIT",
+   "tag": "ดูต้นแบบ",
+   "who": "say",
+   "power": "แกะโมชันต้นแบบ เป็นงานที่แก้ต่อได้",
+   "auto": "",
+   "say": "เปิด MotionClone แกะจังหวะคลิปต้นแบบนี้ให้พี่",
+   "note": "Windows เท่านั้น และต้องมีบัญชี ChatGPT",
+   "os": [
+    "win"
+   ],
+   "set": "studio",
+   "needs": [
+    "codex"
+   ],
+   "install": {
+    "kind": "github",
+    "repo": "blixvip/MotionClone",
+    "commit": "284bfd8bcf5f0eb95a751e8fbd2d6d74e0a51df4",
+    "file": "start.ps1"
+   },
+   "no": 12
+  },
+  {
+   "id": "reelmimic",
+   "name": "ReelMimic",
+   "repo": "edenfunf/reelmimic",
+   "license": "MIT",
+   "tag": "ดูต้นแบบ",
+   "who": "say",
+   "power": "ดูสไตล์คลิปที่ชอบ แล้วทำการ์ตูน 2D เรื่องใหม่ของพี่",
+   "auto": "",
+   "say": "ชอบจังหวะคลิปนี้ ทำแอนิเมชันเรื่องของพี่แบบนี้",
+   "note": "เรียนแค่จังหวะ ไม่เอาภาพ ตัวละคร หรือโลโก้ของเขา",
+   "os": [
+    "mac",
+    "win",
+    "linux"
+   ],
+   "set": "studio",
+   "install": {
+    "kind": "github",
+    "repo": "edenfunf/reelmimic",
+    "commit": "0c3bfa108fbd1eb096756d7e863c85240aec08fa",
+    "file": "app/package.json",
+    "requirements": "requirements.txt",
+    "run": [
+     [
+      "{npm}",
+      "install",
+      "--no-audit",
+      "--no-fund"
+     ],
+     [
+      "{npm}",
+      "run",
+      "build"
+     ]
+    ],
+    "cwd": "app"
+   },
+   "no": 13
+  },
+  {
+   "id": "hyperframes",
+   "name": "HyperFrames",
+   "repo": "heygen-com/hyperframes",
+   "license": "Apache-2.0",
+   "tag": "โมชัน",
+   "who": "auto",
+   "power": "พิมพ์บอกเป็นคำพูด ได้วิดีโอทั้งเรื่อง",
+   "auto": "ทำวิดีโอจากภาพ ตัวหนังสือ และเสียง โดยไม่ต้องถ่าย",
+   "say": "ทำคลิปอธิบาย 30 วินาที จากข้อความนี้",
+   "note": "",
+   "os": [
+    "mac",
+    "win",
+    "linux"
+   ],
+   "set": "core",
+   "install": {
+    "kind": "npm",
+    "package": "hyperframes",
+    "version": "0.10.68",
+    "file": "dist/skills/hyperframes/SKILL.md"
+   },
+   "no": 14
+  },
+  {
+   "id": "awesome",
+   "name": "Awesome Video Skills",
+   "repo": "zhuyansen/awesome-claude-video-skills",
+   "license": "CC0-1.0",
+   "tag": "คลังเพิ่ม",
+   "who": "say",
+   "power": "แผนที่สกิลวิดีโออีกราว 180 ตัว",
+   "auto": "",
+   "say": "หาสกิลทำคลิปแบบกระดาษตัด มาให้พี่เลือก 3 ตัว",
+   "note": "เป็นรายชื่อ ลัคกี้ตรวจก่อนลงทุกครั้ง",
+   "os": [
+    "mac",
+    "win",
+    "linux"
+   ],
+   "set": "core",
+   "install": {
+    "kind": "file",
+    "url": "https://raw.githubusercontent.com/zhuyansen/awesome-claude-video-skills/85c89752c435d43c2a634bc458dbc36d044a69a1/README.md",
+    "file": "README.md"
+   },
+   "no": 15
+  }
+ ]
+}

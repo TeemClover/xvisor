@@ -1,14 +1,14 @@
 # X-VISOR ล่าสุด
 
-version: 1.40.2
+version: 1.41.0
 release: LUCKY
 updated: 2026-12-24
 download: https://github.com/TeemClover/xvisor/archive/refs/heads/main.zip
 
 ## มีอะไรใหม่
-- แนบภาพหน้าจอแอป XIRCLE แล้วบอกลัคกี้ว่า ทำโมชันหน้าแอป ได้คลิปวงแหวนวิ่ง ตัวเลขนับขึ้น ไม่ใช้เครดิต AI
-- ทำบนมือถือได้ที่ myclover.com/xvisor/motion กดบันทึกวิดีโอแล้วเก็บลงเครื่องได้เลย
-- DK-108 และ 108 Plus จับภาพกระตุกและแสงวาบให้ก่อนโพสต์
+- Lucky Ultra เปิดแล้ว ทำคลิปครบ 7 คลิป ลัคกี้ติดตั้งเครื่องมือเพิ่ม 15 ตัวให้ และเลือกใช้ให้เอง ดูที่ myclover.com/xvisor/ultra
+- สั่งแบบพูดได้เลย: คลิปยาวแตกเป็นคลิปสั้น · ตัวเลขเป็นกราฟวิ่ง · ฉากเปิด 3D · วิดีโอจากข้อความ
+- ลัคกี้สอนทำงานแบบมืออาชีพ: คิดไอเดีย จัดคิวแล้วไปนอน ทำ 3 เลือก 1 และเตือนใช้โควตาก่อนรีเซ็ต
 
 ## ส่งไฟล์ให้บริษัท
 send: https://script.google.com/macros/s/AKfycbx_LEO1yjj_Rmi9arXsQ54B58FTgigbFA7CP0dLQISKDZnL-teuts9K51bSPf1bKy4E/exec

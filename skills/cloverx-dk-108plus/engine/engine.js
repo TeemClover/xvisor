@@ -82,9 +82,13 @@ const words = s => [...new Intl.Segmenter('th', { granularity: 'word' }).segment
 const THAI = /[\u0E00-\u0E7F]/;
 const FAM = () => (window.DK_FONT ? `${window.DK_FONT}, ` : '') + 'Kanit, sans-serif';
 // type (settings "type"): scale = every text size × this (ทีม 18 ธ.ค. 2569: ตัวใหญ่ขึ้นหน่อยทุกคลิป) · medium = every
-// text in the company face's Medium (its Med file covers weights 100–700, lib/assets.mjs), only with the house font
+// text in the company face's Medium (its Med file covers weights 100–700, lib/assets.mjs). In Kanit (the X-VISOR editions) the same
+// setting makes Medium the base and keeps a little play for the words that carry the clip, never the fat faces (ทีม 24 ธ.ค. 2569):
+// text and captions 500 · names, labels and key words 600 · big words and numbers 700. Every weight goes through WT().
 let TS = 1;
 const SZ = v => v * TS;
+const LIGHT = () => !!P?.type?.medium && !window.DK_FONT;
+const WT = w => (LIGHT() ? (w >= 900 ? 700 : w >= 800 ? 600 : Math.min(w, 500)) : w);
 function fontOf(it) { return it.font === 'serif' && !window.DK_FONT && !THAI.test(it.text ?? '') ? 'Trirong, "Noto Serif Thai", serif' : FAM(); }
 
 // Reveal from below while keeping the paint area above the line box open for Thai marks.
@@ -136,7 +140,7 @@ function makeText(it) {
   el.className = 'it';
   el.style.fontFamily = fontOf(it);
   el.style.fontSize = SZ(it.size ?? 90) + 'px';
-  el.style.fontWeight = it.weight ?? 800;
+  el.style.fontWeight = WT(it.weight ?? 800);
   el.style.color = col(tone(it, it.color ?? 'ink'));
   el.style.letterSpacing = (it.tracking ?? -0.02) + 'em';
   el.style.lineHeight = it.lineHeight ?? 1.12;
@@ -194,7 +198,7 @@ const BUILD = {
   chip(it) {
     const el = document.createElement('div'), pill = document.createElement('div'), dot = document.createElement('span');
     el.className = 'it';
-    el.style.fontFamily = fontOf(it); el.style.fontSize = SZ(it.size ?? 32) + 'px'; el.style.fontWeight = it.weight ?? 600;
+    el.style.fontFamily = fontOf(it); el.style.fontSize = SZ(it.size ?? 32) + 'px'; el.style.fontWeight = WT(it.weight ?? 600);
     pill.style.cssText = `display:flex;align-items:center;gap:.44em;line-height:1.12;white-space:pre;color:${col('dark')};background:rgba(255,255,255,.94);border-radius:2em;padding:.36em .84em .4em .64em;box-shadow:0 6px 24px rgba(8,14,30,.18)`;
     dot.style.cssText = `flex:none;width:.52em;height:.52em;border-radius:50%;background:${col(it.dot ?? 'accent2')}`;
     pill.append(dot, document.createTextNode(it.text)); el.appendChild(pill);
@@ -209,7 +213,7 @@ const BUILD = {
     el.style.whiteSpace = 'normal';
     el.style.width = (it.width ?? 0.7) * W + 'px';
     el.style.fontSize = SZ(it.size ?? 26) + 'px';
-    el.style.fontWeight = it.weight ?? 400;
+    el.style.fontWeight = WT(it.weight ?? 400);
     el.style.lineHeight = 1.4;
     el.style.color = col(it.color ?? 'ink');
     el.style.opacity = 0.9;
@@ -225,10 +229,10 @@ const BUILD = {
     el.style.alignItems = 'flex-start';
     el.style.gap = '0.32em';
     el.style.fontSize = SZ(it.size ?? 64) + 'px';
-    const lead = `<span style="font-weight:700;color:${col('ink')};margin-right:.3em">${it.lead ?? ''}</span>`;
+    const lead = `<span style="font-weight:${WT(700)};color:${col('ink')};margin-right:.3em">${it.lead ?? ''}</span>`;
     const key = `<span style="display:inline-flex;flex-direction:column;align-items:flex-start;line-height:.95">
-      <span style="font-weight:900;color:${col('accent')};transform:skewX(-10deg);display:inline-block">${it.key ?? ''}</span>
-      <span style="font-size:.42em;font-weight:500;color:${col('ink')};margin-top:.15em">${it.sub ?? ''}</span></span>`;
+      <span style="font-weight:${WT(900)};color:${col('accent')};transform:skewX(-10deg);display:inline-block">${it.key ?? ''}</span>
+      <span style="font-size:.42em;font-weight:${WT(500)};color:${col('ink')};margin-top:.15em">${it.sub ?? ''}</span></span>`;
     el.innerHTML = lead + key;
     el.style.textShadow = '0 4px 24px rgba(0,0,0,.3)';
     place(el, it);
@@ -243,7 +247,7 @@ const BUILD = {
     const circ = 2 * Math.PI * r;
     el.innerHTML = `<svg width="${2 * r}" height="${2 * r}" viewBox="${-r} ${-r} ${2 * r} ${2 * r}">
       <defs><path id="${id}" d="M 0 ${-r} A ${r} ${r} 0 1 1 -0.01 ${-r}"/></defs>
-      <g class="rot"><text font-family="${FAM()}" font-weight="${it.weight ?? 900}" font-size="${size}" fill="${col(it.color ?? 'accent')}" letter-spacing="2">
+      <g class="rot"><text font-family="${FAM()}" font-weight="${WT(it.weight ?? 900)}" font-size="${size}" fill="${col(it.color ?? 'accent')}" letter-spacing="2">
       <textPath href="#${id}" textLength="${circ - 4}" lengthAdjust="spacing">${it.text}</textPath></text></g></svg>`;
     el.style.left = ((it.x ?? 0.5) * W - r) + 'px';
     el.style.top = ((it.y ?? 0.3) * H - r) + 'px';
@@ -340,10 +344,10 @@ const BUILD = {
           const isKey = !!(w.k && w.w.trim());
           if (isKey && it.style === 'luxe') {
             // the key phrase: brand gradient, slanted, bigger. The box is opened so Thai marks and the slant stay inside the paint area
-            Object.assign(s2.style, { backgroundImage: `linear-gradient(100deg, ${col(dk ? 'deep' : 'accent')}, ${col(dk ? 'deep2' : 'accent2')})`, webkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', fontWeight: 700,
+            Object.assign(s2.style, { backgroundImage: `linear-gradient(100deg, ${col(dk ? 'deep' : 'accent')}, ${col(dk ? 'deep2' : 'accent2')})`, webkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', fontWeight: LIGHT() ? 600 : 700,
               fontSize: (it.keyScale ?? 1.22) + 'em', padding: '.34em .14em .22em', margin: '-.34em -.02em -.22em', textShadow: 'none', transform: `skewX(${SKEW}deg)` });
             wrap.style.verticalAlign = 'baseline';
-          } else if (isKey) { s2.style.color = col(dk ? 'deep' : 'accent'); if (it.keyFont !== 'same' && it.style !== 'highlight' && !window.DK_FONT && !THAI.test(w.w)) { s2.style.fontFamily = 'Trirong, serif'; s2.style.fontWeight = 800; } }
+          } else if (isKey) { s2.style.color = col(dk ? 'deep' : 'accent'); if (LIGHT()) s2.style.fontWeight = it.style === 'word' ? 700 : 600; if (it.keyFont !== 'same' && it.style !== 'highlight' && !window.DK_FONT && !THAI.test(w.w)) { s2.style.fontFamily = 'Trirong, serif'; s2.style.fontWeight = WT(800); } }
           wrap.appendChild(s2); line.appendChild(wrap);
           return { s: s2, at: Math.max(t0, w.t), key: isKey };
         });
@@ -352,7 +356,7 @@ const BUILD = {
       });
     }
     el.style.fontSize = SZ(it.size ?? 54) * (it.style === 'word' ? 1.7 : 1) + 'px';
-    el.style.fontWeight = it.weight ?? (it.style === 'word' ? 900 : it.style === 'luxe' ? 500 : 700);
+    el.style.fontWeight = WT(it.weight ?? (it.style === 'word' ? 900 : it.style === 'luxe' ? 500 : 700));
     el.style.color = col(it.color ?? 'ink');
     el.style.textShadow = it.style === 'luxe' ? '0 2px 5px rgba(0,0,0,.5), 0 4px 20px rgba(0,0,0,.42)' : '0 3px 14px rgba(0,0,0,.45)';
     return el;
@@ -379,7 +383,7 @@ const BUILD = {
     if (it.label && it.card) {
       const l = document.createElement('div');
       l.textContent = it.label;
-      l.style.cssText = `font:800 ${it.labelSize ?? 44}px ${FAM()};color:${col('ink')};text-align:center;margin-top:14px;letter-spacing:-.01em`;
+      l.style.cssText = `font:${WT(800)} ${it.labelSize ?? 44}px ${FAM()};color:${col('ink')};text-align:center;margin-top:14px;letter-spacing:-.01em`;
       el.appendChild(l);
     }
     place(el, it);
@@ -422,8 +426,8 @@ const BUILD = {
     const el = document.createElement('div');
     el.className = 'it';
     const look = it.look ?? 'line';
-    const name = `<div class="nt-name" style="font:800 ${SZ(it.size ?? 58)}px ${FAM()};letter-spacing:-.01em;line-height:1.1">${it.name ?? ''}</div>`;
-    const role = it.role ? `<div class="nt-role" style="font:500 ${SZ(it.size ?? 58) * 0.52}px ${FAM()};opacity:.9;margin-top:.2em;line-height:1.2">${it.role}</div>` : '';
+    const name = `<div class="nt-name" style="font:${WT(800)} ${SZ(it.size ?? 58)}px ${FAM()};letter-spacing:-.01em;line-height:1.1">${it.name ?? ''}</div>`;
+    const role = it.role ? `<div class="nt-role" style="font:${WT(500)} ${SZ(it.size ?? 58) * 0.52}px ${FAM()};opacity:.9;margin-top:.2em;line-height:1.2">${it.role}</div>` : '';
     el.style.textAlign = 'left';
     el.style.color = col('ink');
     if (look === 'line') { el.innerHTML = `<div style="border-left:8px solid ${col('accent')};padding:.1em 0 .1em 26px">${name}${role}</div>`; el.style.textShadow = '0 3px 16px rgba(0,0,0,.45)'; }
@@ -432,9 +436,9 @@ const BUILD = {
     const tint = `linear-gradient(180deg, ${col('accent')}, ${col('accent2')})`, sz = SZ(it.size ?? 58);
     if (look === 'dark') el.innerHTML = `<div style="display:inline-flex;align-items:stretch;gap:${sz * 0.26}px;padding:${sz * 0.22}px ${sz * 0.42}px ${sz * 0.26}px ${sz * 0.3}px;border-radius:${sz * 0.34}px;background:rgba(20,17,13,.52);backdrop-filter:blur(18px) saturate(1.2);border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 40px rgba(0,0,0,.22)">
       <div style="width:${Math.max(5, sz * 0.1)}px;border-radius:9px;background:${tint}"></div>
-      <div><div class="nt-name" style="font:700 ${sz * 0.82}px ${FAM()};letter-spacing:-.01em;line-height:1.12">${it.name ?? ''}</div>${it.role ? `<div class="nt-role" style="font:500 ${sz * 0.46}px ${FAM()};color:${col('accent')};margin-top:.16em;line-height:1.2">${it.role}</div>` : ''}</div></div>`;
+      <div><div class="nt-name" style="font:${WT(700)} ${sz * 0.82}px ${FAM()};letter-spacing:-.01em;line-height:1.12">${it.name ?? ''}</div>${it.role ? `<div class="nt-role" style="font:${WT(500)} ${sz * 0.46}px ${FAM()};color:${col('accent')};margin-top:.16em;line-height:1.2">${it.role}</div>` : ''}</div></div>`;
     if (look === 'pill') el.innerHTML = `<div style="display:inline-flex;align-items:baseline;gap:${sz * 0.22}px;padding:${sz * 0.16}px ${sz * 0.46}px ${sz * 0.2}px;border-radius:99px;background:rgba(20,17,13,.5);backdrop-filter:blur(16px);border:1px solid ${col('accent')}66">
-      <span style="font:700 ${sz * 0.5}px ${FAM()};color:${col('accent')}">•</span><span class="nt-name" style="font:700 ${sz * 0.6}px ${FAM()};letter-spacing:-.01em">${it.name ?? ''}</span>${it.role ? `<span class="nt-role" style="font:500 ${sz * 0.46}px ${FAM()};color:${col('accent')}">${it.role}</span>` : ''}</div>`;
+      <span style="font:${WT(700)} ${sz * 0.5}px ${FAM()};color:${col('accent')}">•</span><span class="nt-name" style="font:${WT(700)} ${sz * 0.6}px ${FAM()};letter-spacing:-.01em">${it.name ?? ''}</span>${it.role ? `<span class="nt-role" style="font:${WT(500)} ${sz * 0.46}px ${FAM()};color:${col('accent')}">${it.role}</span>` : ''}</div>`;
     if (look === 'chip') el.innerHTML = `<div style="display:inline-block;background:${col('accent')};color:${isLight(col('accent')) ? '#141414' : '#fff'};padding:.08em .45em .14em;border-radius:.25em">${name}</div>${role ? `<div style="text-shadow:0 3px 14px rgba(0,0,0,.5);margin-top:10px">${role}</div>` : ''}`;
     place(el, it);
     return el;

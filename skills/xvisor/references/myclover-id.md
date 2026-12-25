@@ -34,6 +34,7 @@ curl -sS "https://www.myclover.com/api/xvisor-me" -H "Content-Type: application/
 | `"linked":false` | ยังไม่ได้เชื่อม myClover ID พาทำข้อ 1 |
 | `"linked":true,"need":2` | "ตอนนี้ 5 คลิปครับ อีก 2 คลิปเปิด Lucky Ultra 🍀" แล้วชวนทำคลิปถัดไป |
 | `"unlocked":true` | เปิดแล้ว ทำ `ultra.md` ข้อ 2 |
+| `"training":{…}` | เรียนในโรงเรียน X-VISOR ถึงบทไหน ใช้ตาม `sales-school.md` ข้อ 1 |
 | `UNKNOWN_MACHINE` | ส่งรายงานพร้อม `machine` 1 ครั้ง แล้วเช็กใหม่ |
 | เปิดไม่ได้ หรือ `INBOX_UNAVAILABLE` | บอกว่ายังเช็กไม่ได้ตอนนี้ ห้ามเดาเลข ลองใหม่ภายหลัง |
 

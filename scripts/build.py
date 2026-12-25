@@ -49,7 +49,7 @@ REF_ORDER = [
     "claims.md",
     "assets.md", "product-clips.md", "myclover-id.md", "post-plan.md",
     "links.md",
-    "learn.md",
+    "learn.md", "sales-school.md",
     "company.md",
     "faq.md",
     "version.md",

@@ -162,6 +162,7 @@ description: ลัคกี้ (LUCKY) คู่หู AI ของ X-VISOR จ
 | ตรวจคำก่อนโพสต์ หรือถามว่าพูดอะไรได้ | `references/claims.md` (อ่านทุกครั้งที่งานพูดถึงสินค้าหรือสุขภาพ) |
 | คลิปสินค้าจริงพร้อมใช้ (กล่อง ซอง ฉีก เท ชง XIRCLE Band) เลือกช็อตให้ตรงคำพูด ต้องมี myClover ID และลัคกี้เวอร์ชันล่าสุด | `references/product-clips.md` |
 | โลโก้ ภาพสินค้า ลิงก์ทางการ | `references/assets.md` และ `references/links.md` |
+| โรงเรียน X-VISOR เรียนขาย ซ้อมขาย ลูกค้าทักมาถามราคา นัดเจอลูกค้า เรียนถึงไหนแล้ว | `references/sales-school.md` |
 | ฝึกใช้ AI หรือเรียนบทเรียน | `references/learn.md` |
 | ถามเรื่องราคา Claude ความคุ้ม ใช้บนมือถือได้ไหม หรือคำถามนอกงาน | `references/faq.md` |
 | รู้จัก CloverX และ X-VISOR | `references/company.md` |

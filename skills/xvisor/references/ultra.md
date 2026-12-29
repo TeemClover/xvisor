@@ -22,11 +22,10 @@
 
 ## 2. ติดตั้ง (พี่ตอบ A ครั้งเดียว ลัคกี้ทำจนจบ)
 ตัวติดตั้งอยู่ที่ `../ultra/ultra.py` (ในบ้านพี่คือ `xvisor-kit/skills/xvisor/ultra/ultra.py`)
-1. `python3 ultra.py check` ดูเครื่อง ขาด uv Node.js หรือ ffmpeg ให้ลงตามคำสั่งที่มันบอก (ติดขัดดู `troubleshooting.md`) มีหน้าต่างขอรหัสเครื่อง ให้พี่พิมพ์เอง ห้ามขอรหัสในแชต
+1. เครื่องยังไม่มี `~/.lucky` ให้ทำ `setup-machine.md` ข้อ 4 ก่อน (ลงของพื้นฐานให้ครบ ไม่ต้องใส่รหัสเครื่อง) แล้ว `bash ~/.lucky/lucky ultra check` ดูเครื่อง (Windows: `& "$HOME\.lucky\lucky.cmd" ultra check`) คำสั่ง `python3 ultra.py …` ทุกจุดในไฟล์นี้ เรียกผ่าน `lucky ultra …` แบบเดียวกัน ติดขัดดู `troubleshooting.md`
 2. `python3 ultra.py install --clips <เลขจริงจากข้อ 1>` รันเบื้องหลังถ้าทำได้ เน็ตหลุดสั่งซ้ำได้ ตัวที่เสร็จแล้วจะข้ามเอง
 3. `python3 ultra.py status` แล้วรายงานตามจริง: พร้อมกี่ตัว ตัวไหนลงไม่ได้เพราะอะไร **ห้ามบอกว่าครบ 15 ถ้าไม่ครบ** Mac จะไม่มี MotionClone (ใช้ได้เฉพาะ Windows) ใช้ ReelMimic หรือ HyperFrames แทน
 4. จดในแผนที่หัวข้อ "ระบบ": `Lucky Ultra: พร้อม 14 จาก 15 · วันที่ · ขาด MotionClone (Windows เท่านั้น)`
-- Windows ใช้ `python` หรือ `uv run python` แทน `python3`
 - ทุกตัวอยู่ในโฟลเดอร์ `.lucky-ultra` ที่โฟลเดอร์ผู้ใช้ของเครื่อง ไม่ปนกับงานของพี่ อยากเอาออก: `python3 ultra.py remove`
 - เป็นของคนทำแจกฟรี CloverX ไม่ได้ทำเอง ตัวติดตั้งตรึงรุ่นที่ทีมเปิดดูแล้ว ห้ามอัปเดตเองเป็นรุ่นอื่น
 

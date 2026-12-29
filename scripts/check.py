@@ -70,6 +70,23 @@ for ref in set(re.findall(r"`((?:references|kit)/[\w./-]+)`", dk_md)):
 if not (dk / "kit" / "rv").is_file():
     fail("cloverx-dk-103/kit/rv is missing")
 
+# 2c. the one-run setup: parses, and every download is fixed to one https file with its fingerprint
+setup = skill_dir / "setup"
+compile((setup / "setup.py").read_text(encoding="utf8"), "setup.py", "exec")
+for sh in ("setup.sh", "lucky.sh"):
+    if subprocess.run(["bash", "-n", str(setup / sh)]).returncode:
+        fail(f"setup/{sh} does not parse")
+if not (setup / "setup.ps1").read_bytes().startswith(b"\xef\xbb\xbf"):
+    fail("setup/setup.ps1 must start with a UTF-8 BOM, or Windows PowerShell 5.1 cannot read its Thai")
+pins = json.loads((setup / "pins.json").read_text(encoding="utf8"))
+for name, per_os in pins["files"].items():
+    for os_name, pin in per_os.items():
+        if not (pin["url"].startswith("https://") and re.fullmatch(r"[0-9a-f]{64}", pin["sha256"]) and pin["size"] > 0):
+            fail(f"setup/pins.json: {name} for {os_name} is not fixed to one file")
+uv_of = [re.search(r'UvVersion = "([\d.]+)"|UV_VERSION=([\d.]+)', (setup / f).read_text(encoding="utf-8-sig")).group(1, 2) for f in ("setup.sh", "setup.ps1")]
+if len({a or b for a, b in uv_of}) != 1:
+    fail("setup.sh and setup.ps1 must bring the same uv version")
+
 # 3. assets listed and present
 assets_md = (skill_dir / "references" / "assets.md").read_text(encoding="utf8")
 listed = set(re.findall(r"`(assets/[^`]+)`", assets_md))

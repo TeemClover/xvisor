@@ -47,7 +47,7 @@ REF_ORDER = [
     "channel-plan.md",
     "products.md",
     "claims.md",
-    "assets.md", "product-clips.md", "myclover-id.md", "post-plan.md",
+    "assets.md", "product-clips.md", "source-library.md", "myclover-id.md", "post-plan.md",
     "links.md",
     "learn.md", "sales-school.md",
     "company.md",

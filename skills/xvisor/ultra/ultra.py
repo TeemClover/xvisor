@@ -85,10 +85,11 @@ def node_ok():
         return False
 
 
+LUCKY_SETUP = "ลงด้วยตัวติดตั้งของลัคกี้ (setup-machine.md ข้อ 4) แล้วเรียกใหม่ผ่าน ~/.lucky/lucky ultra"
 FIX = {
-    "uv": {"mac": "brew install uv", "win": "winget install astral-sh.uv", "linux": "pipx install uv"},
-    "node": {"mac": "brew install node@22", "win": "winget install OpenJS.NodeJS.LTS", "linux": "ติดตั้ง Node.js 22.19 ขึ้นไป"},
-    "ffmpeg": {"mac": "brew install ffmpeg", "win": "winget install Gyan.FFmpeg", "linux": "sudo apt install ffmpeg"},
+    "uv": {"mac": LUCKY_SETUP, "win": LUCKY_SETUP, "linux": "pipx install uv"},
+    "node": {"mac": LUCKY_SETUP, "win": LUCKY_SETUP, "linux": "ติดตั้ง Node.js 22.19 ขึ้นไป"},
+    "ffmpeg": {"mac": LUCKY_SETUP, "win": LUCKY_SETUP, "linux": "sudo apt install ffmpeg"},
 }
 
 
